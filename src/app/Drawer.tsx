@@ -359,9 +359,6 @@ export default function Drawer({
 
           <List strong inset dividersIos className="mt-3">
             <ul>
-              {/* 문서가 아직 없어서 링크 자리만 둔다 */}
-              <MenuItem onClick={() => {}} title="이용약관" />
-              <MenuItem onClick={() => {}} title="개인정보 처리방침" />
               <ListItem title="앱 버전" after="0.1.0" />
             </ul>
           </List>

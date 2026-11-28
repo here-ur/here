@@ -255,12 +255,12 @@
     "id": "menu",
     "keyline": "horizontal",
     "bounds": {
-      "width": 14.95,
-      "height": 16,
+      "width": 20,
+      "height": 11.8,
       "cx": 12,
       "cy": 12
     },
-    "scale": 0.8401728138661334,
+    "scale": 1.0256410256410255,
     "stroke": 1.5
   },
   {
@@ -328,9 +328,9 @@
     "keyline": "square",
     "bounds": {
       "width": 18,
-      "height": 17.275,
+      "height": 18,
       "cx": 12,
-      "cy": 12.0125
+      "cy": 12
     },
     "scale": 0.8234533114362337,
     "stroke": 1.5

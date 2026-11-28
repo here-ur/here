@@ -89,7 +89,7 @@
 .home-right-action[data-send="true"] .home-send { opacity: 1; scale: 1; filter: blur(0); pointer-events: auto; }
 .home-right-action[data-send="true"] .home-mic-action { opacity: 0; scale: .25; filter: blur(4px); pointer-events: none; }
 .home-messages {
-  --message-fade-top: min(96px, 20cqh);
+  --message-fade-top: min(40px, 8cqh);
   --message-fade-bottom: min(80px, 18cqh);
   position: absolute;
   inset: calc(env(safe-area-inset-top) + 80px) 20px calc(var(--home-composer-space, 96px) + 4px);
@@ -97,7 +97,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  /* 첫 메시지는 온전히 보이고, 위로 스크롤한 메시지만 긴 페이드 영역을 지나간다. */
+  /* 첫 메시지는 온전히 보이고, 위로 스크롤한 메시지만 짧은 페이드 영역을 지나간다(2026-11-28 사용자 요청으로 96px→40px). */
   padding: var(--message-fade-top) 4px max(var(--home-message-clearance, 104px), calc(var(--message-fade-bottom) + 16px));
   mask-image: linear-gradient(to bottom,
     transparent 0,
@@ -172,11 +172,13 @@
   .home-hint { transform-origin: 90% 100%; animation: home-hint-in 360ms cubic-bezier(.2, .8, .2, 1) 600ms backwards; }
 }
 
-.home-history-status { min-height: 44px; display: flex; justify-content: center; align-items: center; color: var(--color-cat-muted, #6b6b65); font-size: 12px; text-align: center; padding: 8px 0 16px; }
+.home-history-status { min-height: 44px; display: flex; justify-content: center; align-items: center; color: var(--color-cat-muted, #6b6b65); font-size: 12px; text-align: center; padding: 8px 0 0; }
 .home-history-status button { min-height: 44px; }
 .home-messages { overflow-anchor: none; overscroll-behavior-y: contain; }
 
-.home-history-date { display: block; margin: 18px 0 10px; text-align: center; font-size: 12px; color: var(--color-cat-muted, #6b6b65); }
+.home-history-date { display: flex; justify-content: center; margin: 18px 0 10px; }
+/* 배경 사진 위에서도 읽히게, 회색 글자 대신 반투명 흰 알약에 진한 글자로 둔다(2026-11-28 사용자 요청). */
+.home-history-chip { display: inline-block; padding: 5px 12px; border-radius: 999px; background: rgb(255 255 255 / .72); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: var(--color-cat-ink); font-size: 12px; font-weight: 600; line-height: 1.4; }
 
 /* 글 대화 인터랙션 */
 /* 적기 시작하면 보내기 버튼이 통통 튀며 나타난다. */

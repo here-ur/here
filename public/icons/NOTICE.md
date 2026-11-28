@@ -43,13 +43,13 @@ The linked speaker is volume-high / Twotone; mute uses volume-slash / Twotone.
 - close: add / linear
 - pin: location / linear
 - add: add / linear
-- menu: menu / linear
+- menu: menu (essential, hamburger) / linear
 - library: book-open / linear
 - sparkles: magic-star / linear
 - paintbrush: paint-brush / linear
 - pencil: edit-2 / linear
 - check: tick-circle / linear
-- chat: message-bubble / linear
+- chat: messages-2 / linear (home text chat button, user-selected 2026-11-28)
 - paw: pet / bold
 - refresh: refresh-right / linear
 - chev: arrow-right-02 / linear

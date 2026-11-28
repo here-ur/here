@@ -92,6 +92,15 @@ export function Bloom({ color = "lavender", className = "h-[66%]", lively = fals
   );
 }
 
+/** 대화 날짜 칩: 올해면 연도를 빼고 "11월 28일 토요일", 오늘·어제는 그 말로. */
+function historyDate(at: string | number) {
+  const day = new Date(at), now = new Date();
+  const same = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+  if (same(day, now)) return "오늘";
+  if (same(day, new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))) return "어제";
+  return day.toLocaleDateString("ko-KR", { ...(day.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }), month: "long", day: "numeric", weekday: "long" });
+}
+
 export default function HomeScreen({
   profile,
   greet,
@@ -396,11 +405,11 @@ export default function HomeScreen({
           {chat.history.loading ? <PawLoader size={10} gap={5} label="이전 대화를 불러오고 있어요" className="text-[#85591B]" /> : chat.history.error ?
             <span role="alert" className="home-history-error">{chat.history.error}<Button variant="tonal" tone="ink" size="medium" className="home-history-retry" onClick={()=>void older()}><Icon name="refresh" size={15} />다시 불러오기</Button></span> : chat.history.hasMore ?
             <Button variant="plain" onClick={()=>void older()}>위로 한 번 더 올려 이전 대화 보기</Button> :
-            <span>{chat.messages.length ? "최근 30일 대화의 시작이에요" : "이야기를 시작하면 여기에 대화가 남아요"}</span>}
+            <span className="home-history-chip">{chat.messages.length ? "대화는 30일 동안 남아요" : "이야기를 시작하면 여기에 대화가 남아요"}</span>}
         </div>}
         {chat.messages.map((message, index) => <Fragment key={message.id ?? index}>
           {message.at && (index===0 || new Date(message.at).toDateString()!==new Date(chat.messages[index-1].at??0).toDateString()) &&
-            <time className="home-history-date" dateTime={new Date(message.at).toISOString()}>{new Date(message.at).toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'short'})}</time>}
+            <time className="home-history-date" dateTime={new Date(message.at).toISOString()}><span className="home-history-chip">{historyDate(message.at)}</span></time>}
           <div className="home-message" data-role={message.role} data-pending={(chat.sending && index === chat.messages.length - 1 && message.role === "user") || undefined}>
           <span className="sr-only">{message.role === "user" ? "나" : name}: </span>
           {message.role === "assistant" ? <div className="home-message-bubble"><ChatMarkdown content={message.content} /></div> : <p>{message.content}</p>}
@@ -482,7 +491,7 @@ export default function HomeScreen({
               aria-hidden={chat.open}
               className="home-text-toggle home-action-icon ui-press grid size-14 place-items-center rounded-full disabled:opacity-40"
             >
-              <Icon name="help" />
+              <Icon name="chat" />
             </Button>
           </form>
           <div className="home-right-action" data-send={canSend}>
