@@ -23,7 +23,7 @@
 | chat_reply_received / chat_reply_failed | | 글 답변 성공·실패 |
 | voice_started | | 마이크가 열린 음성 연결 |
 | voice_failed | reason: no_mic·error | 음성 연결 실패 |
-| voice_ended | seconds | 연결된 음성 대화를 닫을 때 |
+| voice_ended | seconds, turns, idle_seconds | 연결된 음성 대화를 닫을 때. turns = 사용자가 말한 횟수(확정된 받아쓰기 수), idle_seconds = 고양이 말이 끝난 뒤 사용자가 다시 말하기 시작할 때까지 조용했던 시간의 합(초). 고양이 말이 끝난 시점은 화면이 "말하는 중"을 내려놓는 때(소리가 1.4초 끊긴 뒤)이고, 끝내 말하지 않고 닫은 마지막 조용함과 마이크를 끈 동안은 넣지 않는다 |
 | report_opened | mode: insight·library | 리포트 열기 |
 | coming_soon_shown | feature: help·friends·garden | 준비 중 안내 |
 

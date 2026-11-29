@@ -47,7 +47,7 @@ import MemberBasicsStage from "./MemberBasicsStage";
 import { MemberBasicsContext } from "./member-basics-context";
 import { StageHandoff } from "./sheet-handoff";
 import CatLoading from "./CatLoading";
-import { identify, resetAnalytics, track, voiceEnded, voiceStarted } from "@/lib/analytics";
+import { identify, resetAnalytics, track, voiceCatStopped, voiceEnded, voiceMicOff, voiceStarted, voiceUserSpoke, voiceUserTurn } from "@/lib/analytics";
 
 type Status = "connecting" | "idle" | "listening" | "thinking" | "speaking";
 
@@ -321,15 +321,23 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
     try {
       const token = await accessToken();
       if (!current()) return;
+      let lastStatus: string | null = null; // 분석: 고양이 말이 끝난 순간(말하는 중 → 다른 상태)을 알아본다
       const handlers: Handlers = {
         onOutputLevel: (level, shape) => { if (current()) { outputLevel.current = level; outputShape.current = shape; } },
-        onStatus: (next) => { if (current()) { setStatus(next); if (next === "speaking") setYawning(false); } },
+        onStatus: (next) => {
+          if (!current()) return;
+          if (lastStatus === "speaking" && next !== "speaking") voiceCatStopped();
+          lastStatus = next;
+          setStatus(next); if (next === "speaking") setYawning(false);
+        },
         onUserPartial: (text) => {
           if (!current()) return;
+          voiceUserSpoke();
           setHearing(true);
           if (hasCrisisSignal(text)) setCrisis(true);
         },
         onUserText: (text) => {
+          if (current()) voiceUserTurn();
           setHearing(false);
           if (hasCrisisSignal(text)) setCrisis(true);
           add({ role: "user", content: text, at: Date.now() });
@@ -553,6 +561,7 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
           onMic: () => {
             if (error) { rt.current?.close(); rt.current = null; void begin(); return; }
             rt.current?.setMic(!micOn);
+            if (micOn) voiceMicOff();
             if (!micOn) rt.current?.setSound(true);
             setMicOn(!micOn);
           },

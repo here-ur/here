@@ -23,7 +23,7 @@ export const EVENTS = {
   chat_reply_failed: {},
   voice_started: {},
   voice_failed: { reason: VOICE_FAILURES },
-  voice_ended: { seconds: "count" },
+  voice_ended: { seconds: "count", turns: "count", idle_seconds: "count" },
   report_opened: { mode: REPORT_MODES },
   coming_soon_shown: { feature: SOON_FEATURES },
 } as const satisfies Record<string, Spec>;
@@ -155,20 +155,59 @@ export function track<E extends AnalyticsEvent>(name: E, ...[props]: keyof Analy
   if (clean) run((c) => { c.capture(name, clean); });
 }
 
-let voiceStart: number | null = null;
+/**
+ * 음성 대화 한 번의 숫자(voice_ended에 실어 보낸다). 내용은 보지 않고 일어난 일과 시각만 센다.
+ * - turns: 사용자가 말한 횟수(확정된 받아쓰기 수)
+ * - idle: 고양이 말이 끝난 뒤 사용자가 다시 말하기 시작할 때까지 조용했던 시간의 합.
+ *   고양이 말이 끝난 시점은 화면이 "말하는 중"을 내려놓는 때다(소리가 1.4초 끊긴 뒤, live.ts).
+ *   끝내 다시 말하지 않고 닫은 마지막 조용함과 마이크를 끈 동안은 넣지 않는다.
+ */
+export class VoiceStats {
+  private turns = 0;
+  private idleMs = 0;
+  private quietSince: number | null = null;
+  private readonly startedAt: number;
+  constructor(startedAt: number) { this.startedAt = startedAt; }
+
+  catStopped(now: number) { this.quietSince = now; }
+  userSpoke(now: number) {
+    if (this.quietSince === null) return;
+    this.idleMs += Math.max(0, now - this.quietSince);
+    this.quietSince = null;
+  }
+  userTurn(now: number) { this.userSpoke(now); this.turns += 1; }
+  micOff() { this.quietSince = null; }
+  summary(now: number) {
+    return { seconds: Math.max(0, now - this.startedAt) / 1000, turns: this.turns, idle_seconds: this.idleMs / 1000 };
+  }
+}
+
+let voice: VoiceStats | null = null;
 
 /** 마이크가 열린 음성 대화가 시작됐다. */
 export function voiceStarted(): void {
-  voiceStart = Date.now();
+  voice = new VoiceStats(Date.now());
   track("voice_started");
 }
 
-/** 음성 대화가 끝났다. 실제로 시작된 대화만 길이(초)를 남긴다. */
+/** 고양이가 말하기를 마쳤다(말하는 중 → 듣는 중·쉬는 중). */
+export function voiceCatStopped(): void { voice?.catStopped(Date.now()); }
+
+/** 사용자가 말하기 시작했다(받아쓰기 중간 결과가 처음 들어옴). */
+export function voiceUserSpoke(): void { voice?.userSpoke(Date.now()); }
+
+/** 사용자의 말 한 번이 끝났다(받아쓰기 확정). */
+export function voiceUserTurn(): void { voice?.userTurn(Date.now()); }
+
+/** 사용자가 마이크를 껐다. 끈 동안은 조용한 시간에 넣지 않는다. */
+export function voiceMicOff(): void { voice?.micOff(); }
+
+/** 음성 대화가 끝났다. 실제로 시작된 대화만 길이(초)·말한 횟수·조용했던 시간(초)을 남긴다. */
 export function voiceEnded(): void {
-  if (voiceStart === null) return;
-  const seconds = (Date.now() - voiceStart) / 1000;
-  voiceStart = null;
-  track("voice_ended", { seconds });
+  if (!voice) return;
+  const summary = voice.summary(Date.now());
+  voice = null;
+  track("voice_ended", summary);
 }
 
 /** 로그인한 회원을 해시한 ID로 묶는다. */
@@ -178,6 +217,6 @@ export function identify(userId: string): void {
 
 /** 로그아웃·계정 전환: 다음 사람의 이벤트가 앞 사람에게 붙지 않게 한다. */
 export function resetAnalytics(): void {
-  voiceStart = null;
+  voice = null;
   run((c) => c.reset());
 }
