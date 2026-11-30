@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { analyticsEnv, analyticsId, beforeSend, cleanEvent, cleanUrl } from "./analytics.ts";
+import { analyticsEnv, analyticsId, beforeSend, cleanEvent, cleanUrl, VoiceStats } from "./analytics.ts";
 
 test("목록에 없는 이벤트는 보내지 않는다", () => {
   assert.equal(cleanEvent("chat_text", { text: "오늘 힘들었어" }), null);
@@ -59,4 +59,24 @@ test("환경 이름: 운영은 Vercel 환경값이나 운영 주소로, 개발 �
   assert.equal(analyticsEnv("preview", "here-dev.vercel.app", "production"), "development");
   assert.equal(analyticsEnv("preview", "here-git-x.vercel.app", "production"), "preview");
   assert.equal(analyticsEnv(undefined, "localhost", "development"), "local");
+});
+
+test("음성 숫자: 말한 횟수와, 고양이 말이 끝난 뒤 다시 말할 때까지 조용했던 시간만 더한다", () => {
+  const v = new VoiceStats(0);
+  v.catStopped(2_000);        // 첫인사 끝
+  v.userSpoke(5_000);         // 3초 뒤 말하기 시작 → 3초
+  v.userTurn(7_000);          // 말 끝 (1번째)
+  v.catStopped(10_000);       // 답 끝
+  v.userTurn(11_500);         // 중간 결과 없이 바로 확정돼도 1.5초를 센다 (2번째)
+  v.userSpoke(12_000);        // 고양이가 말하지 않았으면 조용한 시간이 아니다
+  v.userTurn(13_000);         // 3번째
+  v.catStopped(15_000);
+  v.micOff();                 // 마이크를 끈 동안은 넣지 않는다
+  v.userSpoke(40_000);
+  v.catStopped(42_000);       // 끝내 말하지 않고 닫은 마지막 조용함도 넣지 않는다
+  assert.deepEqual(v.summary(60_000), { seconds: 60, turns: 3, idle_seconds: 4.5 });
+});
+
+test("voice_ended는 길이·말한 횟수·조용했던 시간만 보낸다", () => {
+  assert.deepEqual(cleanEvent("voice_ended", { seconds: 60.4, turns: 3, idle_seconds: 4.5, text: "안녕" }), { seconds: 60, turns: 3, idle_seconds: 5 });
 });
