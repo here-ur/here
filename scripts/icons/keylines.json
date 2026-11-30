@@ -63,12 +63,12 @@
     "id": "mic",
     "keyline": "vertical",
     "bounds": {
-      "width": 16,
-      "height": 17.65,
+      "width": 15.65,
+      "height": 20,
       "cx": 12,
       "cy": 12
     },
-    "scale": 0.8054113575585968,
+    "scale": 0.9233077500144267,
     "stroke": 1.5
   },
   {
@@ -658,5 +658,17 @@
     },
     "scale": 0.9,
     "stroke": null
+  },
+  {
+    "id": "copy",
+    "keyline": "square",
+    "bounds": {
+      "width": 18,
+      "height": 18,
+      "cx": 12,
+      "cy": 12
+    },
+    "scale": 0.8234533114362337,
+    "stroke": 1.5
   }
 ]

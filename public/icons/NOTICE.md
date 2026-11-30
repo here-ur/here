@@ -27,7 +27,8 @@ The linked speaker is volume-high / Twotone; mute uses volume-slash / Twotone.
 - back: arrow-left-02 / linear
 - forward: arrow-right-01 / linear
 - log: task / linear
-- mic: microphone / linear
+- mic: microphone-2 / linear
+- copy: copy / linear
 - stop: stop / bold
 - micOff: microphone-slash / linear
 - keyboard: keyboard / linear

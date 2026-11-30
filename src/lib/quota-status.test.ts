@@ -76,3 +76,35 @@ test('음성 시간은 초 단위의 일·월 구간을 검증하고 남은 시�
  assert.equal(parseVoiceUsage({...usage,day:{...usage.day,used_seconds:NaN}}),null);
  assert.equal(parseVoiceUsage({...usage,month:{...usage.month,used_seconds:-1}}),null);
 });
+
+test("메뉴의 음성 시간은 오늘·이번 달 중 적은 쪽을 짧게 적는다", async () => {
+  const { voiceLeft, voiceShort } = await import("./quota-status.ts");
+  assert.deepEqual([396, 60, 59.9, 1, 0, -5].map(voiceShort), ["6분", "1분", "59초", "1초", "0분", "0분"]);
+  const usage = (day: number, month: number) => ({ call_limit_seconds: 300, active_call: false, day: { limit_seconds: 600, used_seconds: day, reset_at: 1_800_000_000 }, month: { limit_seconds: 1800, used_seconds: month, reset_at: 1_800_000_000 } });
+  assert.deepEqual(voiceLeft(usage(204, 780)), { seconds: 396, monthSeconds: 1020, ratio: 0.66, state: "ok", byMonth: false });
+  assert.deepEqual(voiceLeft(usage(510, 780)), { seconds: 90, monthSeconds: 1020, ratio: 0.15, state: "low", byMonth: false });
+  // 오늘은 10분이 남았어도 이번 달이 2분뿐이면 2분만 쓸 수 있다.
+  assert.deepEqual(voiceLeft(usage(0, 1680)), { seconds: 120, monthSeconds: 120, ratio: 0.2, state: "ok", byMonth: true });
+  assert.equal(voiceLeft(usage(600, 780)).state, "out");
+  assert.equal(voiceLeft(usage(0, 1800.4)).state, "out");
+});
+
+test("메뉴의 막대 하나는 글과 음성의 남은 비율을 평균하고, 둘 다 다 썼을 때만 0%다", async () => {
+  const { quotaTotal } = await import("./quota-status.ts");
+  const voice = (day: number, month = 0) => ({ call_limit_seconds: 300, active_call: false, day: { limit_seconds: 600, used_seconds: day, reset_at: 1_800_000_000 }, month: { limit_seconds: 1800, used_seconds: month, reset_at: 1_800_000_000 } });
+  const of = (chatUsed: number, v?: ReturnType<typeof voice>) => quotaTotal({ chat: { limit: 40, used: chatUsed }, realtime: { limit: 60, used: 0 }, resetAt: 1_800_000_000, ...(v ? { voice: v } : {}) });
+  assert.deepEqual(of(0, voice(0)), { ratio: 1, percent: 100, state: "ok" });
+  assert.deepEqual(of(10, voice(300)), { ratio: 0.625, percent: 63, state: "ok" });
+  // 음성을 다 써도 글이 남아 있으면 0%가 아니다. 반대도 같다.
+  assert.equal(of(0, voice(600)).percent, 50);
+  assert.equal(of(40, voice(0)).percent, 50);
+  assert.deepEqual(of(40, voice(600)), { ratio: 0, percent: 0, state: "out" });
+  // 이번 달 음성 한도가 먼저 닳으면 그만큼만 남은 것으로 센다.
+  assert.equal(of(0, voice(0, 1800)).percent, 50);
+  // 조금이라도 남았으면 1%, 조금이라도 썼으면 99%로 적는다.
+  assert.equal(of(40, voice(599)).percent, 1);
+  assert.equal(of(0, voice(1)).percent, 99);
+  assert.equal(of(36, voice(540)).state, "low");
+  // 음성 정보가 없는 서버에서는 글 대화만으로 계산한다.
+  assert.deepEqual(of(10), { ratio: 0.75, percent: 75, state: "ok" });
+});
