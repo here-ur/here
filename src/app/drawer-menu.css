@@ -33,7 +33,7 @@
   --f7-list-bg-color: transparent;
   color: var(--here-menu-ink);
 }
-/* 메뉴·설정 모두 같은 아래 여백과 글꼴: 설정 아래 안내 글은 메뉴 아래 대화 횟수와 같은 여백에 놓인다. */
+/* 메뉴·설정 모두 같은 아래 여백과 글꼴. */
 .here-menu-overlay .here-drawer:is([data-view="menu"], [data-view="settings"], [data-view="name"], [data-view="withdraw"]) {
   padding: max(72px, env(safe-area-inset-top)) 0 max(48px, env(safe-area-inset-bottom));
   font-family: "Pretendard Variable", Pretendard, -apple-system, sans-serif;
@@ -54,9 +54,14 @@
 /* 뒤로 아이콘(40px 버튼 안 20px)을 메뉴 아이콘 왼쪽 선(32px)에 맞춘다. */
 .here-settings-header { min-height: 56px; padding-left: 18px; padding-right: 28px; }
 .here-settings-header h2 { font-size: 17px; letter-spacing: -.3px; }
-.here-settings-note { padding-inline: 28px; }
+/* 설정 묶음 제목: 목록 글자와 같은 왼쪽 선에 작은 회색 글자. */
+.here-settings-group { margin: 22px 0 6px; padding-inline: 17px; color: var(--here-menu-muted); font-size: 13px; font-weight: 600; letter-spacing: -.2px; }
+.here-settings-header + .here-settings-group { margin-top: 14px; }
+/* 효과음 줄은 직접 만든 줄이라 Framework7 구분선이 없다. 아래 줄과 같은 구분선을 그린다. */
+.here-sfx-row { position: relative; }
+.here-sfx-row::after { content: ""; position: absolute; right: 0; bottom: 0; left: 16px; height: 1px; background: var(--f7-list-item-border-color, rgb(0 0 0 / 12%)); transform: scaleY(.5); transform-origin: 0 100%; }
 /* 회원탈퇴 진입: 안내 글 아래 작은 회색 글자. 누르기 쉽게 높이만 확보하고 밑줄·배경은 두지 않는다. */
-.here-drawer .here-settings-withdraw { align-self: flex-start; min-height: 32px; margin-top: 4px; padding-inline: 28px; font-size: 12px; font-weight: 400; color: var(--color-cat-muted); opacity: .75; text-decoration: underline transparent; text-underline-offset: 3px; transition: color 120ms ease, opacity 120ms ease, text-decoration-color 120ms ease; }
+.here-drawer .here-settings-withdraw { align-self: flex-start; min-height: 32px; margin-top: 10px; padding-inline: 17px; /* 묶음 제목·목록 글자와 같은 왼쪽 선 */ font-size: 12px; font-weight: 400; color: var(--color-cat-muted); opacity: .75; text-decoration: underline transparent; text-underline-offset: 3px; transition: color 120ms ease, opacity 120ms ease, text-decoration-color 120ms ease; }
 /* 눈에 띄지 않게 두되 누를 수 있는 글자라는 건 알 수 있게: 올리면 진해지며 밑줄, 누르면 살짝 흐려진다. */
 @media (hover: hover) {
   .here-drawer .here-settings-withdraw:hover { color: var(--color-cat-ink); opacity: 1; text-decoration-color: currentColor; }

@@ -40,9 +40,9 @@ function MenuItem({ icon, title, after, onClick, danger, chevron = true }: { ico
 function SfxRow() {
   const on = useSyncExternalStore(subscribeSfx, getSfxEnabled, () => true);
   return (
-    <li>
+    <li className="here-sfx-row">
       <Switch checked={on} onCheckedChange={setSfxEnabled} data-sfx="none" className="here-menu-row flex min-h-[var(--f7-list-item-min-height,44px)] w-full items-center justify-between gap-3 px-4 text-left text-cat-ink">
-        <span className="text-t4 font-medium">효과음<span className="ml-2 text-t2 text-cat-muted">버튼·화면 전환</span></span>
+        <span className="text-t4 font-medium">효과음</span>
       </Switch>
     </li>
   );
@@ -347,33 +347,32 @@ export default function Drawer({
             <h2 className="text-t5 font-bold text-cat-ink">설정</h2>
           </div>
 
-          <List strong inset className="mt-4">
+          {/* 설정 묶음(2026-11-30 정리): 계정 · 앱 · 로그아웃. 묶음마다 작은 회색 제목을 둔다. */}
+          <p className="here-settings-group">계정</p>
+          <List strong inset>
             <ul>
               <MenuItem onClick={() => setView("name")} title="내 이름" after={profile.nickname || "정하지 않음"} />
             </ul>
           </List>
 
-          <List strong inset dividersIos className="mt-3">
+          <p className="here-settings-group">앱</p>
+          <List strong inset dividersIos>
             <ul>
+              <SfxRow />
               <ListItem title="앱 버전" after="0.1.0" />
             </ul>
           </List>
 
-          <List strong inset className="mt-3">
-            <ul>
-              <SfxRow />
-            </ul>
-          </List>
-
-          <List strong inset dividersIos className="mt-3">
+          <List strong inset dividersIos className="mt-6">
             <ul>
               <MenuItem onClick={onSignOut} title="로그아웃" chevron={false} />
               {onReset && <MenuItem onClick={onReset} title={`${name} 처음부터 다시 만들기 (개발용)`} danger chevron={false} />}
             </ul>
           </List>
 
-          <p className="here-settings-note mt-auto pt-6 text-t2 text-cat-muted">{josa(name, "은", "는")} AI예요 · 진단과 치료는 전문가가 해요</p>
-          {/* 회원탈퇴는 눈에 띄지 않게 맨 아래 작은 회색 글자로만 둔다(2026-11-25, 사용자 결정). */}
+          {/* 회원탈퇴는 눈에 띄지 않게 작은 회색 글자로만 둔다(2026-11-25, 사용자 결정). 화면 맨 아래에 홀로 떠 있으면 뜬금없어서
+            * 로그아웃 묶음 바로 아래에 붙인다(2026-11-30, 사용자 요청).
+            * 그 위의 "○○는 AI예요 · 진단과 치료는 전문가가 해요" 안내는 2026-11-30 사용자 결정으로 뺐다(AI 안내는 캐릭터 만나기·대화 기록·리포트에 있다). */}
           <Button variant="plain" onClick={() => setView("withdraw")} className="here-settings-withdraw">회원탈퇴</Button>
         </>}
         </div>

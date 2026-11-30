@@ -91,28 +91,34 @@
 .here-checkbox { display: flex; min-height: 48px; align-items: center; gap: 12px; cursor: pointer; }
 .here-checkbox__control { flex: none; }
 .here-checkbox__control:focus-within { outline: 2px solid var(--f7-theme-color); outline-offset: 3px; }
+/* 토글은 작고 납작하게(40×24) 두고 켜면 잉크색이다. Framework7 iOS 값(64×28)은 길고, iOS 크기(51×31)는 커 보였다(2026-11-30 사용자 요청). */
 .here-switch-track {
+  --here-switch-w: 40px;
+  --here-switch-h: 24px;
   display: inline-flex;
   align-items: center;
   flex: none;
-  width: var(--f7-toggle-width, 51px);
-  height: var(--f7-toggle-height, 31px);
+  width: var(--here-switch-w);
+  height: var(--here-switch-h);
   padding: 2px;
   border-radius: 999px;
-  background: var(--f7-toggle-inactive-border-color, #e5e5ea);
+  background: #E4E1D9;
 }
-.here-switch-track[data-checked="true"] { background: var(--f7-toggle-active-bg-color, #248a3d); }
+.here-switch-track[data-checked="true"] { background: var(--color-cat-ink); }
 .here-switch-track::after {
   content: "";
-  width: calc(var(--f7-toggle-height, 31px) - 4px);
-  height: calc(var(--f7-toggle-height, 31px) - 4px);
+  width: calc(var(--here-switch-h) - 4px);
+  height: calc(var(--here-switch-h) - 4px);
   border-radius: 50%;
   background: white;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 14%);
+  transition: transform 220ms cubic-bezier(.3, 1.2, .5, 1);
 }
+.here-switch-track { transition: background-color 200ms ease; }
 .here-switch-track[data-checked="true"]::after {
-  transform: translateX(calc(var(--f7-toggle-width, 51px) - var(--f7-toggle-height, 31px)));
+  transform: translateX(calc(var(--here-switch-w) - var(--here-switch-h)));
 }
+@media (prefers-reduced-motion: reduce) { .here-switch-track, .here-switch-track::after { transition: none; } }
 .here-segmented { background: var(--f7-segmented-strong-bg-color); }
 .here-tab { min-height: 40px; }
 .here-list-row { min-height: 44px; }
