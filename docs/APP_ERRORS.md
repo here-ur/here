@@ -13,7 +13,7 @@
 | `source` | 어디서 났나 (아래 표) |
 | `code` | 무슨 에러. DB 코드(`PGRST202`, `23505`), `http_503`, `timeout`, `decrypt_failed` 등 |
 | `user_id` | 요청한 회원. 크론 작업자는 비어 있음 |
-| `detail` | 숫자·참거짓만 담은 작은 정보 (`{"status": 503, "attempt": 2}`) |
+| `detail` | 정해진 필드만: `claimed`·`nightly`(참거짓), `messages`(0~1000 정수). 다른 필드·문자열은 앱과 DB 모두에서 버림 |
 | `count` | 한 묶음 안에서 난 횟수 |
 | `first_seen_at` / `last_seen_at` | 묶음이 시작된 시각 / 마지막으로 난 시각 |
 

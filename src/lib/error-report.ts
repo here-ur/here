@@ -1,10 +1,11 @@
 // 서버 전용. 조용히 넘기던 에러를 app_errors 테이블에 "코드만" 남긴다 (0040).
-// 에러 메시지 원문·스택·요청 내용·대화 내용·토큰은 절대 넘기지 않는다. detail에는 숫자·참거짓만 넣는다.
+// 에러 메시지 원문·스택·요청 내용·대화 내용·토큰은 절대 넘기지 않는다. detail에는 정해진 숫자·참거짓 필드만 넣는다(DB도 같은 기준으로 거른다).
 // 기록이 실패해도 원래 요청에 영향을 주지 않는다(항상 조용히 끝난다).
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { FieldCipherError } from "./field-cipher.ts";
 
-export type ErrorDetail = Record<string, number | boolean>;
+/** 기록에 덧붙일 수 있는 정보. 늘리려면 0040의 report_app_error·테이블 제약도 같이 고친다. */
+export type ErrorDetail = { claimed?: boolean; nightly?: boolean; messages?: number };
 
 const CODE = /^[A-Za-z0-9_.:-]{1,64}$/;
 const INTERNAL = /^[a-z][a-z0-9_]{2,47}$/; // 코드에서 직접 던지는 Error('summary_save_failed') 같은 이름
@@ -47,13 +48,12 @@ export function reportingFailures<A extends unknown[], R>(fn: (...args: A) => Pr
   };
 }
 
-/** 숫자·참거짓만, 최대 10개까지 남긴다. */
+/** 정해진 필드·타입만 남긴다. DB(report_app_error)와 같은 기준이다. */
 function cleanDetail(detail: ErrorDetail): ErrorDetail {
   const out: ErrorDetail = {};
-  for (const [key, value] of Object.entries(detail).slice(0, 10)) {
-    if (!/^[a-zA-Z][a-zA-Z0-9_]{0,31}$/.test(key)) continue;
-    if ((typeof value === "number" && Number.isFinite(value)) || typeof value === "boolean") out[key] = value;
-  }
+  if (typeof detail.claimed === "boolean") out.claimed = detail.claimed;
+  if (typeof detail.nightly === "boolean") out.nightly = detail.nightly;
+  if (Number.isInteger(detail.messages) && detail.messages! >= 0 && detail.messages! <= 1000) out.messages = detail.messages;
   return out;
 }
 

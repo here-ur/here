@@ -1,5 +1,5 @@
 -- 서버 에러 기록 (외부 서비스 없이 DB에 코드만 쌓는다)
--- 1) app_errors: 어디서(source)·무슨 에러(code)·누구(user_id)·작은 숫자 정보(detail)와 1분 단위로 합친 횟수
+-- 1) app_errors: 어디서(source)·무슨 에러(code)·누구(user_id)·정해진 숫자·참거짓 정보(detail)와 1분 단위로 합친 횟수
 -- 2) report_app_error: 서버가 부르는 기록 함수. 어떤 경우에도 에러를 던지지 않는다.
 -- 3) 30일 지난 행은 매일 지운다 (pg_cron이 있을 때만 등록, PGlite 테스트 호환)
 -- 에러 메시지 원문·스택·요청 내용·대화 내용·토큰은 저장하지 않는다. 기록은 함수로만, 조회는 SQL Editor에서만.
@@ -11,7 +11,16 @@ create table public.app_errors (
   source text not null check (source ~ '^[a-z][a-z0-9_.]{1,63}$'),
   code text not null check (code ~ '^[A-Za-z0-9_.:-]{1,64}$'),
   user_id uuid references public.members(user_id) on delete set null,
-  detail jsonb not null default '{}'::jsonb check (jsonb_typeof(detail) = 'object' and octet_length(detail::text) <= 1024),
+  -- detail은 정해진 세 필드만 받는다. 함수를 거치지 않아도 문자열(대화 원문 등)이 저장되지 않게 테이블에서도 막는다.
+  detail jsonb not null default '{}'::jsonb check (
+    jsonb_typeof(detail) = 'object'
+    and detail - array['claimed', 'nightly', 'messages'] = '{}'::jsonb
+    and (not detail ? 'claimed' or jsonb_typeof(detail -> 'claimed') = 'boolean')
+    and (not detail ? 'nightly' or jsonb_typeof(detail -> 'nightly') = 'boolean')
+    and case when not detail ? 'messages' then true
+             when jsonb_typeof(detail -> 'messages') <> 'number' then false
+             else (detail ->> 'messages')::numeric between 0 and 1000 and (detail ->> 'messages')::numeric % 1 = 0 end
+  ),
   count integer not null default 1 check (count >= 1),
   first_seen_at timestamptz not null default now(),
   last_seen_at timestamptz not null default now()
@@ -27,10 +36,16 @@ create function public.report_app_error(p_source text, p_code text, p_detail jso
 language plpgsql security definer set search_path = '' as $$
 declare
   uid uuid := auth.uid();
-  d jsonb := coalesce(p_detail, '{}'::jsonb);
+  d jsonb;
 begin
-  if p_source is null or p_code is null or p_source !~ '^[a-z][a-z0-9_.]{1,63}$' or p_code !~ '^[A-Za-z0-9_.:-]{1,64}$'
-    or jsonb_typeof(d) <> 'object' or octet_length(d::text) > 1024 then return; end if;
+  if p_source is null or p_code is null or p_source !~ '^[a-z][a-z0-9_.]{1,63}$' or p_code !~ '^[A-Za-z0-9_.:-]{1,64}$' then return; end if;
+  -- detail은 앱(error-report.ts)과 같은 기준으로 정해진 필드·타입만 남기고 나머지는 버린다(기록 자체는 남긴다).
+  d := jsonb_strip_nulls(jsonb_build_object(
+    'claimed', case when jsonb_typeof(p_detail -> 'claimed') = 'boolean' then p_detail -> 'claimed' end,
+    'nightly', case when jsonb_typeof(p_detail -> 'nightly') = 'boolean' then p_detail -> 'nightly' end,
+    'messages', case when jsonb_typeof(p_detail -> 'messages') = 'number'
+      then case when (p_detail ->> 'messages')::numeric between 0 and 1000 and (p_detail ->> 'messages')::numeric % 1 = 0
+        then p_detail -> 'messages' end end));
   -- 로그인 없는 호출은 크론 작업자뿐이다. 공개 키로 아무 source나 쌓지 못하게 worker.* 만 받는다.
   if uid is null and p_source not like 'worker.%' then return; end if;
   -- 가입을 마치지 않은 계정은 회원 행이 없으므로 사용자 없이 기록한다.

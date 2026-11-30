@@ -51,7 +51,7 @@ test("0040: 같은 에러를 1분 안에 여러 번 기록하면 한 행에 횟�
     // given
     await as(A);
     // when
-    for (let i = 0; i < 3; i++) await report("chat.save", "timeout", { attempt: i });
+    for (let i = 0; i < 3; i++) await report("chat.save", "timeout", { messages: i });
     // then
     assert.deepEqual((await rows()).map(r => [r.source, r.code, r.user_id, r.count]), [["chat.save", "timeout", A, 3]]);
   } finally { await db.close(); }
@@ -73,7 +73,7 @@ test("0040: 코드나 사용자가 다르거나 묶음이 1분을 넘으면 새 
   } finally { await db.close(); }
 });
 
-test("0040: 형식이 틀린 값과 1KB 넘는 정보는 에러 없이 무시한다", async () => {
+test("0040: 형식이 틀린 source·code는 에러 없이 무시한다", async () => {
   const { db, as, report, rows } = await migrated();
   try {
     // given
@@ -81,8 +81,32 @@ test("0040: 형식이 틀린 값과 1KB 넘는 정보는 에러 없이 무시한
     // when
     await report("Chat Save!", "timeout");
     await report("chat.save", "오늘 죽고 싶어");
-    await report("chat.save", "timeout", { text: "x".repeat(2000) });
     // then
+    assert.deepEqual(await rows(), []);
+  } finally { await db.close(); }
+});
+
+test("0040: detail은 정해진 필드·타입만 남기고 문자열·모르는 필드는 버린다", async () => {
+  const { db, as, report, rows } = await migrated();
+  try {
+    // given: 앱을 거치지 않고 공개 키로 직접 부르는 경우
+    await as(null);
+    // when
+    await report("worker.context", "timeout", { note: "오늘 죽고 싶어", nightly: "오늘", claimed: true, messages: 3 });
+    await report("worker.conversation", "timeout", { messages: 1.5, nightly: false, text: "x".repeat(2000) });
+    // then
+    assert.deepEqual((await rows()).map(r => r.detail), [{ claimed: true, messages: 3 }, { nightly: false }]);
+  } finally { await db.close(); }
+});
+
+test("0040: 테이블도 정해진 필드 밖의 detail은 거절한다", async () => {
+  const { db, rows } = await migrated();
+  try {
+    // given / when: 함수를 거치지 않고 직접 넣으려 하면
+    await db.exec("reset role");
+    // then
+    await assert.rejects(db.query("insert into public.app_errors(source, code, detail) values ('chat.save', 'timeout', '{\"note\": \"원문\"}')"));
+    await assert.rejects(db.query("insert into public.app_errors(source, code, detail) values ('chat.save', 'timeout', '{\"messages\": \"3\"}')"));
     assert.deepEqual(await rows(), []);
   } finally { await db.close(); }
 });

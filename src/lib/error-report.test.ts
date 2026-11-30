@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { errorCode, isServerFailure, reportError, reportingFailures } from "./error-report.ts";
+import { errorCode, isServerFailure, reportError, reportingFailures, type ErrorDetail } from "./error-report.ts";
 import { ContextUnavailableError } from "./conversation-context.ts";
 import { VoiceProviderError } from "./openai.ts";
 import { FieldCipherError } from "./field-cipher.ts";
@@ -29,14 +29,15 @@ test("errorCode는 사용자 글·이메일이 들어간 메시지를 코드로 
   assert.equal(errorCode(null), "unknown");
 });
 
-test("reportError는 메시지·스택 없이 코드와 숫자 정보만 보낸다", async () => {
+test("reportError는 메시지·스택 없이 코드와 정해진 숫자·참거짓 정보만 보낸다", async () => {
   // given
   const { client, calls } = fakeClient();
   const error = Object.assign(new Error("PRIVATE TEXT"), { status: 502 });
+  const detail = { claimed: true, messages: 2, nightly: "PRIVATE", secret: "x", attempt: 1 } as unknown as ErrorDetail;
   // when
-  await reportError(client, "chat.save", error, { attempt: 2, ok: false, secret: "x" as unknown as number, "bad key": 1 });
+  await reportError(client, "chat.save", error, detail);
   // then
-  assert.deepEqual(calls, [{ name: "report_app_error", args: { p_source: "chat.save", p_code: "http_502", p_detail: { attempt: 2, ok: false } } }]);
+  assert.deepEqual(calls, [{ name: "report_app_error", args: { p_source: "chat.save", p_code: "http_502", p_detail: { claimed: true, messages: 2 } } }]);
   assert.doesNotMatch(JSON.stringify(calls), /PRIVATE|at Object|secret/);
 });
 
