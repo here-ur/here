@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { WebSocket } from 'ws';
 import { VoiceProviderError } from './openai.ts';
+import { reportError } from './error-report.ts';
 
 const json = (error: string, code: string, status = 503) => Response.json({ error, code }, { status, headers: { 'Cache-Control': 'no-store' } });
 export const voiceQuotaUnavailable = () => json('음성 이용량을 확인하지 못했어요. 잠시 뒤 다시 연결해 주세요.', 'voice_control_unavailable');
@@ -41,17 +42,19 @@ export async function createMeteredVoice(client: SupabaseClient, env: Record<str
     const reserved = await rpc<{ allowed: boolean; code?: string }>(client, 'reserve_voice_usage', {
       p_id: id, p_token_hash: createHash('sha256').update(token).digest('hex'), p_authority_token: env.VOICE_CONTROL_SECRET,
     });
-    if (!reserved || typeof reserved.allowed !== 'boolean') return voiceQuotaUnavailable();
+    if (!reserved || typeof reserved.allowed !== 'boolean') { await reportError(client, 'voice.control', { code: 'invalid_reservation' }); return voiceQuotaUnavailable(); }
     if (!reserved.allowed) {
       const messages: Record<string, string> = {
         voice_call_active: '이전 음성 연결이 아직 종료되지 않았어요. 잠시 뒤 다시 눌러 주세요.',
         voice_daily_limit: '오늘 음성 대화 10분을 모두 이용했어요. 한국 시간 자정에 다시 이야기할 수 있어요.',
         voice_monthly_limit: '이번 달 음성 대화 30분을 모두 이용했어요. 다음 달 1일에 다시 이야기할 수 있어요.',
       };
-      return reserved.code && messages[reserved.code] ? json(messages[reserved.code], reserved.code, 429) : voiceQuotaUnavailable();
+      if (reserved.code && messages[reserved.code]) return json(messages[reserved.code], reserved.code, 429); // 한도·통화 중은 정상 동작이라 기록하지 않는다
+      await reportError(client, 'voice.control', { code: 'unknown_refusal' });
+      return voiceQuotaUnavailable();
     }
     const stamp = await rpc<string | null>(client, 'begin_voice_request', { p_id: id, p_token: token });
-    if (!stamp || !Number.isFinite(Date.parse(stamp))) return voiceQuotaUnavailable();
+    if (!stamp || !Number.isFinite(Date.parse(stamp))) { await reportError(client, 'voice.control', { code: 'invalid_begin' }); return voiceQuotaUnavailable(); }
     begun = true;
     if (deps.cancelled?.()) { await rpc(client, 'cancel_voice_creation', { p_id: id, p_token: token }); return voiceQuotaUnavailable(); }
     const result = await create();
@@ -79,11 +82,12 @@ export async function createMeteredVoice(client: SupabaseClient, env: Record<str
       try { await rpc(client, 'request_voice_close', { p_id: id }); } catch { /* Keep lock. */ }
       if (await (deps.close ?? closeProviderSession)(providerId, env.OPENAI_API_KEY).catch(() => false)) {
         if (activated) { try { await rpc(client, 'finish_voice_observed', { p_id: id, p_token: token }); } catch { /* Keep lock. */ } }
-      }
+      } else await reportError(client, 'voice.control', { code: 'provider_close_unconfirmed' }); // 세션이 남아 과금될 수 있다(크론이 다시 끊는다)
     } else if (begun && error instanceof VoiceProviderError && error.status >= 400 && error.status < 500) {
       try { await rpc(client, 'cancel_voice_creation', { p_id: id, p_token: token }); } catch { /* Uncertain request stays blocked. */ }
     }
-    if (error instanceof VoiceProviderError) throw error;
+    if (error instanceof VoiceProviderError) throw error; // 라우트가 live.session으로 기록한다
+    if (!deps.cancelled?.() && !(error instanceof Error && error.message === 'call_cancelled')) await reportError(client, 'voice.control', error); // 사용자 취소는 기록하지 않는다
     return voiceQuotaUnavailable();
   }
 }
@@ -91,5 +95,5 @@ export async function createMeteredVoice(client: SupabaseClient, env: Record<str
 export async function requireActiveVoice(client: SupabaseClient, id: string | null): Promise<Response | null> {
   if (!id || !/^[a-f0-9-]{36}$/i.test(id)) return json('음성 대화를 먼저 연결해 주세요.', 'voice_call_required', 409);
   try { return await rpc(client, 'voice_call_authorized', { p_id: id }) === true ? null : json('음성 대화가 종료됐어요.', 'voice_call_ended', 409); }
-  catch { return voiceQuotaUnavailable(); }
+  catch (e) { await reportError(client, 'voice.control', e); return voiceQuotaUnavailable(); }
 }

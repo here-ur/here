@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { WebSocket } from 'ws';
+import { reportError } from './error-report.ts';
 
 export type VoiceWatchJob = { call_id: string; provider_session_id: string; server_now: number; deadline_at: number; run_until: number; close_requested: boolean; awaiting_start?: boolean };
 export type WatchSocket = {
@@ -179,6 +180,8 @@ export async function handleVoiceWatch(request: Request, env: Env, deps: {
         return result;
       } catch {
         console.warn(JSON.stringify({ event: 'voice_watch_failed', phase }));
+        // 종료를 확인하지 못하면 세션이 남아 과금될 수 있다. Vercel 로그는 금방 사라져서 DB에도 남긴다.
+        await reportError(client, 'worker.voice_watch', { code: phase === 'watch' ? 'close_unconfirmed' : `${phase}_failed` });
         try { await rpc('fail_voice_watch', { p_token: token }); } catch { /* Durable lock remains. */ }
         return 'unconfirmed' as const;
       }
@@ -192,6 +195,7 @@ export async function handleVoiceWatch(request: Request, env: Env, deps: {
     return outcome === 'unconfirmed' ? json({ error: 'voice_watch_failed' }, 503) : json({ processed: true, outcome });
   } catch (error) {
     console.warn(JSON.stringify({ event: 'voice_watch_failed', phase, kind: error instanceof TypeError ? /constructor/i.test(error.message) ? 'constructor_unavailable' : /socket.on|on is not a function/i.test(error.message) ? 'event_api_missing' : 'type_error' : error instanceof Error && error.message === 'voice_close_unconfirmed' ? 'close_unconfirmed' : 'internal_error' }));
+    await reportError(client, 'worker.voice_watch', { code: `${phase}_failed` });
     if (claimed) { try { await rpc('fail_voice_watch', { p_token: token }); } catch { /* Durable active lock is kept for recovery. */ } }
     return json({ error: 'voice_watch_failed' }, 503);
   }

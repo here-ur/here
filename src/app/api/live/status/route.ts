@@ -1,4 +1,6 @@
 import { requireMember } from '@/lib/member-auth';
+import { reportError } from '@/lib/error-report';
+import { after } from 'next/server';
 export async function GET(request: Request) {
   const access = await requireMember(request);
   if (access.response) return access.response;
@@ -9,5 +11,5 @@ export async function GET(request: Request) {
     const { data, error } = await access.supabase.rpc('voice_call_status', { p_id: id }).abortSignal(AbortSignal.timeout(3000));
     if (error) throw Error('status_unavailable');
     return data ? json(data) : json({ error: 'voice_call_not_found' }, 404);
-  } catch { return json({ error: 'voice_status_unavailable' }, 503); }
+  } catch (e) { after(() => reportError(access.supabase, 'voice.status', e)); return json({ error: 'voice_status_unavailable' }, 503); }
 }
