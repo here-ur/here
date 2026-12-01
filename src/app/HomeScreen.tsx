@@ -94,6 +94,34 @@ export function Bloom({ color = "lavender", className = "h-[66%]", lively = fals
 }
 
 /** 대화 날짜 칩: 올해면 연도를 빼고 "11월 28일 토요일", 오늘·어제는 그 말로. */
+// 마이크 버튼 안 막대 넷이 맡는 소리 대역(lib/input-audio-meter.ts의 36대역 중 [시작, 끝)). 가운데 두 막대가 목소리 힘이 몰리는 낮은 대역이다.
+const MIC_BAR_BANDS: Array<[number, number]> = [[8, 14], [0, 4], [4, 8], [14, 22]];
+/** 음성 대화 중 듣는 동안 마이크 그림 자리에 놓이는 작은 막대 넷(2026-12-01 사용자 선택: 시안 2번).
+ * 내가 말하면 실제 소리 크기만큼 막대가 오르내리고, 조용하면 낮게 깔려 가만히 있다.
+ * `levels`는 마이크 입력의 대역별 세기. 동작 줄이기에서는 정해진 높이로 멈춰 있다. */
+function MicBars({ levels }: { levels?: React.RefObject<Float32Array> }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !levels || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const bars = Array.from(el.children) as HTMLElement[];
+    let frame = 0;
+    const tick = () => {
+      const bands = levels.current;
+      bars.forEach((bar, index) => {
+        const [from, to] = MIC_BAR_BANDS[index];
+        let sum = 0;
+        for (let band = from; band < to; band++) sum += bands[band] ?? 0;
+        bar.style.transform = `scaleY(${(0.22 + 0.78 * Math.min(1, (sum / (to - from)) * 1.25)).toFixed(3)})`;
+      });
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [levels]);
+  return <span ref={ref} className="home-mic-bars" data-live={levels ? "" : undefined} aria-hidden="true"><i /><i /><i /><i /></span>;
+}
+
 /** 날짜 칩에 날짜 옆에 붙이는 시각(그날 처음 한 말의 시각). 예: "오후 3:12" */
 function historyTime(at: string | number) {
   return new Date(at).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
@@ -123,8 +151,11 @@ export default function HomeScreen({
   children,
   outputLevel,
   outputShape,
+  inputLevels,
 }: {
   outputLevel?: React.RefObject<number>;
+  /** 마이크 입력의 대역별 세기(0~1, 낮은 소리부터). 있으면 화면 아래 이퀄라이저가 실제 내 말소리에 맞춰 움직인다. */
+  inputLevels?: React.RefObject<Float32Array>;
   outputShape?: React.RefObject<import("@/lib/mouth-shape").MouthShape>;
   profile: Profile;
   greet: boolean; // 온보딩 직후 등장 모션
@@ -578,14 +609,13 @@ export default function HomeScreen({
                 className="home-mic home-action-icon ui-press grid size-14 shrink-0 place-items-center rounded-full disabled:opacity-40"
                 data-off={Boolean(voice && !voice.micOn && !voice.error)}
               >
-                <Icon name={voice && !voice.micOn && !voice.error ? "micOff" : "mic"} size={26} />
+                {voice?.listening ? <MicBars levels={inputLevels} /> : <Icon name={voice && !voice.micOn && !voice.error ? "micOff" : "mic"} size={26} />}
               </Button>
             </div>
             </div>
           </div>
         </div>
       </div>
-      {voice?.listening && <div className="home-listening-wave" aria-hidden="true">{Array.from({ length: 32 }, (_, index) => <i key={index} style={{ animationDelay: `${(index % 7) * -160}ms`, backgroundColor: "var(--color-cat-accent)" }} />)}</div>}
       {heldMessage && held && <BubbleMenu
         message={heldMessage}
         rect={held.rect}

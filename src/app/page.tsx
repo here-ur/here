@@ -18,6 +18,7 @@ import { useAccountActivity } from "./use-account-activity";
 import { useAccountProfile } from "./use-account-profile";
 import { type Realtime, type Handlers } from "@/lib/realtime";
 import { connectLive } from "@/lib/live";
+import { INPUT_BANDS } from "@/lib/input-audio-meter";
 import { muteSfx } from "@/lib/sfx";
 import { displayNameForServer } from "@/lib/friends";
 import { requestQuotaStatus } from "@/lib/quota-status";
@@ -140,6 +141,8 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
   const headlineLocked = useRef(false);
   const openingLine = safeHomeOpener(headline);
   const outputLevel = useRef(0);
+  // 내 말소리의 대역별 세기(화면 아래 이퀄라이저). 음성이 끝나면 다시 0으로 둔다.
+  const inputLevels = useRef<Float32Array>(new Float32Array(INPUT_BANDS));
   const voiceClickedAt = useRef<number | undefined>(undefined);
   const outputShape = useRef<import("@/lib/mouth-shape").MouthShape>("rest");
   // 음성 대화 중에는 효과음이 마이크에 섞이지 않게 모두 쉰다.
@@ -324,6 +327,7 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
       let lastStatus: string | null = null; // 분석: 고양이 말이 끝난 순간(말하는 중 → 다른 상태)을 알아본다
       const handlers: Handlers = {
         onOutputLevel: (level, shape) => { if (current()) { outputLevel.current = level; outputShape.current = shape; } },
+        onInputLevels: (bands) => { if (current()) inputLevels.current = bands; },
         onStatus: (next) => {
           if (!current()) return;
           if (lastStatus === "speaking" && next !== "speaking") voiceCatStopped();
@@ -534,6 +538,7 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
         menuButtonRef={menuButtonRef}
         outputLevel={outputLevel}
         outputShape={outputShape}
+        inputLevels={inputLevels}
         chat={{
           open: typing,
           messages: history.messages,
