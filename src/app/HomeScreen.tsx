@@ -178,6 +178,8 @@ export default function HomeScreen({
   const sendButtonRef = useRef<HTMLButtonElement>(null);
   const frameRef = useRef<HTMLElement>(null);
   const messageListRef = useRef<HTMLDivElement>(null);
+  // 대화 목록의 맨 아래를 보고 있는지(새 말풍선·늘어난 아래 여백에 맞춰 따라 내려갈지). 위로 스크롤하면 false가 된다.
+  const followBottom = useRef(true);
   // 말풍선 꾹 누르기 메뉴(시안). 반응은 이 화면에만 남고 저장·전송하지 않는다.
   const [held, setHeld] = useState<{ key: string; rect: HeldRect } | null>(null);
   const [reactions, setReactions] = useState<Record<string, string>>({});
@@ -344,6 +346,10 @@ export default function HomeScreen({
       frame.style.setProperty("--home-bottom-space", `${bottomSpace}px`);
       frame.style.setProperty("--home-composer-space", `${composerSpace}px`);
       frame.style.setProperty("--home-message-clearance", `${actions.offsetTop + 16}px`);
+      // 아래 여백은 입력창을 연 뒤(작은 고양이가 나타난 뒤)에야 제 크기가 된다. 맨 아래를 보고 있었다면 늘어난 여백만큼 다시 내려,
+      // 마지막 말풍선이 고양이 뒤에 남지 않게 한다(스크롤해서 위를 보는 중이면 건드리지 않는다).
+      const list = messageListRef.current;
+      if (list && followBottom.current) list.scrollTop = list.scrollHeight;
     };
     sync();
     const observer = new ResizeObserver(sync);
@@ -377,7 +383,6 @@ export default function HomeScreen({
 
   const beforePrepend = useRef<{ height: number; top: number } | null>(null);
   const lastVisibleMessage = useRef<string | undefined>(undefined);
-  const followBottom = useRef(true);
   const wheelAt = useRef(0);
   const touchStart = useRef<number | null>(null);
   const lastMessage = chat.messages.at(-1);
