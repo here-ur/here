@@ -34,6 +34,7 @@
 | `conversations.save` / `conversations.load` | 대화 기록 저장·조회 실패 |
 | `activity.refresh` / `activity.sync` | 리포트 숫자 갱신(응답 뒤) 실패 / 리포트·정원 기록 동기화 실패 |
 | `report.sky` | 리포트 하루 표정 AI 실패 (앱은 조용히 6시간 뒤 재시도) |
+| `report.letter` | 리포트 편지 AI 실패 (앱은 조용히 6시간 뒤 재시도, 한 주에 세 번까지) |
 | `memory.summary` | 대화 요약(기억 만들기) 실패 |
 | `memories.load` / `memories.update` | 기억 목록 조회 / 기억 삭제·동의 철회 실패 |
 | `home.greeting` | 홈 인사 실패 (화면은 기본 문구로 대체) |

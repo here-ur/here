@@ -1,9 +1,9 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Session } from "@/lib/log";
 import { type DayStat, type SkyId, setMySky } from "@/lib/report";
 import { DEFAULT_COMPANION } from "@/lib/onboarding";
-import { type ReportMode, ReportView } from "../../Report";
+import { type LetterView, type ReportMode, ReportView } from "../../Report";
 
 // API·저장소 없이 리포트 화면을 확인하는 개발용 미리보기. 시안과 같은 2026년 10월·11월 예시다.
 // 오늘은 11월 5일 목요일: 이번 주(11월 1~7일)에 표정이 있는 날·아직 없는 날·오늘·오지 않은 날이 모두 보인다.
@@ -47,17 +47,30 @@ const SESSIONS: Session[] = [
   ] },
 ];
 
+// 편지 기능을 열었을 때(?letter=on) 흉내 내는 편지. 실제 편지는 /api/report-letter가 쓴다.
+const SAMPLE_LETTER = "이번 주엔 회의 얘기가 많더라. 기획안 밀린 날에도 끝까지 얘기해 줘서 고마워. 주말엔 산책이나 한 번 다녀와.";
+
 // 빈 상태 확인용: quiet는 이번 주(11월)에 이야기가 없고, empty는 이야기한 날이 하나도 없다.
 const SAMPLES = { full: DAYS, quiet: DAYS.filter((day) => day.date < "2026-11-01"), empty: [] };
 
-export default function Preview({ initialMode = "library", sample = "full", onBack, onDecorate }: {
+export default function Preview({ initialMode = "library", sample = "full", liveLetter = false, onBack, onDecorate }: {
   initialMode?: ReportMode;
   sample?: keyof typeof SAMPLES;
+  /** 편지 기능을 열었을 때의 화면(동의 → 쓰는 중 → 편지)을 흉내 낸다. 기본은 실제 앱처럼 준비 중 예시다. */
+  liveLetter?: boolean;
   onBack?: () => void;
   onDecorate?: () => void;
 } = {}) {
   const [days, setDays] = useState(SAMPLES[sample]);
   const [choice, setChoice] = useState<"on" | "off" | null>(null);
+  // liveLetter일 때만: 실제 API 대신 흉내를 낸다. 동의하면 잠깐 "쓰는 중"이었다가 예시 편지가 온다. 이야기한 날이 없으면 오지 않는다.
+  const [letter, setLetter] = useState<LetterView>({});
+  useEffect(() => {
+    if (!liveLetter || choice !== "on" || sample === "empty") return;
+    const start = window.setTimeout(() => setLetter({ state: "writing" }), 0);
+    const done = window.setTimeout(() => setLetter({ text: SAMPLE_LETTER }), 1800);
+    return () => { window.clearTimeout(start); window.clearTimeout(done); };
+  }, [liveLetter, choice, sample]);
   // 뒤로 버튼을 누르면 인사이트 ↔ 라이브러리를 바꿔 본다.
   const [mode, setMode] = useState<ReportMode>(initialMode);
   return (
@@ -73,6 +86,7 @@ export default function Preview({ initialMode = "library", sample = "full", onBa
       onBack={onBack ?? (() => setMode((m) => (m === "library" ? "insight" : "library")))}
       onDecorate={onDecorate}
       onArchive={() => {}}
+      letter={!liveLetter ? undefined : choice === "on" ? letter : {}}
       onChoice={setChoice}
       onPickSky={(date, sky) => setDays((current) => setMySky(current, date, sky))}
     />

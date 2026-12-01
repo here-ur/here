@@ -31,14 +31,15 @@ function validDate(value: unknown): value is string {
   return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
 }
 
-export function parseSkyDays(body: unknown): SkyDay[] {
-  if (!isRecord(body) || !Array.isArray(body.days) || body.days.length < 1 || body.days.length > MAX_DAYS) throw new ChatFailure(400, INVALID_REQUEST);
+/** 날짜별 내 말 묶음을 검증한다. 편지(report-letter-server.ts)도 같은 한도로 쓰고, 안내 문구만 바꾼다. */
+export function parseSkyDays(body: unknown, invalid = INVALID_REQUEST): SkyDay[] {
+  if (!isRecord(body) || !Array.isArray(body.days) || body.days.length < 1 || body.days.length > MAX_DAYS) throw new ChatFailure(400, invalid);
   const seen = new Set<string>();
   let chars = 0;
   const days = body.days.map((day): SkyDay => {
-    if (!isRecord(day) || !validDate(day.date) || seen.has(day.date) || typeof day.text !== "string") throw new ChatFailure(400, INVALID_REQUEST);
+    if (!isRecord(day) || !validDate(day.date) || seen.has(day.date) || typeof day.text !== "string") throw new ChatFailure(400, invalid);
     const text = day.text.trim();
-    if (!text) throw new ChatFailure(400, INVALID_REQUEST);
+    if (!text) throw new ChatFailure(400, invalid);
     if (text.length > MAX_DAY_CHARS) throw new ChatFailure(413, "하루 내용이 너무 길어요.");
     seen.add(day.date);
     chars += text.length;
@@ -97,7 +98,8 @@ const INSTRUCTIONS = `너는 하루 기록을 하늘 하나로 표시하는 분�
 - 자살·자해처럼 스스로를 해칠 수 있는 이야기나 지금 위험한 상황이 보이면 crisis를 true로 하고 sky는 none으로 둬.
 - 받은 날짜마다 한 번씩만 답해.`;
 
-function outputText(data: unknown) {
+/** Responses 답에서 글만 모은다. 형식이 다르면 502. 편지도 함께 쓴다. */
+export function outputText(data: unknown) {
   if (!isRecord(data) || data.status !== "completed" || !Array.isArray(data.output) || data.output.length > 20) throw new ChatFailure(502, FAILED);
   const texts: string[] = [];
   for (const item of data.output) {

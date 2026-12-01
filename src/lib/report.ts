@@ -405,7 +405,7 @@ export function monthView(days: DayStat[], year: number, month: number): MonthVi
 
 // ── 인사이트(이번 주·이어서 이야기한 날·지금까지) ──
 // 모두 날짜별 숫자에서만 센다. AI에 보내지 않고, 해석 없이 횟수만 말한다.
-function shiftDate(date: string, by: number) {
+export function shiftDate(date: string, by: number) {
   const [y, m, d] = date.split("-").map(Number);
   return localDate(new Date(y, m - 1, d + by).getTime());
 }
@@ -417,15 +417,28 @@ function daysApart(from: string, to: string) {
 
 export type WeekCell = { date: string; weekday: number; day?: DayStat; today: boolean; future: boolean };
 
-/** 오늘이 든 주(일~토). 이야기한 날에는 그날 숫자가 함께 온다. */
-export function weekCells(days: DayStat[], now = Date.now()): WeekCell[] {
+/** 오늘이 든 주(일~토). offset만큼 앞뒤 주로 옮긴다(-1은 지난주). 이야기한 날에는 그날 숫자가 함께 온다. */
+export function weekCells(days: DayStat[], now = Date.now(), offset = 0): WeekCell[] {
   const today = localDate(now);
-  const start = shiftDate(today, -new Date(now).getDay());
+  const start = shiftDate(today, offset * 7 - new Date(now).getDay());
   const byDate = new Map(days.map((d) => [d.date, d]));
   return Array.from({ length: 7 }, (_, weekday) => {
     const date = shiftDate(start, weekday);
     return { date, weekday, day: byDate.get(date), today: date === today, future: date > today };
   });
+}
+
+/**
+ * 어느 기간(from~to, 양끝 포함)에 자주 한 말. 그 기간에 두 번 넘게 나온 말만 많은 순으로 준다.
+ * 리포트의 "요즘 내 머릿속"이 쓴다: 이번 주 화면은 오늘까지 7일, 지난 주 화면은 그 주 7일. 위기 표현이 있던 날의 말은 이미 비어 있다.
+ */
+export function topWords(days: DayStat[], from: string, to: string, limit = 4): { word: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const day of days) {
+    if (day.date < from || day.date > to || day.said <= 0) continue;
+    for (const [word, n] of Object.entries(day.words)) counts.set(word, (counts.get(word) ?? 0) + n);
+  }
+  return [...counts].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, limit).map(([word, count]) => ({ word, count }));
 }
 
 export type Streak = { current: number; record: number; through: "today" | "yesterday" | null };

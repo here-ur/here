@@ -515,7 +515,7 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
 
   if (showFriends) return <Friends userId={userId} who={who} onBack={() => setShowFriends(false)} />;
 
-  if (reportMode) return <Report syncError={activity.error} key={reportMode} mode={reportMode} who={who} accessToken={accessToken} onBack={() => setReportMode(null)} onSeed={startSeed} onDecorate={() => { setReportMode(null); account.clearSaveError(); setCustomizing(true); }} />;
+  if (reportMode) return <Report syncError={activity.error} key={reportMode} mode={reportMode} who={who} nickname={profile?.nickname || undefined} accessToken={accessToken} onBack={() => setReportMode(null)} onSeed={startSeed} onDecorate={() => { setReportMode(null); account.clearSaveError(); setCustomizing(true); }} />;
 
   const listening = !error && hasMic && micOn && (status === "listening" || status === "idle");
 
