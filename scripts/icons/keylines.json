@@ -670,5 +670,29 @@
     },
     "scale": 0.8234533114362337,
     "stroke": 1.5
+  },
+  {
+    "id": "logout",
+    "keyline": "square",
+    "bounds": {
+      "width": 18,
+      "height": 17.75,
+      "cx": 12,
+      "cy": 12
+    },
+    "scale": 1.0140845070422535,
+    "stroke": 1.5
+  },
+  {
+    "id": "user",
+    "keyline": "square",
+    "bounds": {
+      "width": 15.65,
+      "height": 18,
+      "cx": 12,
+      "cy": 12
+    },
+    "scale": 0.8234533114362337,
+    "stroke": 1.5
   }
 ]

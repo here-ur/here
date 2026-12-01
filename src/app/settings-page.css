@@ -1,0 +1,104 @@
+/* 설정(전체 화면, 2026-12-01). 레퍼런스 구성과 톤을 그대로 따른다: 차갑고 밝은 회색 바탕 위 프로필(고양이·내 이름),
+ * 아래 둥근 흰 판에 아주 옅은 회색 카드. 따뜻한 색은 고양이 동그라미와 캐릭터 꾸미기 배너에만 쓴다.
+ * (처음에는 Here의 종이색으로 옮겼다가 탁해 보여서 레퍼런스 색으로 되돌렸다.) 열려 있는 메뉴 모양에서 화면 가득 넓어지며 열린다. */
+.settings-page {
+  --st-paper: #F3F3F5;
+  --st-sheet: #FFFFFF;
+  --st-card: #F7F7F8;
+  --st-ink: #26262E;
+  --st-muted: #8B8B95;
+  --st-line: rgb(38 38 46 / 6%);
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* 위쪽 바탕의 은은한 결(레퍼런스의 물결무늬 자리): 아주 옅은 흰 빛 두 덩이 */
+  background:
+    radial-gradient(70% 34% at 88% 6%, rgb(255 255 255 / 85%) 0, rgb(255 255 255 / 0) 100%),
+    radial-gradient(60% 30% at 6% 30%, rgb(255 255 255 / 70%) 0, rgb(255 255 255 / 0) 100%),
+    var(--st-paper);
+  color: var(--st-ink);
+  font-family: "Pretendard Variable", Pretendard, -apple-system, sans-serif;
+  /* 열릴 때: 열려 있는 메뉴(왼쪽 패널) 모양에서 시작해 화면 가득 넓어진다. 닫힐 때는 다시 메뉴 모양으로 줄어들며 사라지고,
+   * 그 밑에 그대로 있던 메뉴가 드러난다. --st-menu-w는 메뉴 패널 너비(drawer-menu.css와 같은 식). */
+  --st-menu-w: min(337px, calc(100% - 56px));
+  clip-path: inset(0 0 0 0 round 0);
+  transition: clip-path 380ms cubic-bezier(.3, .9, .3, 1), opacity 160ms ease;
+}
+.settings-page[data-phase="enter"], .settings-page[data-phase="leave"] { clip-path: inset(0 calc(100% - var(--st-menu-w)) 0 0 round 0 48px 48px 0); opacity: 0; }
+.settings-page[data-phase="leave"] { transition: clip-path 320ms cubic-bezier(.4, 0, .6, 1), opacity 180ms ease 140ms; }
+/* 안의 내용은 넓어지는 동안 조금 늦게 또렷해진다. */
+.settings-page > .settings-view { transition: opacity 240ms ease 100ms; }
+.settings-page:is([data-phase="enter"], [data-phase="leave"]) > .settings-view { opacity: 0; transition: opacity 120ms ease; }
+.settings-view { display: flex; flex: 1 0 auto; flex-direction: column; min-height: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .settings-view[data-dir="forward"] { animation: settings-in-right 300ms cubic-bezier(.2, .8, .2, 1) both; }
+  .settings-view[data-dir="back"] { animation: settings-in-left 300ms cubic-bezier(.2, .8, .2, 1) both; }
+}
+@keyframes settings-in-right { from { opacity: 0; translate: 28px 0; } }
+@keyframes settings-in-left { from { opacity: 0; translate: -28px 0; } }
+@media (prefers-reduced-motion: reduce) { .settings-page, .settings-page > .settings-view { transition: none; } }
+
+/* 위쪽: 뒤로 화살표와 그 옆 왼쪽 정렬 제목(모양은 공통 .here-back · .here-page-title). 여기서는 자리만 잡는다. */
+.settings-header { display: flex; flex: none; align-items: center; min-height: 56px; margin-top: calc(env(safe-area-inset-top) + 8px); padding-inline: 14px 20px; }
+
+/* 프로필: 고양이 동그라미, 큰 이름, 작은 한 줄 */
+.settings-profile { display: grid; flex: none; justify-items: center; padding: 18px 20px 34px; text-align: center; }
+/* 프로필 사진: 노란 바탕 한가운데에 고양이 얼굴(귀까지 다 보이게). */
+.settings-avatar { position: relative; display: block; width: 76px; height: 76px; overflow: hidden; border-radius: 50%; background: #F7C548; }
+/* 고양이 그림은 몸까지 있는 세로 그림이라, 얼굴(귀 끝~턱)이 동그라미 정가운데에 오도록 크기 114px에 맞춘 값으로 자리를 잡는다(얼굴 너비가 동그라미의 70%쯤). */
+.settings-avatar > * { position: absolute; left: calc(50% + 2.5px); top: 0; translate: -50% 0; }
+.settings-name { margin: 18px 0 0; font-size: 28px; font-weight: 400; line-height: 1.2; letter-spacing: -.7px; overflow-wrap: anywhere; }
+.settings-with { margin: 6px 0 0; color: var(--st-muted); font-size: 13px; letter-spacing: -.1px; }
+
+/* 아래 흰 판과 카드 묶음 */
+.settings-sheet { display: flex; flex: 1; flex-direction: column; gap: 14px; padding: 16px 16px max(28px, env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: var(--st-sheet); }
+/* 캐릭터 꾸미기 배너: 옅은 회색에서 따뜻한 살구색으로 번지고, 고양이가 오른쪽 아래에서 빼꼼 내다본다. */
+.settings-page .settings-banner { position: relative; display: flex; width: 100%; height: 80px; align-items: center; gap: 14px; overflow: hidden; padding: 0 16px; border-radius: 16px; background: linear-gradient(100deg, var(--st-card) 42%, #FFE3BE 72%, #FFC489 100%); color: var(--st-ink); font-size: 15px; font-weight: 500; letter-spacing: -.2px; text-align: left; }
+.settings-banner-cat { position: absolute; right: 2px; bottom: -34px; width: 104px; height: 104px; max-width: none; pointer-events: none; transition: translate 260ms cubic-bezier(.3, 1.3, .5, 1); }
+.settings-page .settings-banner:active .settings-banner-cat { translate: 0 6px; }
+@media (hover: hover) { .settings-page .settings-banner:hover .settings-banner-cat { translate: 0 -5px; } }
+.settings-page .settings-banner:focus-visible { outline: 2px solid var(--st-ink); outline-offset: 2px; }
+.settings-card { margin: 0; padding: 0 16px; list-style: none; border-radius: 16px; background: var(--st-card); }
+.settings-card > li + li { border-top: 1px solid var(--st-line); }
+.settings-page .settings-row { display: flex; width: 100%; min-height: 60px; align-items: center; gap: 14px; padding: 0; background: transparent; color: var(--st-ink); font-size: 15px; font-weight: 500; letter-spacing: -.2px; text-align: left; }
+.settings-row-icon { flex: none; }
+/* 토글의 꺼진 색도 이 화면의 차가운 회색에 맞춘다. */
+.settings-page .here-switch-track:not([data-checked="true"]) { background: #E2E2E7; }
+.settings-row-title { flex: 1; min-width: 0; }
+.settings-row-value { flex: none; max-width: 46%; overflow: hidden; color: var(--st-muted); font-size: 14px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.settings-row-tag { margin-left: 8px; padding: 2px 7px; border-radius: 99px; background: #fff; color: var(--st-muted); font-size: 11px; font-style: normal; font-weight: 500; vertical-align: 1px; }
+.settings-row-go { display: grid; flex: none; width: 28px; height: 28px; place-items: center; border-radius: 50%; background: #fff; color: var(--st-ink); box-shadow: 0 1px 2px rgb(38 38 46 / 6%); transition: translate 160ms ease; }
+.settings-page button.settings-row:active { opacity: .55; }
+@media (hover: hover) { .settings-page button.settings-row:hover .settings-row-go { translate: 2px 0; } }
+.settings-page .settings-row:focus-visible { outline: 2px solid var(--st-ink); outline-offset: -2px; border-radius: 10px; }
+
+/* 회원탈퇴 진입: 카드 아래 작은 회색 글자. 누르기 쉽게 높이만 확보한다. */
+.settings-page .settings-withdraw { align-self: flex-start; min-height: 32px; padding-inline: 16px; color: var(--st-muted); font-size: 12px; font-weight: 400; opacity: .8; text-decoration: underline transparent; text-underline-offset: 3px; transition: color 120ms ease, opacity 120ms ease, text-decoration-color 120ms ease; }
+@media (hover: hover) { .settings-page .settings-withdraw:hover { color: var(--st-ink); opacity: 1; text-decoration-color: currentColor; } }
+.settings-page .settings-withdraw:active { opacity: .55; }
+.settings-page .settings-withdraw:focus-visible { opacity: 1; color: var(--st-ink); outline: 2px solid var(--st-ink); outline-offset: 2px; border-radius: 6px; }
+
+/* 회원탈퇴 화면: 제목 아래 내용, 버튼은 맨 아래 */
+.settings-form { display: flex; flex: 1; flex-direction: column; padding: 16px 24px max(28px, env(safe-area-inset-bottom)); }
+.settings-lead { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.3px; }
+.settings-notes { display: grid; gap: 10px; margin: 12px 0 0; padding-left: 18px; list-style: disc; color: var(--st-muted); font-size: 14px; line-height: 1.55; }
+.settings-check { margin-top: 20px; font-size: 15px; font-weight: 600; }
+.settings-error { margin: 8px 0 0; color: #C42A23; font-size: 14px; }
+.settings-submit { margin-top: auto; }
+.settings-form > :nth-last-child(2) { margin-bottom: 24px; } /* 화면이 낮아도 버튼과 붙지 않게 */
+
+/* 이름 바꾸기 팝업(내 이름·고양이 이름). 공통 Dialog 위에 설정의 색만 입힌다.
+ * 휴대폰 키보드가 올라와도 가려지지 않게 화면 가운데가 아니라 위쪽 1/5 지점에 띄운다. */
+.settings-name-dialog { --here-ios-group: #F3F3F5; margin-block: max(96px, 20dvh) auto; width: min(calc(100% - 48px), 340px); border-radius: 24px; background: #fff; color: #26262E; font-family: "Pretendard Variable", Pretendard, -apple-system, sans-serif; box-shadow: 0 12px 40px rgb(38 38 46 / 18%); }
+.settings-name-dialog::backdrop { background: rgb(38 38 46 / 36%); }
+.settings-name-dialog .here-dialog__content { padding: 22px 20px 20px; }
+.settings-name-dialog-title { margin: 0 0 14px; font-size: 17px; font-weight: 700; letter-spacing: -.3px; }
+.settings-name-dialog .here-field__message { font-size: 13px; }
+.settings-name-dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
+/* 버튼도 설정의 차가운 회색에 맞춘다: 취소는 옅은 회색 바탕에 잉크 글자, 아직 누를 수 없는 저장은 회색. */
+.settings-name-dialog .here-button.button-tonal { --f7-button-tonal-bg-color: #F3F3F5; --f7-button-tonal-pressed-bg-color: #E8E8EC; --f7-button-tonal-text-color: #26262E; }
+.settings-name-dialog .here-button[data-tone="ink"]:disabled:not([data-loading]) { --f7-theme-color: #D9D9DF; }

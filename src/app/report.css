@@ -24,25 +24,13 @@
   flex: none;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   min-height: 56px;
   margin-top: calc(env(safe-area-inset-top) + 8px);
-  padding-inline: 64px;
+  padding-inline: 14px 20px;
 }
-.report-back {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  translate: 0 -50%;
-  display: grid;
-  place-items: center;
-  width: 44px; /* Framework7이 button에 주는 width:100%를 되돌린다 */
-  height: 44px;
-  border-radius: 50%;
-  color: var(--rp-ink);
-}
-.report-back:active { background: rgb(41 41 39 / 7%); }
-.report-title { font-size: 17px; font-weight: 700; letter-spacing: -.02em; outline: none; text-align: center; }
+/* 뒤로 버튼·제목의 모양은 공통(ui/BackButton.tsx의 .here-back, .here-page-title). */
+.report-title { outline: none; } /* 글자 모양은 공통 .here-page-title */
 
 .report-tabs { position: relative; z-index: 1; flex: none; display: flex; gap: 8px; padding: 4px 20px 10px; }
 /* 스크롤되는 내용이 탭 아래에서 뚝 끊기지 않게 살짝 흐려진다. */

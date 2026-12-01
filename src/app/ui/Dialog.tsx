@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 
-export function Dialog({ label, onClose, children, urgent }: {
+export function Dialog({ label, onClose, children, urgent, className }: {
   label: string;
   onClose: () => void;
   children: ReactNode;
   urgent?: boolean;
+  className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -23,7 +24,7 @@ export function Dialog({ label, onClose, children, urgent }: {
       ref={ref}
       role={urgent ? "alertdialog" : undefined}
       aria-label={label}
-      className="here-dialog motion-safe:animate-pop"
+      className={["here-dialog motion-safe:animate-pop", className].filter(Boolean).join(" ")}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
     >

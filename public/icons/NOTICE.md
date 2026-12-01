@@ -29,6 +29,8 @@ The linked speaker is volume-high / Twotone; mute uses volume-slash / Twotone.
 - log: task / linear
 - mic: microphone-2 / linear
 - copy: copy / linear
+- logout: logout-01 / linear
+- user: user / linear
 - stop: stop / bold
 - micOff: microphone-slash / linear
 - keyboard: keyboard / linear
@@ -81,3 +83,7 @@ The linked speaker is volume-high / Twotone; mute uses volume-slash / Twotone.
 - badgeChat: message-bubble / bold
 - badgeProfile: profile / bold
 - badgePhone: call / bold
+
+## Figma 원본 에셋
+
+- `back-chevron.svg`: 전체 화면 페이지의 뒤로 화살표. Figma `4QCKjnxE16RnoJeZ8knsXH` 리포트 화면(996:385)의 원본 그대로 쓴다(Iconsax 묶음에 넣지 않음, `src/app/ui/BackButton.tsx`).

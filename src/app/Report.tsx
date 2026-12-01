@@ -35,6 +35,7 @@ import Garden from "./Garden";
 import SkyBackdrop from "./SkyBackdrop";
 import Sheet from "./Sheet";
 import { MOOD_LOOK, MoodFace } from "./mood";
+import { BackButton } from "./ui/BackButton";
 import "./report.css";
 
 const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
@@ -79,10 +80,8 @@ function Page({ children }: { children: React.ReactNode }) {
 
 const TopBar = ({ title, back, onBack, headingRef }: { title: string; back: string; onBack: () => void; headingRef?: React.Ref<HTMLHeadingElement> }) => (
   <header className="report-top">
-    <Button variant="plain" onClick={onBack} aria-label={back} className="report-back ui-press">
-      <Icon name="back" size={22} />
-    </Button>
-    <h1 ref={headingRef} tabIndex={-1} className="report-title">{title}</h1>
+    <BackButton label={back} onClick={onBack} className="report-back" />
+    <h1 ref={headingRef} tabIndex={-1} className="report-title here-page-title">{title}</h1>
   </header>
 );
 

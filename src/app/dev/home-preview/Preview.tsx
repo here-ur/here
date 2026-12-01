@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { waitForCatYawn } from "@/lib/cat-yawn";
 import HomeScreen from "../../HomeScreen";
 import Drawer from "../../Drawer";
+import Settings from "../../Settings";
 import Customize from "../../Customize";
 import Friends from "../../Friends";
 import ComingSoon, { type SoonFeature } from "../../ComingSoon";
@@ -47,6 +48,7 @@ export default function Preview() {
   const [screen, setScreen] = useState<"home" | "library" | "insight" | "friends">("home");
   const [soon, setSoon] = useState<{ feature: SoonFeature; n: number } | null>(null);
   const [customize, setCustomize] = useState(false);
+  const [settings, setSettings] = useState(false);
   const [profile, setProfile] = useState<Profile>({ nickname: "", companion: DEFAULT_COMPANION, shape: "cloud", color: "lavender", voice: "marin", style: "listen" });
   const [previewControls, setPreviewControls] = useState(true);
   const [open, setOpen] = useState(false);
@@ -143,13 +145,15 @@ export default function Preview() {
       ...sent,
     ] : [] }}
   >
-    <Drawer open={menu} profile={profile} onClose={() => setMenu(false)} onCustomize={() => { setMenu(false); setCustomize(true); }} onLibrary={() => openScreen("library")} onHelp={() => { setMenu(false); setSoon({ feature: "help", n: Date.now() }); }} onFriends={() => { setMenu(false); setSoon({ feature: "friends", n: Date.now() }); }} onSignOut={() => setMenu(false)} onWithdraw={async () => false} onSaveNickname={async (nickname) => { setProfile(p => ({ ...p, nickname })); return true; }}
-      onReset={() => setMenu(false)}
+    <Drawer open={menu} onClose={() => setMenu(false)} onCustomize={() => { setMenu(false); setCustomize(true); }} onLibrary={() => openScreen("library")} onHelp={() => { setMenu(false); setSoon({ feature: "help", n: Date.now() }); }} onFriends={() => { setMenu(false); setSoon({ feature: "friends", n: Date.now() }); }} onSettings={() => setSettings(true)} covered={settings}
       key={quotaCase}
       loadQuota={async () => QUOTA_CASES.find(c => c.key === quotaCase)!.status} />
     {menu && <div className="fixed bottom-1 left-2 z-50 flex gap-0.5 whitespace-nowrap rounded-lg bg-white/95 p-0.5 text-[11px] font-semibold text-black shadow">
       {QUOTA_CASES.map(c => <button key={c.key} aria-pressed={quotaCase === c.key} onClick={() => setQuotaCase(c.key)} className="rounded px-1.5 py-1 aria-pressed:bg-slate-200">{c.label}</button>)}
     </div>}
+    {settings && <Settings profile={profile} onClose={() => setSettings(false)} onCustomize={() => { setSettings(false); setMenu(false); setCustomize(true); }} onSignOut={() => setSettings(false)} onReset={() => setSettings(false)}
+      onWithdraw={async () => false} onSaveNickname={async (nickname) => { setProfile(p => ({ ...p, nickname })); return true; }}
+      onSaveCompanion={async (companion) => { setProfile(p => ({ ...p, companion })); return true; }} />}
     <ComingSoon soon={soon} onDone={() => setSoon(null)} />
     {customize && <Customize profile={profile} onClose={() => setCustomize(false)} onSave={(next) => { setProfile(next); return true; }} onGarden={() => setSoon({ feature: "garden", n: Date.now() })} />}
   </HomeScreen></>;

@@ -119,6 +119,15 @@
   transform: translateX(calc(var(--here-switch-w) - var(--here-switch-h)));
 }
 @media (prefers-reduced-motion: reduce) { .here-switch-track, .here-switch-track::after { transition: none; } }
+/* 전체 화면 페이지의 뒤로 버튼(ui/BackButton.tsx)과 제목. 캐릭터 꾸미기 · 설정 · 리포트에서 똑같이 쓴다(Figma 996:383 기준).
+ * 뒤로: 바탕 없는 24px 화살표, 누르는 자리는 44px. 제목: 화살표에서 12px 띄운 20px 굵은 글자, 왼쪽 정렬.
+ * 헤더는 왼쪽 여백을 14px로 둬서 화살표가 화면 왼쪽 24px에 오게 한다(44px 버튼 안 좌우 10px). */
+.here-back { display: grid; flex: none; width: 44px; height: 44px; place-items: center; border-radius: 50%; background: transparent; }
+.here-back img { display: block; width: 24px; height: 24px; }
+.here-back:active:not(:disabled) { opacity: .5; }
+.here-back:disabled { opacity: .4; }
+.here-back:focus-visible { outline: 2px solid var(--color-cat-ink, #292927); outline-offset: -4px; }
+.here-page-title { margin: 0 0 0 2px; color: #393a3c; font-family: "Pretendard Variable", Pretendard, -apple-system, sans-serif; font-size: 20px; font-weight: 700; line-height: 1; letter-spacing: -.4px; white-space: nowrap; }
 .here-segmented { background: var(--f7-segmented-strong-bg-color); }
 .here-tab { min-height: 40px; }
 .here-list-row { min-height: 44px; }

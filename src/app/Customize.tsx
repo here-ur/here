@@ -14,6 +14,7 @@ import { Dialog } from "./ui/Dialog";
 import { Icon } from "./art";
 import AccessoryArt from "./AccessoryArt";
 import Buddy, { type BuddyState } from "./Buddy";
+import { BackButton } from "./ui/BackButton";
 import "./character-page.css";
 
 // Framework7 강조색(목록 체크·지우기 버튼·기본 버튼)을 파랑 대신 고양이와 같은 검정으로 맞춘다.
@@ -124,10 +125,8 @@ export default function Customize({ profile, onSave, onClose, onGarden, saving =
       style={{ ...INK_THEME, backgroundColor: companionBackground(draft.color) }}
     >
       <header className="character-header">
-        <Button ref={backRef} variant="tonal" tone="neutral" size="medium" onClick={back} aria-label="뒤로" aria-busy={saving} className="size-11 min-h-11 shrink-0 !p-0">
-          <Icon name="back" size={20} />
-        </Button>
-        <h1 className="character-heading">캐릭터 꾸미기</h1>
+        <BackButton ref={backRef} label="뒤로" onClick={back} aria-busy={saving} />
+        <h1 className="here-page-title">캐릭터 꾸미기</h1>
       </header>
 
       <div className="character-scene">

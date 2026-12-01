@@ -18,8 +18,8 @@
 
 .character-header {
   position: absolute;
-  inset-inline: 16px;
-  top: calc(env(safe-area-inset-top) + 18px);
+  inset-inline: 14px 16px; /* 뒤로 화살표가 화면 왼쪽 24px에 온다 */
+  top: calc(env(safe-area-inset-top) + 14px); /* 뒤로 버튼(44px)의 가운데가 설정·리포트와 같은 높이(36px)에 온다 */
   z-index: 2;
   display: flex;
   align-items: center;
@@ -30,9 +30,8 @@
   box-shadow: var(--f7-glass-shadow);
   backdrop-filter: blur(var(--f7-bars-translucent-blur, 20px));
 }
-/* 제목은 뒤로 버튼 옆이 아니라 헤더 가운데에 둔다(탭·대화하기 버튼을 뺀 자리). */
+/* 제목은 뒤로 화살표 바로 옆에 왼쪽 정렬로 둔다(공통 .here-page-title, Figma 리포트 헤더와 같은 모양). */
 .character-header { justify-content: flex-start; }
-.character-heading { position: absolute; left: 50%; translate: -50% 0; font-size: 17px; font-weight: 700; letter-spacing: -.3px; color: var(--color-cat-ink); pointer-events: none; }
 .character-tabs { position: relative; display: flex; gap: 2px; padding: 4px; border-radius: 999px; }
 .character-tabs button {
   display: grid;

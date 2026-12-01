@@ -1,22 +1,17 @@
 "use client";
 
-import { Checkbox, Switch } from "./ui/Controls";
 import { Button } from "./ui/Button";
 import List from "framework7-react/components/list.js";
 import ListItem from "framework7-react/components/list-item.js";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import "./drawer-menu.css";
-import { type Profile, cleanNickname, josa } from "@/lib/onboarding";
-import { TextField } from "./ui/TextField";
-import { WITHDRAWAL_GRACE_DAYS } from "@/lib/member-withdrawal";
 import { type QuotaStatus, quotaSummary, quotaTotal, voiceLeft, voiceShort } from "@/lib/quota-status";
 import { Icon } from "./art";
-import { getSfxEnabled, setSfxEnabled, subscribeSfx } from "@/lib/sfx";
 import { SWIPE_IGNORE_SELECTOR, SWIPE_SETTLE_MS, swipeCloses, swipeOffset, swipeStart } from "@/lib/drawer-swipe";
 
 
-// Figma 455:209의 메뉴. 동작은 기존 콜백을 유지하고 설정은 같은 패널에서 연다.
+// Figma 455:209의 메뉴. 설정은 전체 화면 페이지(Settings.tsx)로 연다(2026-12-01).
 /** 메뉴·설정의 한 줄: Framework7 iOS 목록의 링크 줄(ListItem link).
  * List는 바로 아래 자식이 ListItem일 때만 <ul>로 감싸므로, 이 줄을 쓰는 List 안에는 <ul>을 직접 둔다.
  * href="#"은 Framework7이 기본 이동을 막고 라우터로 넘기지 않아서, 누르면 onClick만 실행된다. */
@@ -32,19 +27,6 @@ function MenuItem({ icon, title, after, onClick, danger, chevron = true }: { ico
     >
       {icon && <span slot="media" className="here-menu-icon grid size-5 place-items-center text-cat-ink">{icon}</span>}
     </ListItem>
-  );
-}
-
-/** 효과음 켬/끔. 이 기기에만 저장한다. 음성 대화 중에는 설정과 상관없이 쉰다.
- * 기존 Switch(키보드·스크린리더 동작 검증됨)를 Framework7 목록 한 줄 모양으로 둔다. */
-function SfxRow() {
-  const on = useSyncExternalStore(subscribeSfx, getSfxEnabled, () => true);
-  return (
-    <li className="here-sfx-row">
-      <Switch checked={on} onCheckedChange={setSfxEnabled} data-sfx="none" className="here-menu-row flex min-h-[var(--f7-list-item-min-height,44px)] w-full items-center justify-between gap-3 px-4 text-left text-cat-ink">
-        <span className="text-t4 font-medium">효과음</span>
-      </Switch>
-    </li>
   );
 }
 
@@ -68,123 +50,35 @@ export function CalendarIcon({ size = 20 }: { size?: number }) {
   return <Icon name="calendar" size={size} />;
 }
 
-type View = "menu" | "settings" | "name" | "withdraw";
-const DEPTH: Record<View, number> = { menu: 0, settings: 1, name: 2, withdraw: 2 };
-
-/** 설정 → 내 이름. 캐릭터 만나기의 이름 단계와 같은 기준(cleanNickname, 12자)으로 고양이가 부를 이름을 바꾼다.
- * onSave는 성공하면 true(설정으로 돌아간다), 실패하면 false. */
-function NameView({ current, companion, onBack, onSave }: { current: string; companion: string; onBack: () => void; onSave: (nickname: string) => Promise<boolean> }) {
-  const [value, setValue] = useState(current);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const cleaned = cleanNickname(value);
-  async function submit(event: React.FormEvent) {
-    event.preventDefault();
-    if (busy) return;
-    if (!cleaned) { setError("글자나 숫자로 적어 주세요."); return; }
-    if (cleaned === current) { onBack(); return; }
-    setBusy(true); setError("");
-    const ok = await onSave(cleaned).catch(() => false);
-    if (ok) { onBack(); return; }
-    setBusy(false); setError("이름을 저장하지 못했어요. 연결을 확인하고 다시 시도해 주세요.");
-  }
-  return <>
-    <div className="here-settings-header flex items-center gap-2">
-      <Button variant="plain" onClick={onBack} disabled={busy} aria-label="설정으로 돌아가기" className="ui-press grid size-10 shrink-0 place-items-center rounded-full text-cat-ink hover:bg-cat-soft">
-        <Icon name="back" size={20} />
-      </Button>
-      <h2 className="text-t5 font-bold text-cat-ink">내 이름</h2>
-    </div>
-    <form noValidate onSubmit={submit} className="here-withdraw">
-      <TextField label="불러 줄 이름" value={value} maxLength={12} autoComplete="nickname" enterKeyHint="done" readOnly={busy}
-        onChange={(e) => { setValue(e.target.value); setError(""); }} error={error || undefined}
-        help={error ? undefined : `${josa(companion, "이", "가")} 이 이름으로 불러요.`} aria-invalid={error ? true : undefined} />
-      <Button type="submit" tone="ink" fullWidth loading={busy} disabled={!value.trim()} className="here-withdraw-submit">저장</Button>
-    </form>
-  </>;
-}
-
-/** 설정 → 회원탈퇴. 무엇이 언제 지워지는지 보여 주고, 확인 칸을 고른 뒤에만 탈퇴할 수 있다.
- * onWithdraw는 성공하면 true(곧 로그아웃되어 환영 화면으로 간다), 실패하면 false. */
-function WithdrawView({ name, onBack, onWithdraw }: { name: string; onBack: () => void; onWithdraw: () => Promise<boolean> }) {
-  const [checked, setChecked] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  async function submit() {
-    if (!checked || busy) return;
-    setBusy(true); setError("");
-    const ok = await onWithdraw().catch(() => false);
-    // 성공하면 로그아웃이 이 화면을 닫으므로 버튼을 그대로 진행 중으로 둔다.
-    if (!ok) { setBusy(false); setError("탈퇴를 완료하지 못했어요. 연결을 확인하고 다시 시도해 주세요."); }
-  }
-  return <>
-    <div className="here-settings-header flex items-center gap-2">
-      <Button variant="plain" onClick={onBack} disabled={busy} aria-label="설정으로 돌아가기" className="ui-press grid size-10 shrink-0 place-items-center rounded-full text-cat-ink hover:bg-cat-soft">
-        <Icon name="back" size={20} />
-      </Button>
-      <h2 className="text-t5 font-bold text-cat-ink">회원탈퇴</h2>
-    </div>
-    <div className="here-withdraw">
-      <p className="here-withdraw-lead">탈퇴하기 전에 확인해 주세요</p>
-      <ul className="here-withdraw-list">
-        <li>탈퇴하면 모든 기기에서 바로 로그아웃돼요.</li>
-        <li>{WITHDRAWAL_GRACE_DAYS}일 안에 다시 로그인하면 탈퇴를 취소할 수 있어요.</li>
-        <li>{WITHDRAWAL_GRACE_DAYS}일이 지나면 탈퇴가 확정되고, 그 뒤 1년 동안은 같은 카카오·구글·이메일 계정으로 다시 로그인하거나 가입할 수 없어요.</li>
-        <li>서버에 있는 기억·대화 기록 같은 계정 정보는 탈퇴가 확정된 뒤 1년 동안 보관하고 모두 파기해요. 보관하는 동안 {josa(name, "과", "와")}의 대화에 쓰지 않아요.</li>
-        <li>이 기기에 있는 대화 기록과 리포트는 바로 지워요. 탈퇴를 취소해도 돌아오지 않아요.</li>
-      </ul>
-      <Checkbox label="위 내용을 확인했어요" checked={checked} disabled={busy} onChange={(e) => setChecked(e.target.checked)} className="here-withdraw-check" />
-      {error && <p role="alert" className="here-withdraw-error">{error}</p>}
-      <Button tone="ink" fullWidth disabled={!checked} loading={busy} onClick={() => { void submit(); }} className="here-withdraw-submit">탈퇴하기</Button>
-    </div>
-  </>;
-}
-
 function MenuIcon({ name }: { name: "library" | "friends" | "help" | "character" | "settings" }) {
   return <Image src={`/menu/${name}.svg`} alt="" width={24} height={24} />;
 }
 
 export default function Drawer({
   open,
-  profile,
   onClose,
   onLibrary,
   onCustomize,
   onHelp,
   onFriends,
-  onSignOut,
-  onReset,
-  onSaveNickname,
-  onWithdraw,
+  onSettings,
+  covered = false,
   loadQuota,
 }: {
   open: boolean;
-  profile: Profile;
   onClose: () => void;
   onLibrary: () => void;
   onCustomize: () => void;
   onHelp: () => void;
   onFriends: () => void;
-  onSignOut: () => void;
-  /** 개발·테스트용 온보딩 다시 보기. 운영에서는 넘기지 않아 줄이 보이지 않는다. */
-  onReset?: () => void;
-  onSaveNickname: (nickname: string) => Promise<boolean>;
-  onWithdraw: () => Promise<boolean>;
+  /** 설정(전체 화면)을 연다. 내 이름·효과음·로그아웃·회원탈퇴는 그 페이지에 있다. */
+  onSettings: () => void;
+  /** 설정이 메뉴 위를 덮고 있는 동안 true. 메뉴는 밑에 열린 채로 두되 키보드·포커스는 설정에 넘긴다. */
+  covered?: boolean;
   loadQuota?: (signal: AbortSignal) => Promise<QuotaStatus | null>;
 }) {
   const panelRef = useRef<HTMLElement>(null);
-  const [view, setViewState] = useState<View>("menu");
-  // 메뉴 → 설정 → 회원탈퇴: 안으로 들어가면 오른쪽에서 들어오고, 돌아가면 왼쪽에서 들어온다.
-  const [viewDir, setViewDir] = useState<"forward" | "back" | null>(null);
-  const setView = (next: View) => { setViewDir(DEPTH[next] > DEPTH[view] ? "forward" : "back"); setViewState(next); };
-  const [wasOpen, setWasOpen] = useState(false);
   const [quota, setQuota] = useState<QuotaStatus | null>(null);
-  if (open !== wasOpen) {
-    setWasOpen(open);
-    if (!open) {
-      setViewState("menu"); setViewDir(null); // 닫았다 다시 열면 항상 메뉴부터(움직임 없이) 보여 준다
-    }
-  }
   const onCloseRef = useRef(onClose);
   useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
 
@@ -255,7 +149,7 @@ export default function Drawer({
   const loadQuotaRef = useRef(loadQuota);
   useEffect(() => { loadQuotaRef.current = loadQuota; }, [loadQuota]);
   useEffect(() => {
-    if (!open) return;
+    if (!open || covered) return;
     const previous = document.activeElement as HTMLElement | null;
     const panel = panelRef.current;
     const controls = () => Array.from(panel?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], [tabindex="0"]') ?? []);
@@ -276,7 +170,7 @@ export default function Drawer({
       document.removeEventListener("keydown", trap);
       if (previous?.isConnected) previous.focus({ preventScroll: true });
     };
-  }, [open]);
+  }, [open, covered]);
   useEffect(() => {
     // 열 때마다 서버에서 오늘 남은 대화량을 새로 읽는다. 실패하면 줄을 감춘다.
     const load = loadQuotaRef.current;
@@ -286,34 +180,32 @@ export default function Drawer({
     return () => controller.abort();
   }, [open]);
   useEffect(() => {
-    // 열림 스타일과 inert가 반영된 다음 메뉴·설정의 첫 항목으로 포커스를 옮긴다.
-    if (!open) return;
+    // 열림 스타일과 inert가 반영된 다음 메뉴의 첫 항목으로 포커스를 옮긴다(설정에서 돌아왔을 때도).
+    if (!open || covered) return;
     const frame = requestAnimationFrame(() => {
       panelRef.current?.querySelector<HTMLElement>("button:not(:disabled), a[href]")?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
-  }, [view, open]);
-  const name = profile.companion;
+  }, [open, covered]);
   return (
-    <div className="here-menu-overlay absolute inset-0 z-40" data-open={open} aria-hidden={!open} inert={!open}>
+    <div className="here-menu-overlay absolute inset-0 z-40" data-open={open} aria-hidden={!open || covered} inert={!open || covered}>
       {/* 메뉴 뒤에는 지금 홈이 그대로 비친다(예전에는 옛 홈 그림을 따로 깔아서 홈 배경이 바뀐 뒤 옛 화면이 보였다). */}
       <div className="here-menu-scrim" aria-hidden="true" />
       <div onClick={onClose} className="here-menu-dismiss absolute inset-0" aria-hidden="true" />
       <nav
         ref={panelRef}
-        aria-label={view === "withdraw" ? "회원탈퇴" : view === "name" ? "내 이름" : view === "settings" ? "설정" : "메뉴"}
+        aria-label="메뉴"
         role="dialog"
         aria-modal="true"
         inert={!open}
-        data-view={view}
+        data-view="menu"
         {...swipe}
         onPointerCancel={swipe.onPointerUp}
         className={`here-panel here-drawer here-list-compact absolute inset-y-0 left-0 flex w-[82%] max-w-[340px] flex-col overflow-y-auto rounded-r-r6 px-gutter pt-6 pb-5 transition-transform duration-300 ease-enter ${
           open ? "translate-x-0 shadow-[10px_0_40px_rgba(35,32,27,.12)]" : "-translate-x-full"
         }`}
       >
-        <div key={view} className="here-drawer-view" data-view={view} data-dir={viewDir ?? undefined}>
-        {view === "menu" ? <>
+        <div className="here-drawer-view" data-view="menu">
           <div className="here-menu-primary">
             <List className="here-design-menu-list">
               <ul>
@@ -333,48 +225,11 @@ export default function Drawer({
           <div className="here-menu-footer">
             <List className="here-design-menu-list">
               <ul>
-                <MenuItem onClick={() => setView("settings")} title="설정" icon={<MenuIcon name="settings" />} chevron={false} />
+                <MenuItem onClick={onSettings} title="설정" icon={<MenuIcon name="settings" />} chevron={false} />
               </ul>
             </List>
             {quota ? <QuotaLine status={quota} /> : <div className="here-menu-quota" aria-hidden="true" />}
           </div>
-        </> : view === "withdraw" ? <WithdrawView name={name} onBack={() => setView("settings")} onWithdraw={onWithdraw} />
-        : view === "name" ? <NameView current={profile.nickname} companion={name} onBack={() => setView("settings")} onSave={onSaveNickname} /> : <>
-          <div className="here-settings-header flex items-center gap-2">
-            <Button variant="plain" onClick={() => setView("menu")} aria-label="메뉴로 돌아가기" className="ui-press grid size-10 shrink-0 place-items-center rounded-full text-cat-ink hover:bg-cat-soft">
-              <Icon name="back" size={20} />
-            </Button>
-            <h2 className="text-t5 font-bold text-cat-ink">설정</h2>
-          </div>
-
-          {/* 설정 묶음(2026-11-30 정리): 계정 · 앱 · 로그아웃. 묶음마다 작은 회색 제목을 둔다. */}
-          <p className="here-settings-group">계정</p>
-          <List strong inset>
-            <ul>
-              <MenuItem onClick={() => setView("name")} title="내 이름" after={profile.nickname || "정하지 않음"} />
-            </ul>
-          </List>
-
-          <p className="here-settings-group">앱</p>
-          <List strong inset dividersIos>
-            <ul>
-              <SfxRow />
-              <ListItem title="앱 버전" after="0.1.0" />
-            </ul>
-          </List>
-
-          <List strong inset dividersIos className="mt-6">
-            <ul>
-              <MenuItem onClick={onSignOut} title="로그아웃" chevron={false} />
-              {onReset && <MenuItem onClick={onReset} title={`${name} 처음부터 다시 만들기 (개발용)`} danger chevron={false} />}
-            </ul>
-          </List>
-
-          {/* 회원탈퇴는 눈에 띄지 않게 작은 회색 글자로만 둔다(2026-11-25, 사용자 결정). 화면 맨 아래에 홀로 떠 있으면 뜬금없어서
-            * 로그아웃 묶음 바로 아래에 붙인다(2026-11-30, 사용자 요청).
-            * 그 위의 "○○는 AI예요 · 진단과 치료는 전문가가 해요" 안내는 2026-11-30 사용자 결정으로 뺐다(AI 안내는 캐릭터 만나기·대화 기록·리포트에 있다). */}
-          <Button variant="plain" onClick={() => setView("withdraw")} className="here-settings-withdraw">회원탈퇴</Button>
-        </>}
         </div>
         {/* 화면에는 닫기 버튼을 두지 않는다(바깥 누르기·왼쪽으로 밀기·Escape로 닫는다). 키보드로 포커스하면 나타난다. */}
         <Button variant="plain" onClick={onClose} aria-label="메뉴 닫기" className="here-drawer-close"><Icon name="close" size={18} /></Button>
