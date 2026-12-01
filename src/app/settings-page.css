@@ -22,17 +22,8 @@
     var(--st-paper);
   color: var(--st-ink);
   font-family: "Pretendard Variable", Pretendard, -apple-system, sans-serif;
-  /* 열릴 때: 열려 있는 메뉴(왼쪽 패널) 모양에서 시작해 화면 가득 넓어진다. 닫힐 때는 다시 메뉴 모양으로 줄어들며 사라지고,
-   * 그 밑에 그대로 있던 메뉴가 드러난다. --st-menu-w는 메뉴 패널 너비(drawer-menu.css와 같은 식). */
-  --st-menu-w: min(337px, calc(100% - 56px));
-  clip-path: inset(0 0 0 0 round 0);
-  transition: clip-path 380ms cubic-bezier(.3, .9, .3, 1), opacity 160ms ease;
 }
-.settings-page[data-phase="enter"], .settings-page[data-phase="leave"] { clip-path: inset(0 calc(100% - var(--st-menu-w)) 0 0 round 0 48px 48px 0); opacity: 0; }
-.settings-page[data-phase="leave"] { transition: clip-path 320ms cubic-bezier(.4, 0, .6, 1), opacity 180ms ease 140ms; }
-/* 안의 내용은 넓어지는 동안 조금 늦게 또렷해진다. */
-.settings-page > .settings-view { transition: opacity 240ms ease 100ms; }
-.settings-page:is([data-phase="enter"], [data-phase="leave"]) > .settings-view { opacity: 0; transition: opacity 120ms ease; }
+/* 열리고 닫히는 움직임은 공통(.here-page-reveal, ui/foundation.css). */
 .settings-view { display: flex; flex: 1 0 auto; flex-direction: column; min-height: 100%; }
 @media (prefers-reduced-motion: no-preference) {
   .settings-view[data-dir="forward"] { animation: settings-in-right 300ms cubic-bezier(.2, .8, .2, 1) both; }
@@ -40,7 +31,6 @@
 }
 @keyframes settings-in-right { from { opacity: 0; translate: 28px 0; } }
 @keyframes settings-in-left { from { opacity: 0; translate: -28px 0; } }
-@media (prefers-reduced-motion: reduce) { .settings-page, .settings-page > .settings-view { transition: none; } }
 
 /* 위쪽: 뒤로 화살표와 그 옆 왼쪽 정렬 제목(모양은 공통 .here-back · .here-page-title). 여기서는 자리만 잡는다. */
 .settings-header { display: flex; flex: none; align-items: center; min-height: 56px; margin-top: calc(env(safe-area-inset-top) + 8px); padding-inline: 14px 20px; }

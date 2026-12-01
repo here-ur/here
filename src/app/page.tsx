@@ -44,6 +44,7 @@ import Friends from "./Friends";
 import HomeScreen from "./HomeScreen";
 import GetHelp from "./GetHelp";
 import Report, { type ReportMode } from "./Report";
+import { PageReveal } from "./ui/PageReveal";
 import Onboarding from "./Onboarding";
 import MemberBasicsStage from "./MemberBasicsStage";
 import { MemberBasicsContext } from "./member-basics-context";
@@ -137,7 +138,7 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetNote, setResetNote] = useState<{ text: string; error?: boolean } | null>(null); // 처음부터 다시 만들기의 진행·실패
   const [customizing, setCustomizing] = useState(false);
-  const [showSettings, setShowSettings] = useState(false); // 설정(전체 화면). 메뉴 위에 열리고, 뒤로 가면 밑에 열려 있던 메뉴로 돌아온다.
+  const [showSettings, setShowSettings] = useState(false); // 설정(전체 화면). 리포트·캐릭터 꾸미기와 같이 메뉴 위에 열리고, 뒤로 가면 밑에 열려 있던 메뉴로 돌아온다.
   const [showFriends, setShowFriends] = useState(() => Boolean(pendingFriendInvite()));
   const [headline, setHeadline] = useState<string | null>(null);
   const headlineLocked = useRef(false);
@@ -469,6 +470,7 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
   /** 인사이트에서 고른 이야기 씨앗: 홈의 글 대화를 열고 몽글이가 그 주제로 먼저 말을 건다. */
   function startSeed(opener: string) {
     setReportMode(null);
+    setShowMenu(false); // 리포트 밑에 열려 있던 메뉴도 닫고 홈의 글 대화로 간다
     openText();
     session.current ??= { id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, startedAt: Date.now(), messages: [] };
     add({ role: "assistant", content: opener, at: Date.now() });
@@ -520,8 +522,6 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
   if (showHelp) return <GetHelp color={who.color} crisis={crisis} onBack={() => setShowHelp(false)} />;
 
   if (showFriends) return <Friends userId={userId} who={who} onBack={() => setShowFriends(false)} />;
-
-  if (reportMode) return <Report syncError={activity.error} key={reportMode} mode={reportMode} who={who} accessToken={accessToken} onBack={() => setReportMode(null)} onSeed={startSeed} onDecorate={() => { setReportMode(null); account.clearSaveError(); setCustomizing(true); }} />;
 
   const listening = !error && hasMic && micOn && (status === "listening" || status === "idle");
 
@@ -583,12 +583,9 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
         <Drawer
           open={showMenu}
           onClose={() => setShowMenu(false)}
-          onLibrary={() => {
-            setShowMenu(false);
-            openReport("library");
-          }}
+          // 리포트·캐릭터 꾸미기·설정은 메뉴를 닫지 않고 그 위에 연다. 메뉴 모양에서 넓어지고, 뒤로 가면 메뉴로 줄어든다.
+          onLibrary={() => openReport("library")}
           onCustomize={() => {
-            setShowMenu(false);
             account.clearSaveError(); // 앞서 실패한 초기화의 오류를 캐릭터 화면에 끌고 가지 않는다
             setCustomizing(true);
           }}
@@ -601,7 +598,7 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
             showSoon("friends");
           }}
           onSettings={() => setShowSettings(true)}
-          covered={showSettings}
+          covered={showSettings || customizing || !!reportMode}
           loadQuota={async (signal) => requestQuotaStatus(await accessToken(), signal)}
         />
         {confirmReset && (
@@ -625,11 +622,18 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
             }}
           />
         )}
+        {reportMode && (
+          <PageReveal key={reportMode} label="리포트" onClosed={() => setReportMode(null)} covered={customizing} className="bg-cat-paper">
+            {(close) => <Report syncError={activity.error} mode={reportMode} who={who} accessToken={accessToken} onBack={close} onSeed={startSeed}
+              onDecorate={() => { account.clearSaveError(); setCustomizing(true); }} />}
+          </PageReveal>
+        )}
         {showSettings && (
           <Settings
             profile={me}
             onClose={() => setShowSettings(false)}
-            onCustomize={() => { setShowSettings(false); setShowMenu(false); account.clearSaveError(); setCustomizing(true); }}
+            onCustomize={() => { account.clearSaveError(); setCustomizing(true); }}
+            covered={customizing}
             onSignOut={() => { void signOut(); }}
             onReset={devToolsVisible() ? () => setConfirmReset(true) : undefined}
             onSaveNickname={(nickname) => account.save({ ...profile, nickname })}

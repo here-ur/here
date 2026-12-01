@@ -7,6 +7,7 @@ import { Button } from "./ui/Button";
 import { TextField } from "./ui/TextField";
 import { BackButton } from "./ui/BackButton";
 import { Dialog } from "./ui/Dialog";
+import { usePageReveal } from "./ui/PageReveal";
 import { type Profile, cleanName, cleanNickname, josa } from "@/lib/onboarding";
 import { WITHDRAWAL_GRACE_DAYS } from "@/lib/member-withdrawal";
 import { getSfxEnabled, setSfxEnabled, subscribeSfx } from "@/lib/sfx";
@@ -124,11 +125,13 @@ function WithdrawView({ name, onBack, onWithdraw }: { name: string; onBack: () =
  * 뒤로 가면 다시 메뉴 모양으로 줄어들어 메뉴로 돌아간다(메뉴는 설정 밑에 열린 채로 있다). 옆에서 밀려 들어오는 방식은 메뉴와 방향이 어긋나 어색했다.
  * 위에 고양이와 내 이름을 크게 두고, 아래 흰 판에 캐릭터 꾸미기 배너와 카드 묶음(내 이름 · 앱 · 로그아웃)을 둔다.
  * 회원탈퇴는 같은 페이지 안에서 옆으로 넘어가고, 내 이름·고양이 이름은 팝업으로 바꾼다. Escape는 한 단계 뒤로. */
-export default function Settings({ profile, onClose, onCustomize, onSignOut, onReset, onSaveNickname, onSaveCompanion, onWithdraw }: {
+export default function Settings({ profile, onClose, onCustomize, covered = false, onSignOut, onReset, onSaveNickname, onSaveCompanion, onWithdraw }: {
   profile: Profile;
   onClose: () => void;
-  /** 캐릭터 꾸미기로 간다(설정은 닫힌다). */
+  /** 캐릭터 꾸미기를 이 위에 연다(설정은 밑에 그대로 있고, 뒤로 가면 설정으로 돌아온다). */
   onCustomize: () => void;
+  /** 이 위에 다른 페이지(캐릭터 꾸미기)가 열려 있다. 그동안 키보드·포커스는 위 페이지가 갖는다. */
+  covered?: boolean;
   onSignOut: () => void;
   /** 개발·테스트용 온보딩 다시 보기. 운영에서는 넘기지 않아 줄이 보이지 않는다. */
   onReset?: () => void;
@@ -139,7 +142,7 @@ export default function Settings({ profile, onClose, onCustomize, onSignOut, onR
 }) {
   const pageRef = useRef<HTMLElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
-  const [phase, setPhase] = useState<"enter" | "in" | "leave">("enter");
+  const { phase, close } = usePageReveal(onClose);
   const [view, setViewState] = useState<View>("settings");
   const [dir, setDir] = useState<"forward" | "back" | null>(null);
   const setView = (next: View) => { setDir(next === "settings" ? "back" : "forward"); setViewState(next); };
@@ -154,13 +157,8 @@ export default function Settings({ profile, onClose, onCustomize, onSignOut, onR
   };
   const name = profile.companion;
 
-  // 들어올 때: 다음 프레임에 메뉴 모양에서 화면 가득 넓어지고, 뒤로 버튼에 포커스를 둔다.
-  useEffect(() => {
-    let second = 0;
-    const first = requestAnimationFrame(() => { second = requestAnimationFrame(() => setPhase("in")); });
-    backRef.current?.focus({ preventScroll: true });
-    return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
-  }, []);
+  // 들어올 때 뒤로 버튼에 포커스를 둔다(열리고 닫히는 움직임은 usePageReveal).
+  useEffect(() => { backRef.current?.focus({ preventScroll: true }); }, []);
   // 안쪽 화면으로 넘어가거나 돌아오면 그 화면의 첫 버튼(뒤로)에 포커스를 둔다.
   useEffect(() => {
     if (!dir) return;
@@ -168,20 +166,12 @@ export default function Settings({ profile, onClose, onCustomize, onSignOut, onR
     return () => cancelAnimationFrame(frame);
   }, [view, dir]);
 
-  const leaving = useRef(false);
-  const close = () => {
-    if (leaving.current) return;
-    leaving.current = true;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { onClose(); return; }
-    setPhase("leave");
-    window.setTimeout(onClose, 340);
-  };
   const back = () => { if (view === "settings") close(); else setView("settings"); };
 
   // Escape는 한 단계 뒤로, Tab은 페이지 안에서만 돈다(홈은 뒤에 그대로 있다).
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || editing) return;
+      if (event.defaultPrevented || editing || covered) return;
       if (event.key === "Escape") { event.preventDefault(); back(); return; }
       if (event.key !== "Tab") return;
       const items = Array.from(pageRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), [tabindex="0"]') ?? []).filter((el) => el.offsetParent !== null);
@@ -194,7 +184,7 @@ export default function Settings({ profile, onClose, onCustomize, onSignOut, onR
   });
 
   return (
-    <section ref={pageRef} role="dialog" aria-modal="true" aria-label={view === "withdraw" ? "회원탈퇴" : "설정"} className="settings-page" data-phase={phase}>
+    <section ref={pageRef} role="dialog" aria-modal="true" aria-label={view === "withdraw" ? "회원탈퇴" : "설정"} className="settings-page here-page-reveal" data-phase={phase} inert={covered}>
       <div key={view} className="settings-view" data-view={view} data-dir={dir ?? undefined}>
         {view === "withdraw" ? <WithdrawView name={name} onBack={() => setView("settings")} onWithdraw={onWithdraw} />
         : <>

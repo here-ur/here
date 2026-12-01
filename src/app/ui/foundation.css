@@ -128,6 +128,22 @@
 .here-back:disabled { opacity: .4; }
 .here-back:focus-visible { outline: 2px solid var(--color-cat-ink, #292927); outline-offset: -4px; }
 .here-page-title { margin: 0 0 0 2px; color: #393a3c; font-family: "Pretendard Variable", Pretendard, -apple-system, sans-serif; font-size: 20px; font-weight: 700; line-height: 1; letter-spacing: -.4px; white-space: nowrap; }
+/* 전체 화면 페이지(설정 · 캐릭터 꾸미기 · 리포트)가 열리고 닫히는 방식. 셋이 같다(ui/PageReveal.tsx).
+ * 열릴 때: 열려 있는 메뉴(왼쪽 패널) 모양에서 시작해 화면 가득 넓어진다. 닫힐 때: 다시 메뉴 모양으로 줄어들며 사라지고 밑의 화면이 드러난다.
+ * --reveal-menu-w는 메뉴 패널 너비(drawer-menu.css와 같은 식). 안의 내용은 넓어지는 동안 조금 늦게 또렷해진다. */
+.here-page-reveal {
+  --reveal-menu-w: min(337px, calc(100% - 56px));
+  clip-path: inset(0 0 0 0 round 0);
+  transition: clip-path 380ms cubic-bezier(.3, .9, .3, 1), opacity 160ms ease;
+}
+.here-page-reveal:is([data-phase="enter"], [data-phase="leave"]) { clip-path: inset(0 calc(100% - var(--reveal-menu-w)) 0 0 round 0 48px 48px 0); opacity: 0; }
+.here-page-reveal[data-phase="leave"] { transition: clip-path 320ms cubic-bezier(.4, 0, .6, 1), opacity 180ms ease 140ms; }
+.here-page-reveal > * { transition: opacity 240ms ease 100ms; }
+.here-page-reveal:is([data-phase="enter"], [data-phase="leave"]) > * { opacity: 0; transition: opacity 120ms ease; }
+@media (prefers-reduced-motion: reduce) { .here-page-reveal, .here-page-reveal > * { transition: none; } }
+/* 스스로 자리를 잡지 않는 화면(리포트)을 감싸는 틀: 홈 위를 가득 덮는다. 바탕색은 감싼 화면과 같게 준다. */
+.here-page-reveal-frame { position: absolute; inset: 0; z-index: 50; overflow: hidden; }
+.here-page-reveal-frame > .app-frame { height: 100%; min-height: 0; max-width: none; animation: none; }
 .here-segmented { background: var(--f7-segmented-strong-bg-color); }
 .here-tab { min-height: 40px; }
 .here-list-row { min-height: 44px; }

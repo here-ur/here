@@ -1,5 +1,5 @@
 /* 캐릭터 페이지(B안): 점무늬 장면 위에 정원 섬과 호야, 아래에서 올라온 서랍에서 고른다.
- * 메뉴에서 열면 오른쪽에서 밀려 들어오고(iOS 화면 전환), 뒤로 가면 다시 오른쪽으로 빠진다. */
+ * 열리고 닫히는 움직임은 설정·리포트와 같다(.here-page-reveal, ui/foundation.css). */
 .character-page {
   position: absolute;
   inset: 0;
@@ -10,11 +10,7 @@
   background-image: radial-gradient(rgb(0 0 0 / 7%) 2px, transparent 2.3px);
   background-size: 40px 40px;
   background-position: 8px 8px;
-  box-shadow: -12px 0 32px rgb(0 0 0 / 12%);
-  transition: transform 380ms cubic-bezier(.2, .8, .2, 1), background-color var(--seed-duration-d4) ease;
 }
-.character-page[data-phase="enter"],
-.character-page[data-phase="leave"] { transform: translateX(100%); }
 
 .character-header {
   position: absolute;
@@ -199,5 +195,5 @@
 .character-swatches button:active { background-color: color-mix(in srgb, #fff, #000 6%); }
 
 @media (prefers-reduced-motion: reduce) {
-  .character-page, .character-tabs button, .character-parts button, .character-item { transition: none; }
+  .character-tabs button, .character-parts button, .character-item { transition: none; }
 }

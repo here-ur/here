@@ -148,9 +148,23 @@ export default function Drawer({
   useEffect(() => () => window.clearTimeout(settle.current), []);
   const loadQuotaRef = useRef(loadQuota);
   useEffect(() => { loadQuotaRef.current = loadQuota; }, [loadQuota]);
+  // 메뉴를 연 버튼(홈의 메뉴 버튼)을 기억해 두었다가 메뉴가 닫히면 그리로 포커스를 돌려준다.
+  // 메뉴 위에 페이지(리포트·캐릭터 꾸미기·설정)가 열렸다 닫히는 동안에는 건드리지 않는다.
+  const lastRow = useRef<HTMLElement | null>(null); // 페이지를 연 메뉴 줄. 페이지에서 돌아오면 그 줄로 포커스를 돌려준다.
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const panel = panelRef.current;
+    const remember = (event: MouseEvent) => { lastRow.current = (event.target as Element | null)?.closest<HTMLElement>("button, a[href]") ?? null; };
+    panel?.addEventListener("click", remember, true);
+    return () => {
+      panel?.removeEventListener("click", remember, true);
+      lastRow.current = null;
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
+    };
+  }, [open]);
   useEffect(() => {
     if (!open || covered) return;
-    const previous = document.activeElement as HTMLElement | null;
     const panel = panelRef.current;
     const controls = () => Array.from(panel?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], [tabindex="0"]') ?? []);
     const trap = (event: KeyboardEvent) => {
@@ -166,10 +180,7 @@ export default function Drawer({
       }
     };
     document.addEventListener("keydown", trap);
-    return () => {
-      document.removeEventListener("keydown", trap);
-      if (previous?.isConnected) previous.focus({ preventScroll: true });
-    };
+    return () => document.removeEventListener("keydown", trap);
   }, [open, covered]);
   useEffect(() => {
     // 열 때마다 서버에서 오늘 남은 대화량을 새로 읽는다. 실패하면 줄을 감춘다.
@@ -180,10 +191,11 @@ export default function Drawer({
     return () => controller.abort();
   }, [open]);
   useEffect(() => {
-    // 열림 스타일과 inert가 반영된 다음 메뉴의 첫 항목으로 포커스를 옮긴다(설정에서 돌아왔을 때도).
+    // 열림 스타일과 inert가 반영된 다음 메뉴의 첫 항목으로 포커스를 옮긴다. 페이지에서 돌아왔을 때는 그 페이지를 연 줄로.
     if (!open || covered) return;
     const frame = requestAnimationFrame(() => {
-      panelRef.current?.querySelector<HTMLElement>("button:not(:disabled), a[href]")?.focus({ preventScroll: true });
+      const row = lastRow.current?.isConnected ? lastRow.current : panelRef.current?.querySelector<HTMLElement>("button:not(:disabled), a[href]");
+      row?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
   }, [open, covered]);
