@@ -1,0 +1,28 @@
+/* 원래의 노란 회전판과 둘레 선택지. 제목·하단 버튼은 공통 위치를 유지한다. */
+.hp .hp-q2-dial { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.hp .hp-q2-disc { position: absolute; overflow: visible; pointer-events: auto; touch-action: none; cursor: grab; }
+.hp .hp-q2-disc path { fill: var(--hp-yellow); }
+.hp .hp-q2-opts { position: absolute; inset: 0; pointer-events: none; }
+.hp .hp-q2-opt { position: absolute; left: 0; top: 0; pointer-events: auto; touch-action: none; padding: 8px 4px; border-radius: 28px; }
+.hp .hp-q2-opt-label { display: block; padding: 10px 15px; border-radius: 26px; box-shadow: inset 0 0 0 2px var(--hp-ink); background: var(--hp-yellow); color: var(--hp-ink); font-size: 18px; font-weight: 600; line-height: 1.24; text-align: center; white-space: nowrap; }
+.hp .hp-q2-opt-label span { display: block; }
+.hp .hp-q2-opt[aria-checked="true"] .hp-q2-opt-label { background: var(--hp-ink); color: #fff; }
+.hp .hp-q2-lens { position: absolute; left: 20px; right: 20px; top: 426px; height: 56px; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.hp .hp-q2-lens .hp-pill { margin: 0; top: 0; pointer-events: auto; }
+.hp .hp-q2-lens .hp-pill.is-unselected { padding-inline: 16px; }
+.hp .hp-q2-lens .hp-pill-text { max-width: 254px; height: 38px; display: flex; align-items: center; padding-top: 0; top: 2px; font-size: 24px; line-height: 1; white-space: nowrap; }
+/* 동의 타이틀의 Iconsax Bold 체크와 같은 채움·컷아웃 처리. */
+.hp .hp-q2-lens .hp-pill-dot.is-complete { position: relative; color: var(--dot); }
+.hp .hp-q2-lens .hp-pill-dot.is-complete::before { content: ""; position: absolute; width: 20px; height: 20px; border-radius: 50%; background: #fff; }
+.hp .hp-q2-lens .hp-pill-dot.is-complete svg { position: relative; z-index: 1; width: 38px; height: 38px; }
+
+.hp .hp-q2-dial.is-dragging .hp-q2-disc { cursor: grabbing; }
+
+.hp .hp-catlayer.hp-q2-peek { z-index: 2; --hc-shadow-o: 0; }
+.hp .hp-q2-peek .hc-body { animation: none !important; }
+.hp .hp-q2-peek .hc-img { transform: rotate(var(--peek-tilt, 0deg)); transform-origin: 50% 90%; transition: transform 280ms ease-out; }
+@media (prefers-reduced-motion: no-preference) {
+  .hp .hp-q2-opt-label { animation: hp-q2-label-float var(--float-period, 4.8s) ease-in-out var(--float-delay, 0s) infinite; }
+  .hp .hp-q2-dial:is(.is-dragging, .is-rotating) .hp-q2-opt-label { animation-play-state: paused; }
+}
+@keyframes hp-q2-label-float { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translate(2px, -5px) rotate(var(--float-tilt, .6deg)); } }

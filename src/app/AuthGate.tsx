@@ -1,198 +1,352 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { normalizeInviteCode, normalizePhone } from "@/lib/invite";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { setLocalOwner } from "@/lib/local-scope";
-import { browserSupabase } from "@/lib/supabase";
+import { browserSupabase, isSupabaseConfigured } from "@/lib/supabase";
+import { checkEntry, clearPasswordReset, isPasswordResetPending, markPasswordReset, resetStorage, shouldRecheckAuth, type Entry } from "@/lib/session-entry";
+import { consentDisplayStorage, hasConsentDisplayHint } from "@/lib/consent-display-cache";
+import { hasBasicsDisplayHint } from "@/lib/member-basics";
+import { cancelWithdrawal } from "@/lib/member-withdrawal";
+import WithdrawalPending from "./WithdrawalPending";
+import { emailAuthError, isWithdrawnAuthError, normalizeEmail, socialSignInUrl, WITHDRAWN_MESSAGE, type SocialProvider } from "@/lib/social-auth";
+import { Button } from "./ui/Button";
+import { TextField } from "./ui/TextField";
+import AuthScreen from "./AuthScreen";
+import AppSplash from "./AppSplash";
+import AuthProviderIcon from "./AuthProviderIcon";
+import EmailAuthScreen from "./EmailAuthScreen";
+import { EmailCodeField } from "./ui/EmailCodeField";
+import { Icon } from "./art";
+import { movePage } from "./page-move";
+import MemoryConsentGate from "./MemoryConsentGate";
+import MemberBasicsGate from "./MemberBasicsGate";
+import PasswordSetup from "./PasswordSetup";
+import "./first-run.css";
 
-type Mode = "login" | "signup";
-type Step = "phone" | "otp" | "invite";
+type Step = "login" | "signup" | "signup-code" | "recovery" | "recovery-code" | "new-password";
+type Field = "email" | "password" | "confirmation" | "code";
+const RESEND_SECONDS = 60;
 
-export default function AuthGate({ children }: { children: (userId: string, signOut: () => Promise<void>) => React.ReactNode }) {
+/** signOut(farewell): 환영 화면으로 돌아가며 farewell 한 줄을 보여 준다(탈퇴를 마쳤을 때). */
+export type SignOut = (farewell?: string) => Promise<void>;
+
+export default function AuthGate({ children }: { children: (userId: string, signOut: SignOut) => React.ReactNode }) {
   const client = browserSupabase();
   const [userId, setUserId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(Boolean(client));
-  const [mode, setMode] = useState<Mode>("login");
-  const [step, setStep] = useState<Step>("phone");
-  const [phone, setPhone] = useState("");
-  const [invite, setInvite] = useState("");
+  const [loading, setLoading] = useState(isSupabaseConfigured);
+  const [checkFailed, setCheckFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [step, setStep] = useState<Step>("login");
+  const [showWelcome, setShowWelcome] = useState(true);
+  const [email, setEmail] = useState("");
+  const [verifiedEmail, setVerifiedEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [passwordPurpose, setPasswordPurpose] = useState<"signup" | "recovery">("signup");
   const [code, setCode] = useState("");
-  const [verifiedPhone, setVerifiedPhone] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const [provider, setProvider] = useState<SocialProvider | null>(null);
   const [error, setError] = useState("");
+  const [errorField, setErrorField] = useState<Field | null>(null);
+  const [notice, setNotice] = useState("");
+  // 환영 화면에 남기는 한 줄(탈퇴를 마쳤거나 탈퇴한 계정으로 들어오려 할 때). 로그인 확인이 다시 돌아도 지우지 않고, 시작 버튼을 누르면 지운다.
+  const [farewell, setFarewell] = useState("");
+  // 탈퇴 유예기간(7일) 안에 다시 로그인한 회원: 앱에 들이지 않고 탈퇴를 취소할지 묻는다.
+  const [pendingWithdrawal, setPendingWithdrawal] = useState<{ id: string; until: string } | null>(null);
+  const [cancelError, setCancelError] = useState("");
+  const [resendAt, setResendAt] = useState(0);
+  const [resendWait, setResendWait] = useState(0);
+  const [direction, setDirection] = useState<"open" | "forward" | "back">("open");
+  const [continueSheet, setContinueSheet] = useState(false);
+  const [pendingUser, setPendingUser] = useState<string | null>(null);
   const stepInputRef = useRef<HTMLInputElement>(null);
+  const passwordInputRef = useRef<HTMLInputElement>(null);
+  const checkGeneration = useRef(0);
+
+  const enter = useCallback((entry: Entry) => {
+    if (entry.kind === "withdrawn") {
+      // 탈퇴한 계정의 남은 세션은 이 기기에서 지우고 환영 화면에 이유를 알린다.
+      setFarewell(WITHDRAWN_MESSAGE);
+      void client?.auth.signOut({ scope: "local" });
+    }
+    setPendingWithdrawal(entry.kind === "withdrawal-pending" ? { id: entry.id, until: entry.until } : null);
+    setCancelError("");
+    const result: Exclude<Entry, { kind: "withdrawn" }> = entry.kind === "withdrawn" ? { kind: "login" } : entry;
+    const resetting = result.kind === "member" && isPasswordResetPending(resetStorage(), result.id);
+    const memberId = result.kind === "member" && !resetting ? result.id : null;
+    setLoading(false);
+    setCheckFailed(result.kind === "retry" || result.kind === "signup");
+    setLocalOwner(memberId);
+    setUserId(memberId);
+    setPassword("");
+    setPendingUser(resetting || result.kind === "email-signup" ? result.id : null);
+    if (result.kind !== "member") setContinueSheet(false);
+    if (result.kind === "email-signup") {
+      setPasswordPurpose("signup"); setDirection("forward");
+      setShowWelcome(false); setStep("new-password"); setEmail(result.email); setCode(""); setError("");
+    } else if (resetting) {
+      setPasswordPurpose("recovery");
+      setDirection("open"); setContinueSheet(false);
+      setShowWelcome(false); setStep("new-password"); setCode(""); setError("");
+    } else if (result.kind === "login") {
+      setShowWelcome(true); setStep("login"); setCode(""); setError("");
+    }
+  }, [client]);
 
   useEffect(() => {
     if (!client) return;
     let active = true;
-    void (async () => {
-      const { data: { user } } = await client.auth.getUser();
-      if (!active) return;
-      if (user) {
-        const { data } = await client.from("members").select("user_id").eq("user_id", user.id).maybeSingle();
-        if (!active) return;
-        if (data) { setLocalOwner(user.id); setUserId(user.id); }
-        else if (user.phone) {
-          // 휴대폰 인증 후 새로고침해도 초대코드 입력을 이어간다.
-          setMode("signup");
-          setStep("invite");
-          setVerifiedPhone(user.phone);
-          setPhone(user.phone);
-        } else await client.auth.signOut();
-      }
-      setLoading(false);
-    })();
+    const generation = ++checkGeneration.current;
+    void checkEntry(client).then(result => {
+      if (!active || generation !== checkGeneration.current) return;
+      // 확인을 마치고 홈(또는 시트)으로 들어갈 때는 시트 단계를 마칠 때와 같은 화면 넘김으로 바꾼다.
+      if (attempt > 0 && result.kind === "member") void movePage("enter", () => enter(result)); else enter(result);
+    });
     return () => { active = false; };
-  }, [client]);
+  }, [client, attempt, enter]);
 
   useEffect(() => {
-    if (step !== "phone") stepInputRef.current?.focus();
-  }, [step]);
-
-  async function signOut() {
-    setLocalOwner(null);
-    setUserId(null);
-    await client?.auth.signOut();
-  }
-
-  async function sendOtp(event: React.FormEvent) {
-    event.preventDefault();
-    if (!client || busy) return;
-    const normalizedPhone = normalizePhone(phone);
-    if (!normalizedPhone) { setError("휴대폰 번호를 확인해 주세요."); return; }
-    setBusy(true);
-    setError("");
-    if (mode === "signup") {
-      const { data: available, error: inviteError } = await client.rpc("invite_available", { p_code: normalizeInviteCode(invite) });
-      if (inviteError || available !== true) {
-        setBusy(false);
-        setStep("invite");
-        setError("사용할 수 없는 초대코드예요. 다시 확인해 주세요.");
-        return;
+    if (!client) return;
+    const { data } = client.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") {
+        clearPasswordReset(resetStorage()); checkGeneration.current++;
+        // 로그아웃해서 환영 화면으로 돌아갈 때도 시트를 마칠 때와 같은 화면 넘김을 쓴다.
+        void movePage("enter", () => enter({ kind: "login" })); return;
       }
-    }
-    const { error: otpError } = await client.auth.signInWithOtp({ phone: normalizedPhone, options: { shouldCreateUser: mode === "signup" } });
-    setBusy(false);
-    if (otpError) { setError(mode === "login" ? "번호를 확인하거나 초대코드로 가입해 주세요." : "인증번호를 보내지 못했어요. 잠시 후 다시 시도해 주세요."); return; }
-    setVerifiedPhone(normalizedPhone);
-    setCode("");
-    setStep("otp");
+      if (!shouldRecheckAuth(event, session?.user.id, { userId, pendingUserId: pendingUser,
+        idle: showWelcome || step === "login", busy: busyRef.current })) return;
+      checkGeneration.current++;
+      if (userId || pendingUser) setLoading(true);
+      setAttempt(n => n + 1);
+    });
+    const recover = () => { if (checkFailed && !busyRef.current) setAttempt(n => n + 1); };
+    window.addEventListener("online", recover);
+    window.addEventListener("focus", recover);
+    return () => { data.subscription.unsubscribe(); window.removeEventListener("online", recover); window.removeEventListener("focus", recover); };
+  }, [client, userId, pendingUser, step, showWelcome, checkFailed, enter]);
+
+  useEffect(() => {
+    if (loading || showWelcome) return;
+    const wait = direction === "open" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 480 : 0;
+    const timer = window.setTimeout(() => stepInputRef.current?.focus({ preventScroll: true }), wait);
+    return () => window.clearTimeout(timer);
+  }, [step, showWelcome, loading, direction]);
+
+  useEffect(() => {
+    if (!error || busy || showWelcome) return;
+    const input = errorField === "password" ? passwordInputRef : stepInputRef;
+    input.current?.focus({ preventScroll: true });
+  }, [error, errorField, busy, showWelcome]);
+
+  useEffect(() => {
+    if (!resendAt) return;
+    const timer = window.setInterval(() => setResendWait(Math.max(0, Math.ceil((resendAt - Date.now()) / 1000))), 1000);
+    return () => window.clearInterval(timer);
+  }, [resendAt]);
+
+  const signOut = useCallback<SignOut>(async (message) => {
+    // 버튼 onClick에 바로 넘겨도 이벤트를 문구로 보지 않는다.
+    if (typeof message === "string" && message) setFarewell(message);
+    const result = await client?.auth.signOut({ scope: "local" });
+    if (!result?.error) clearPasswordReset(resetStorage());
+    // 성공하면 SIGNED_OUT 이벤트가 화면 넘김과 함께 환영 화면으로 바꾼다(여기서 또 바꾸면 넘김이 끊긴다). 실패하면 다시 확인 화면.
+    if (!client || result?.error) enter({ kind: result?.error ? "retry" : "login" });
+  }, [client, enter]);
+
+  /** 유예기간 안의 탈퇴 취소: 성공하면 다시 확인해서 그대로 앱에 들어간다. 그사이 기간이 끝났으면 탈퇴한 계정으로 돌려보낸다. */
+  async function undoWithdrawal() {
+    if (!client || busyRef.current) return;
+    setWorking(true); setCancelError("");
+    try {
+      const result = await cancelWithdrawal(client, AbortSignal.timeout(10000));
+      if (result === "expired") { await signOut(WITHDRAWN_MESSAGE); return; }
+      if (result === "not_member") { setCancelError("회원 정보를 찾지 못했어요. 로그아웃한 뒤 다시 시도해 주세요."); return; }
+      checkGeneration.current++;
+      setAttempt(n => n + 1);
+    } catch { setCancelError("탈퇴를 취소하지 못했어요. 연결을 확인하고 다시 시도해 주세요."); }
+    finally { setWorking(false); }
   }
 
-  async function verifyOtp(event: React.FormEvent) {
-    event.preventDefault();
-    if (!client || !verifiedPhone || busy) return;
-    setBusy(true);
-    setError("");
-    const { data, error: verifyError } = await client.auth.verifyOtp({ phone: verifiedPhone, token: code.trim(), type: "sms" });
-    if (verifyError || !data.user) { setBusy(false); setError("인증번호가 맞지 않거나 만료됐어요."); return; }
-    if (mode === "signup") {
-      const { data: redeemed, error: redeemError } = await client.rpc("redeem_invite", { p_code: normalizeInviteCode(invite) });
-      if (redeemError || redeemed !== true) {
-        setBusy(false);
-        setStep("invite");
-        setError("사용할 수 없는 초대코드예요. 코드가 맞는지 확인하거나 다른 코드를 입력해 주세요.");
-        return;
+  function fail(message: string, field: Field | null = null) {
+    setErrorField(field); setError(message); setNotice("");
+  }
+  function setWorking(value: boolean) { busyRef.current = value; setBusy(value); }
+  function startResendWait() { setResendAt(Date.now() + RESEND_SECONDS * 1000); setResendWait(RESEND_SECONDS); }
+  function openForm(next: Step, back = false) {
+    if (busyRef.current) return;
+    setDirection(showWelcome ? "open" : back ? "back" : "forward");
+    setStep(next); setShowWelcome(false); setFarewell("");
+    setPassword(""); setCode(""); setError(""); setNotice("");
+  }
+  function closeSheet() {
+    setShowWelcome(true); setPassword(""); setCode(""); setError(""); setNotice("");
+  }
+  async function finishInSheet(entry: Entry) {
+    if (entry.kind === "member" && !isPasswordResetPending(resetStorage(), entry.id)) {
+      // 이 기기에서 동의와 성별·생년월일 확인을 모두 마친 회원만 시트 없이 바로 넘어간다.
+      if (hasConsentDisplayHint(consentDisplayStorage(), entry.id) && hasBasicsDisplayHint(consentDisplayStorage(), entry.id)) {
+        await movePage("enter", () => enter(entry)); return;
       }
-      const { data: member, error: memberError } = await client.from("members").select("user_id").eq("user_id", data.user.id).maybeSingle();
-      setBusy(false);
-      if (memberError || !member) { setError("가입을 마무리하지 못했어요. 다시 시도해 주세요."); return; }
-      setLocalOwner(data.user.id);
-      setUserId(data.user.id);
-      return;
+      setContinueSheet(true);
     }
-    const { data: member, error: memberError } = await client.from("members").select("user_id").eq("user_id", data.user.id).maybeSingle();
-    setBusy(false);
-    if (memberError || !member) {
-      await client.auth.signOut();
-      setVerifiedPhone(null);
-      setStep("phone");
-      setError("가입하지 않은 번호예요. 초대코드로 가입해 주세요.");
-      return;
-    }
-    setLocalOwner(data.user.id);
-    setUserId(data.user.id);
+    enter(entry);
+  }
+  async function finishPasswordSetup() {
+    if (!client) return;
+    clearPasswordReset(resetStorage());
+    setWorking(true);
+    try { await finishInSheet(await checkEntry(client)); }
+    finally { setWorking(false); }
   }
 
-  async function redeemInvite(event: React.FormEvent) {
+  async function startSocial(provider: SocialProvider) {
+    if (!client || busyRef.current) return;
+    setProvider(provider); setWorking(true); setError(""); setFarewell("");
+    try {
+      const url = await socialSignInUrl(client, provider, location.origin, {
+        url: process.env.NEXT_PUBLIC_SUPABASE_URL!, key: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+      });
+      location.assign(url);
+    } catch (e) {
+      fail(e instanceof Error && e.name === "Error" ? e.message : "로그인에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
+      setWorking(false); setProvider(null);
+    }
+  }
+
+  async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!client || busy) return;
-    const normalizedInvite = normalizeInviteCode(invite);
-    if (!normalizedInvite) { setError("초대코드 16자리를 확인해 주세요."); return; }
-    setBusy(true);
-    setError("");
-    if (!verifiedPhone) {
-      const { data: available, error: inviteError } = await client.rpc("invite_available", { p_code: normalizedInvite });
-      setBusy(false);
-      if (inviteError || available !== true) { setError("사용할 수 없는 초대코드예요. 다시 확인해 주세요."); return; }
-      setStep("phone");
-      return;
-    }
-    // 휴대폰 인증 후 코드가 먼저 사용됐다면 문자 재전송 없이 새 코드로 마무리한다.
-    const { data: redeemed, error: redeemError } = await client.rpc("redeem_invite", { p_code: normalizedInvite });
-    if (redeemError || redeemed !== true) {
-      setBusy(false);
-      setError("사용할 수 없는 초대코드예요. 다시 확인해 주세요.");
-      return;
-    }
-    const { data: { user } } = await client.auth.getUser();
-    const { data: member, error: memberError } = user
-      ? await client.from("members").select("user_id").eq("user_id", user.id).maybeSingle()
-      : { data: null, error: null };
-    setBusy(false);
-    if (!user || memberError || !member) { setError("가입을 마무리하지 못했어요. 다시 시도해 주세요."); return; }
-    setLocalOwner(user.id);
-    setUserId(user.id);
+    if (!client || busyRef.current) return;
+    const target = normalizeEmail(email);
+    if (!target) { fail("이메일 주소를 확인해 주세요.", "email"); return; }
+    if (step === "login" && !password) { fail("비밀번호를 입력해 주세요.", "password"); return; }
+    if (step.endsWith("-code") && !/^\d{6}$/.test(code.trim())) { fail("메일에 있는 인증번호를 입력해 주세요.", "code"); return; }
+    checkGeneration.current++;
+    setWorking(true); setError(""); setNotice("");
+    try {
+      if (step === "login") {
+        const { data, error } = await client.auth.signInWithPassword({ email: target, password });
+        if (error?.code === "email_not_confirmed") {
+          setVerifiedEmail(target); setPassword(""); setStep("signup-code"); setDirection("forward");
+          setNotice("아직 이메일 인증이 끝나지 않았어요. 가입 메일을 확인하거나 인증번호를 다시 받아 주세요."); return;
+        }
+        if (isWithdrawnAuthError(error)) { fail(WITHDRAWN_MESSAGE); return; }
+        if (error || !data.user) { fail(error?.code === "invalid_credentials" ? "이메일과 비밀번호를 확인해 주세요." : "로그인하지 못했어요. 잠시 후 다시 시도해 주세요.", "password"); return; }
+        clearPasswordReset(resetStorage());
+        await finishInSheet(await checkEntry(client, data.user));
+      } else if (step === "signup") {
+        const { error } = await client.auth.signInWithOtp({ email: target, options: { shouldCreateUser: true } });
+        if (error) { fail(emailAuthError(error, "send")); return; }
+        setVerifiedEmail(target); setPassword(""); setCode("");
+        setStep("signup-code"); setDirection("forward"); startResendWait();
+      } else if (step === "recovery") {
+        const { error } = await client.auth.resetPasswordForEmail(target);
+        if (error) { fail(emailAuthError(error, "send")); return; }
+        setVerifiedEmail(target); setStep("recovery-code"); setDirection("forward"); setCode(""); startResendWait();
+      } else if (step === "signup-code" || step === "recovery-code") {
+        const { data, error } = await client.auth.verifyOtp({ email: verifiedEmail, token: code.trim(), type: step === "recovery-code" ? "recovery" : "email" });
+        if (error || !data.user) { fail(emailAuthError(error, "verify"), "code"); return; }
+        if (step === "recovery-code") {
+          markPasswordReset(resetStorage(), data.user.id); setPendingUser(data.user.id); setPasswordPurpose("recovery");
+          setStep("new-password"); setDirection("forward"); setCode("");
+        } else {
+          clearPasswordReset(resetStorage());
+          await finishInSheet(await checkEntry(client, data.user));
+        }
+      }
+    } catch { fail("요청을 완료하지 못했어요. 연결을 확인하고 다시 시도해 주세요."); }
+    finally { setWorking(false); }
   }
 
-  async function goBack() {
-    if (busy) return;
-    setError("");
-    if (step === "invite" && verifiedPhone) {
-      await client?.auth.signOut();
-      setVerifiedPhone(null);
-      setPhone("");
-      setStep("invite");
-      return;
-    }
-    if (step === "phone" && mode === "signup") { setStep("invite"); return; }
-    setCode("");
-    setVerifiedPhone(null);
-    setStep("phone");
+  async function resendCode() {
+    if (!client || !verifiedEmail || busyRef.current || resendWait > 0) return;
+    setWorking(true); setError(""); setNotice("");
+    try {
+      const { error } = step === "recovery-code" ? await client.auth.resetPasswordForEmail(verifiedEmail)
+        : await client.auth.signInWithOtp({ email: verifiedEmail, options: { shouldCreateUser: true } });
+      if (error) { fail(emailAuthError(error, "send")); startResendWait(); return; }
+      setCode(""); startResendWait();
+      setNotice("인증 메일을 다시 요청했어요. 받은 편지함과 스팸함을 확인해 주세요.");
+    } catch { fail("메일을 보내지 못했어요. 연결을 확인하고 다시 시도해 주세요."); }
+    finally { setWorking(false); stepInputRef.current?.focus({ preventScroll: true }); }
   }
 
-  if (loading) return <main className="app-frame bg-[#FAFCFE]" />;
-  if (userId) return <>{children(userId, signOut)}</>;
+  return <AppSplash waiting={loading && attempt === 0}>{renderScreen()}</AppSplash>;
 
-  const currentSteps: Step[] = mode === "login" ? ["phone", "otp"] : ["invite", "phone", "otp"];
-  const stepNumber = currentSteps.indexOf(step) + 1;
-  const title = step === "phone" ? (mode === "login" ? "다시 만나서 반가워요" : "휴대폰 번호로 인증해요")
-    : step === "otp" ? "인증번호를 입력해 주세요" : "초대코드를 입력해 주세요";
-  const description = step === "phone" ? (mode === "login" ? "문자로 받은 인증번호로 로그인해요." : "초대코드를 확인했어요. 휴대폰 번호를 입력해 주세요.")
-    : step === "otp" ? `${phone}로 보낸 6자리 인증번호를 입력해 주세요.`
-      : verifiedPhone ? "휴대폰 인증이 끝났어요. 다른 초대코드로 가입을 마무리해요." : "받은 초대코드를 먼저 입력해 주세요.";
+  function renderScreen() {
+    const brand = <h1 className="here-auth-brand"><span>나와 가장 가까운 친구</span><span>here</span></h1>;
+    if (loading) return <AuthScreen key={attempt} loading
+      onRetry={() => { checkGeneration.current++; setAttempt(n => n + 1); }} onSignOut={() => { void signOut(); }} />;
+    if (checkFailed) return <AuthScreen>
+      <div className="here-auth-welcome">{brand}<div className="here-auth-welcomeBottom here-auth-retry">
+        <p role="alert" className="here-auth-unavailable">연결하지 못했어요</p>
+        <Button tone="ink" fullWidth onClick={() => { setLoading(true); setAttempt(n => n + 1); }}>다시 확인</Button>
+        <Button variant="tonal" tone="ink" fullWidth onClick={() => { void signOut(); }}>로그아웃</Button>
+      </div></div>
+    </AuthScreen>;
+    if (pendingWithdrawal) return <WithdrawalPending until={pendingWithdrawal.until} busy={busy} error={cancelError}
+      onCancel={() => { void undoWithdrawal(); }} onSignOut={() => { void signOut(); }} />;
+    // 로그인 뒤 시트 단계: 기억 동의 → 성별·생년월일(새 회원만) → 캐릭터 만나기·홈. 화면 넘김은 마지막 시트 단계가 맡는다.
+    if (userId) return <MemoryConsentGate key={userId} userId={userId} signOut={signOut} continueSheet={continueSheet} handoff>
+      <MemberBasicsGate userId={userId} signOut={signOut}>{children(userId, signOut)}</MemberBasicsGate>
+    </MemoryConsentGate>;
 
-  return <main className="app-frame flex min-h-dvh flex-col justify-center bg-[linear-gradient(170deg,#F8FBFF,#E6EFFF_65%,#DCD9FF)] px-7 py-12 text-[#1F2A55]">
-    <div className="mx-auto w-full max-w-sm rounded-[32px] border border-white/80 bg-white/85 p-7 shadow-[0_20px_60px_rgba(75,98,164,.15)] backdrop-blur-xl">
-      <div className="mb-8 text-center"><span className="text-3xl font-bold">Here!</span><p className="mt-3 text-sm text-[#5A6478]">초대받은 사람만 몽글이와 이야기할 수 있어요.</p></div>
-      {!client ? <p role="status" className="text-center text-sm leading-6">로그인 설정이 아직 준비되지 않았어요.<br />Supabase 연결 후 이용할 수 있어요.</p> : <>
-        {((mode === "login" && step === "phone") || (mode === "signup" && step === "invite" && !verifiedPhone)) ? <div className="mb-7 grid grid-cols-2 gap-2 rounded-full bg-[#F0F2FB] p-1" role="group" aria-label="로그인 방식">
-          {(["login", "signup"] as const).map((next) => <button key={next} type="button" onClick={() => { setMode(next); setStep(next === "login" ? "phone" : "invite"); setError(""); }} aria-pressed={mode === next} className={`min-h-11 rounded-full text-sm font-semibold transition-[background-color,box-shadow,color,transform] duration-200 active:scale-[0.96] ${mode === next ? "bg-white shadow-sm" : "text-[#69728B]"}`}>{next === "login" ? "로그인" : "초대코드로 가입"}</button>)}
-        </div> : <button type="button" onClick={() => { void goBack(); }} className="mb-5 -ml-2 min-h-11 rounded-full px-2 text-sm font-medium text-[#5A6478] hover:text-[#1F2A55] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6F4FF0]">← {step === "invite" ? "처음부터" : step === "otp" ? "번호 다시 입력" : "초대코드 다시 입력"}</button>}
-        <div className="mb-7" aria-label={`${mode === "login" ? "로그인" : "가입"} ${stepNumber}단계, 전체 ${currentSteps.length}단계`}>
-          <div className="mb-5 flex gap-2" aria-hidden="true">{currentSteps.map((item, index) => <span key={item} className={`h-1.5 flex-1 rounded-full transition-colors duration-200 ${index < stepNumber ? "bg-[#6F4FF0]" : "bg-[#D8DDF0]"}`} />)}</div>
-          <p className="mb-2 text-xs font-semibold tracking-wide text-[#6F4FF0]">{stepNumber} / {currentSteps.length} · {step === "phone" ? "휴대폰 번호" : step === "otp" ? "인증번호" : "초대코드"}</p>
-          <h1 className="text-balance text-2xl font-bold leading-snug">{title}</h1>
-          <p className="mt-2 text-pretty text-sm leading-6 text-[#5A6478]">{description}</p>
+    const codeStep = step === "signup-code" || step === "recovery-code";
+    const copy = {
+      login: { title: <>다시 만나서 반가워요.</>, description: "가입한 이메일과 비밀번호를 입력해 주세요.", submit: "로그인" },
+      signup: { title: <>반가워요.<br />이메일을 알려 주세요.</>, description: "", submit: "인증번호 받기" },
+      "signup-code": { title: <>인증번호 6자리</>, description: `${verifiedEmail}로 보낸 인증번호를 입력해 주세요.`, submit: "인증번호 확인" },
+      recovery: { title: <>비밀번호를<br />다시 설정할게요.</>, description: "가입한 이메일로 인증번호를 보내 드려요.", submit: "인증번호 받기" },
+      "recovery-code": { title: <>인증번호 6자리</>, description: `${verifiedEmail} 계정이 있다면 인증메일을 보내 드려요.`, submit: "인증번호 확인" },
+      "new-password": { title: passwordPurpose === "signup" ? <>마지막으로,<br />비밀번호를 만들어 주세요.</> : <>새 비밀번호를<br />만들어 주세요.</>, description: "8자 이상으로 설정해 주세요.", submit: "" },
+    }[step];
+    const describedBy = [copy.description && "auth-desc", error && "auth-error"].filter(Boolean).join(" ") || undefined;
+    const invalid = (field: Field) => Boolean(error && errorField === field) || undefined;
+    const back = () => {
+      if (step === "new-password") { void signOut(); return; }
+      if (step === "signup" || step === "login") { closeSheet(); return; }
+      openForm(step === "signup-code" ? "signup" : step === "recovery-code" ? "recovery" : "login", true);
+    };
+
+    if (!showWelcome) return <EmailAuthScreen title={copy.title} description={copy.description} onBack={back} busy={busy}
+      progress={step === "signup" ? 1 : step === "signup-code" ? 2 : step === "new-password" && passwordPurpose === "signup" ? 3 : undefined}>
+      {step === "new-password" ? <PasswordSetup sheet signup={passwordPurpose === "signup"} inputRef={stepInputRef}
+        onSaved={finishPasswordSetup} onBusyChange={setWorking} onCancel={signOut} />
+        : <form key={step} noValidate onSubmit={submit} className="email-auth-form">
+          <div className="email-auth-fields">
+            {!codeStep && <TextField label="이메일" hideLabel={step !== "login"} variant="plain" ref={stepInputRef} name="email" type="email" inputMode="email"
+              autoComplete={step === "login" ? "username" : "email"} autoCapitalize="none" spellCheck={false} enterKeyHint={step === "login" ? "next" : "go"}
+              placeholder="이메일 주소" value={email} onChange={e => setEmail(e.target.value)} required readOnly={busy} aria-describedby={describedBy} aria-invalid={invalid("email")} />}
+            {step === "login" && <TextField label="비밀번호" variant="plain" ref={passwordInputRef} name="password" type="password" autoComplete="current-password"
+              placeholder="비밀번호" value={password} onChange={e => setPassword(e.target.value)} required readOnly={busy} aria-describedby={describedBy} aria-invalid={invalid("password")} />}
+            {codeStep && <EmailCodeField value={code} onChange={setCode} inputRef={stepInputRef} readOnly={busy} invalid={invalid("code")} describedBy={describedBy} />}
+            {error && <p id="auth-error" role="alert" className="email-auth-error">{error}</p>}
+            {notice && !error && <p role="status" className="email-auth-note">{notice}</p>}
+            {step === "login" && <Button variant="plain" disabled={busy} className="email-auth-link" onClick={() => openForm("recovery")}>비밀번호를 잊었어요</Button>}
+            {codeStep && <div>
+              <p className="email-auth-note">메일이 없으면 스팸함도 확인해 주세요.</p>
+              {resendWait > 0 ? <p className="email-auth-note">{resendWait}초 후 다시 받을 수 있어요</p>
+                : <Button variant="plain" disabled={busy} className="email-auth-link" onClick={() => { void resendCode(); }}>인증번호 다시 받기</Button>}
+            </div>}
+          </div>
+          <div className="email-auth-footer">
+            {step === "signup" && <Button variant="plain" className="email-auth-link" disabled={busy} onClick={() => openForm("login")}>이미 가입했어요 · 로그인</Button>}
+            {step === "login" && <Button variant="plain" className="email-auth-link" disabled={busy} onClick={() => openForm("signup", true)}>이메일로 가입하기</Button>}
+            <Button type="submit" tone="ink" className="email-auth-next" loading={busy} disabled={codeStep && code.length !== 6} aria-label={copy.submit}><Icon name="forward" size={26} /></Button>
+          </div>
+        </form>}
+    </EmailAuthScreen>;
+
+    return <AuthScreen welcome>
+      <div className="here-auth-welcome">{brand}
+        <div className="here-auth-welcomeBottom">
+          {showWelcome && error && <p role="alert" className="here-auth-unavailable auth-provider-error">{error}</p>}
+          {showWelcome && !error && farewell && <p role="status" className="here-auth-unavailable auth-provider-error">{farewell}</p>}
+          {client ? <div className="here-auth-actions">
+            <Button className="auth-provider-button auth-provider-kakao" tone="ink" fullWidth loading={busy && provider === "kakao"} disabled={busy} onClick={() => { void startSocial("kakao"); }}><AuthProviderIcon provider="kakao" />카카오로 시작하기</Button>
+            <Button className="auth-provider-button auth-provider-google" tone="ink" fullWidth loading={busy && provider === "google"} disabled={busy} onClick={() => { void startSocial("google"); }}><AuthProviderIcon provider="google" />구글로 시작하기</Button>
+          </div> : <p role="status" className="here-auth-unavailable">로그인을 준비하고 있어요.<br />잠시 후 다시 방문해 주세요.</p>}
         </div>
-        <form onSubmit={step === "phone" ? sendOtp : step === "otp" ? verifyOtp : redeemInvite} className="flex flex-col gap-4">
-          {step === "phone" && <><label className="text-sm font-semibold" htmlFor="phone">휴대폰 번호</label><input id="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="01012345678" value={phone} onChange={(event) => setPhone(event.target.value)} className="h-13 rounded-2xl border border-[#D8DDF0] bg-white px-4 outline-none focus:border-[#6F4FF0]" required /></>}
-          {step === "otp" && <><label className="text-sm font-semibold" htmlFor="sms-code">인증번호</label><input ref={stepInputRef} id="sms-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6자리 숫자" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))} className="h-13 rounded-2xl border border-[#D8DDF0] bg-white px-4 text-center text-xl tracking-[0.3em] tabular-nums outline-none focus:border-[#6F4FF0]" required /></>}
-          {step === "invite" && <><label className="text-sm font-semibold" htmlFor="invite">초대코드</label><input ref={stepInputRef} id="invite" autoCapitalize="characters" autoComplete="off" placeholder="초대코드 16자리" value={invite} onChange={(event) => setInvite(event.target.value.toUpperCase())} className="h-13 rounded-2xl border border-[#D8DDF0] bg-white px-4 uppercase tracking-wider outline-none focus:border-[#6F4FF0]" required /></>}
-          {error && <p role="alert" className="text-sm text-[#C2362B]">{error}</p>}
-          <button type="submit" disabled={busy} className="mt-3 min-h-13 rounded-full bg-[#6F4FF0] px-5 font-semibold text-white transition-transform duration-150 active:scale-[0.96] disabled:opacity-50">{busy ? "잠시만요…" : step === "invite" ? verifiedPhone ? "가입 완료하기" : "초대코드 확인" : step === "phone" ? "인증번호 받기" : mode === "login" ? "로그인하기" : "가입 완료하기"}</button>
-        </form>
-      </>}
-    </div>
-  </main>;
+      </div>
+    </AuthScreen>;
+  }
 }

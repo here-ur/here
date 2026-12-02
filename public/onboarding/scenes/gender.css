@@ -1,0 +1,13 @@
+/* 성별 선택만 세로 카드로 정리하고 기존 주황·흰색·검정 팔레트를 유지한다. */
+.hp .hp-block.hp-gd-content {
+  left: 20px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.hp .hp-gd-title { position: relative; margin: 0 8px; }
+.hp .hp-scene[data-scene="gender"] .hp-fail { top: 718px; bottom: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .hp .hp-choice-option { transition: none; }
+}

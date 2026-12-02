@@ -1,60 +1,169 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { COLORS, type Profile, josa } from "@/lib/onboarding";
+import { Button } from "./ui/Button";
+import List from "framework7-react/components/list.js";
+import ListItem from "framework7-react/components/list-item.js";
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import "./drawer-menu.css";
+import { type QuotaStatus, voiceTimeLeft } from "@/lib/quota-status";
 import { Icon } from "./art";
-import Buddy from "./Buddy";
+import { SWIPE_IGNORE_SELECTOR, SWIPE_SETTLE_MS, swipeCloses, swipeOffset, swipeStart } from "@/lib/drawer-swipe";
 
-// 왼쪽에서 열리는 메뉴. Tolan 메뉴 구조를 참고하되, 성격 인사이트·먼저 연락하기·하루 대화량은 넣지 않았다
-// (진단처럼 읽힐 수 있거나, 서버 저장이 필요하거나, 아직 정하지 않은 것).
 
-function Row({ icon, label, onClick, current }: { icon: React.ReactNode; label: string; onClick: () => void; current?: boolean }) {
+// Figma 455:209의 메뉴. 설정은 전체 화면 페이지(Settings.tsx)로 연다(2026-12-01).
+/** 메뉴·설정의 한 줄: Framework7 iOS 목록의 링크 줄(ListItem link).
+ * List는 바로 아래 자식이 ListItem일 때만 <ul>로 감싸므로, 이 줄을 쓰는 List 안에는 <ul>을 직접 둔다.
+ * href="#"은 Framework7이 기본 이동을 막고 라우터로 넘기지 않아서, 누르면 onClick만 실행된다. */
+function MenuItem({ icon, title, after, onClick, danger, chevron = true }: { icon?: React.ReactNode; title: string; after?: string; onClick: () => void; danger?: boolean; chevron?: boolean }) {
   return (
-    <li>
-      <button
-        onClick={onClick}
-        aria-current={current ? "page" : undefined}
-        className="ui-press flex h-13 w-full items-center gap-3.5 rounded-r4 px-3.5 text-left text-t5 font-medium text-[#1F2A55] hover:bg-[#F2F4F8] aria-[current=page]:bg-[#F2F4F8]"
-      >
-        <span className="grid size-6 place-items-center text-[#3D4559]">{icon}</span>
-        {label}
-      </button>
-    </li>
+    <ListItem
+      link="#"
+      noChevron={!chevron}
+      title={title}
+      after={after}
+      className={danger ? "here-menu-danger" : undefined}
+      onClick={(event: React.MouseEvent) => { event.preventDefault(); onClick(); }}
+    >
+      {icon && <span slot="media" className="here-menu-icon grid size-5 place-items-center text-cat-ink">{icon}</span>}
+    </ListItem>
   );
 }
 
-const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+/** 글 대화는 무제한이므로 메뉴에는 음성 잔여 시간만 표시한다. */
+function QuotaLine({ status }: { status: QuotaStatus }) {
+  if (!status.voice) return null;
+  const counts = `오늘 ${voiceTimeLeft(status.voice.day)} · 이번 달 ${voiceTimeLeft(status.voice.month)}`;
+  return (
+    <div role="group" aria-label={`남은 음성 대화: ${counts}`} className="here-menu-quota">
+      <p aria-hidden="true" className="here-menu-quota-label"><span>오늘 남은 음성</span><b>{voiceTimeLeft(status.voice.day)}</b></p>
+      <p aria-hidden="true" className="here-menu-quota-label"><span>이번 달 남은 음성</span><b>{voiceTimeLeft(status.voice.month)}</b></p>
+    </div>
+  );
+}
+
+/** 리포트(라이브러리) 아이콘. 리포트가 하늘 달력을 담아서 홈 헤더와 메뉴에서 같은 달력 모양을 쓴다. */
+export function CalendarIcon({ size = 20 }: { size?: number }) {
+  return <Icon name="calendar" size={size} />;
+}
+
+function MenuIcon({ name }: { name: "library" | "friends" | "help" | "character" | "settings" }) {
+  return <Image src={`/menu/${name}.svg`} alt="" width={24} height={24} />;
+}
 
 export default function Drawer({
   open,
-  profile,
   onClose,
-  onLog,
+  onLibrary,
   onCustomize,
   onHelp,
-  onInvite,
-  onSignOut,
-  onReset,
+  onFriends,
+  onSettings,
+  covered = false,
+  loadQuota,
 }: {
   open: boolean;
-  profile: Profile;
   onClose: () => void;
-  onLog: () => void;
+  onLibrary: () => void;
   onCustomize: () => void;
   onHelp: () => void;
-  onInvite: () => void;
-  onSignOut: () => void;
-  onReset: () => void;
+  onFriends: () => void;
+  /** 설정(전체 화면)을 연다. 내 이름·효과음·로그아웃·회원탈퇴는 그 페이지에 있다. */
+  onSettings: () => void;
+  /** 설정이 메뉴 위를 덮고 있는 동안 true. 메뉴는 밑에 열린 채로 두되 키보드·포커스는 설정에 넘긴다. */
+  covered?: boolean;
+  loadQuota?: (signal: AbortSignal) => Promise<QuotaStatus | null>;
 }) {
   const panelRef = useRef<HTMLElement>(null);
+  const [quota, setQuota] = useState<QuotaStatus | null>(null);
   const onCloseRef = useRef(onClose);
   useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
+
+  // 왼쪽으로 밀어 닫기: 옆으로 10px 넘게 밀면 패널이 손가락을 따라오고, 30% 넘게 밀거나 빠르게 튕기면 닫힌다.
+  // 세로로 움직이면 목록 스크롤로 두고, 밀고 난 뒤의 클릭은 메뉴 항목에 전달하지 않는다. 판단 기준은 src/lib/drawer-swipe.ts에 있다.
+  const drag = useRef<{ id: number; x: number; y: number; dx: number; at: number; active: boolean } | null>(null);
+  const swiped = useRef(false);
+  // 밀어 닫은 뒤 패널을 원래 스타일로 되돌리는 타이머. 그 사이에 다시 열면 지운다.
+  const settle = useRef<number | undefined>(undefined);
+  const swipe = {
+    onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
+      if (!open || event.button !== 0) return;
+      // 입력칸에서 글자를 고르느라 옆으로 끄는 건 밀어 닫기로 보지 않는다.
+      if (event.target instanceof Element && event.target.closest(SWIPE_IGNORE_SELECTOR)) return;
+      drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, at: performance.now(), active: false };
+      swiped.current = false;
+    },
+    onPointerMove: (event: React.PointerEvent<HTMLElement>) => {
+      const d = drag.current;
+      const panel = panelRef.current;
+      if (!d || d.id !== event.pointerId || !panel) return;
+      const dx = event.clientX - d.x;
+      const dy = event.clientY - d.y;
+      if (!d.active) {
+        const start = swipeStart(dx, dy);
+        if (start === "scroll") { drag.current = null; return; }
+        if (start === "wait") return;
+        d.active = true;
+        swiped.current = true;
+        try { panel.setPointerCapture(event.pointerId); } catch { /* 이미 끝난 포인터면 붙잡지 않고 계속 따라간다 */ }
+        panel.style.transition = "none";
+      }
+      d.dx = swipeOffset(dx);
+      panel.style.translate = `${d.dx}px 0`;
+    },
+    onPointerUp: (event: React.PointerEvent<HTMLElement>) => {
+      const d = drag.current;
+      const panel = panelRef.current;
+      drag.current = null;
+      if (!d?.active || !panel) return;
+      // 밀기 바로 뒤의 클릭 한 번만 막고, 그 뒤 키보드·보조기기 동작은 그대로 통과시킨다.
+      window.setTimeout(() => { swiped.current = false; }, 0);
+      const close = swipeCloses(d.dx, performance.now() - d.at, panel.offsetWidth, event.type !== "pointerup");
+      panel.style.transition = "";
+      // 닫을 때는 지금 자리에서 끝까지 미끄러져 나가고, 아니면 제자리로 돌아온다.
+      panel.style.translate = close ? "-100% 0" : "";
+      window.clearTimeout(settle.current);
+      if (close) {
+        onClose();
+        settle.current = window.setTimeout(() => { panel.style.translate = ""; }, SWIPE_SETTLE_MS);
+      }
+    },
+    onClickCapture: (event: React.MouseEvent<HTMLElement>) => {
+      if (!swiped.current) return;
+      swiped.current = false;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+  };
+  // 밀어 닫은 직후 다시 열면 남아 있는 '-100%' 위치가 열림 스타일(translate-x-0)을 덮어 패널이 화면 밖에 남는다.
+  // 열릴 때 타이머를 지우고 위치를 바로 되돌려, 보통 열 때처럼 미끄러져 들어오게 한다.
+  useEffect(() => {
+    if (!open) return;
+    window.clearTimeout(settle.current);
+    if (panelRef.current) panelRef.current.style.translate = "";
+  }, [open]);
+  useEffect(() => () => window.clearTimeout(settle.current), []);
+  const loadQuotaRef = useRef(loadQuota);
+  useEffect(() => { loadQuotaRef.current = loadQuota; }, [loadQuota]);
+  // 메뉴를 연 버튼(홈의 메뉴 버튼)을 기억해 두었다가 메뉴가 닫히면 그리로 포커스를 돌려준다.
+  // 메뉴 위에 페이지(리포트·캐릭터 꾸미기·설정)가 열렸다 닫히는 동안에는 건드리지 않는다.
+  const lastRow = useRef<HTMLElement | null>(null); // 페이지를 연 메뉴 줄. 페이지에서 돌아오면 그 줄로 포커스를 돌려준다.
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
     const panel = panelRef.current;
+    const remember = (event: MouseEvent) => { lastRow.current = (event.target as Element | null)?.closest<HTMLElement>("button, a[href]") ?? null; };
+    panel?.addEventListener("click", remember, true);
+    return () => {
+      panel?.removeEventListener("click", remember, true);
+      lastRow.current = null;
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
+    };
+  }, [open]);
+  useEffect(() => {
+    if (!open || covered) return;
+    const panel = panelRef.current;
     const controls = () => Array.from(panel?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], [tabindex="0"]') ?? []);
-    controls()[0]?.focus({ preventScroll: true });
     const trap = (event: KeyboardEvent) => {
       if (event.key === "Escape") { event.preventDefault(); onCloseRef.current(); }
       if (event.key !== "Tab") return;
@@ -68,109 +177,71 @@ export default function Drawer({
       }
     };
     document.addEventListener("keydown", trap);
-    return () => {
-      document.removeEventListener("keydown", trap);
-      if (previous?.isConnected) previous.focus({ preventScroll: true });
-    };
+    return () => document.removeEventListener("keydown", trap);
+  }, [open, covered]);
+  useEffect(() => {
+    // 열 때마다 서버에서 오늘 남은 대화량을 새로 읽는다. 실패하면 줄을 감춘다.
+    const load = loadQuotaRef.current;
+    if (!open || !load) return;
+    const controller = new AbortController();
+    load(controller.signal).then((next) => { if (!controller.signal.aborted) setQuota(next); }, () => {});
+    return () => controller.abort();
   }, [open]);
-  const name = profile.companion;
-  const tile = COLORS.find((c) => c.id === profile.color)?.light;
+  useEffect(() => {
+    // 열림 스타일과 inert가 반영된 다음 메뉴의 첫 항목으로 포커스를 옮긴다. 페이지에서 돌아왔을 때는 그 페이지를 연 줄로.
+    if (!open || covered) return;
+    const frame = requestAnimationFrame(() => {
+      const row = lastRow.current?.isConnected ? lastRow.current : panelRef.current?.querySelector<HTMLElement>("button:not(:disabled), a[href]");
+      row?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open, covered]);
   return (
-    <div className={`absolute inset-0 z-40 ${open ? "" : "pointer-events-none"}`} aria-hidden={!open}>
-      <div onClick={onClose} className={`absolute inset-0 bg-[rgba(20,28,60,.32)] backdrop-blur-[2px] transition-opacity duration-300 ease-enter ${open ? "opacity-100" : "opacity-0"}`} />
+    <div className="here-menu-overlay absolute inset-0 z-40" data-open={open} aria-hidden={!open || covered} inert={!open || covered}>
+      {/* 메뉴 뒤에는 지금 홈이 그대로 비친다(예전에는 옛 홈 그림을 따로 깔아서 홈 배경이 바뀐 뒤 옛 화면이 보였다). */}
+      <div className="here-menu-scrim" aria-hidden="true" />
+      <div onClick={onClose} className="here-menu-dismiss absolute inset-0" aria-hidden="true" />
       <nav
         ref={panelRef}
         aria-label="메뉴"
         role="dialog"
         aria-modal="true"
         inert={!open}
-        className={`absolute inset-y-0 left-0 flex w-[82%] max-w-[340px] flex-col overflow-y-auto rounded-r-r6 bg-white px-gutter pt-8 pb-6 shadow-[10px_0_40px_rgba(20,28,60,.15)] transition-transform duration-300 ease-enter ${
-          open ? "translate-x-0" : "-translate-x-full"
+        data-view="menu"
+        {...swipe}
+        onPointerCancel={swipe.onPointerUp}
+        className={`here-panel here-drawer here-list-compact absolute inset-y-0 left-0 flex w-[82%] max-w-[340px] flex-col overflow-y-auto rounded-r-r6 px-gutter pt-6 pb-5 transition-transform duration-300 ease-enter ${
+          open ? "translate-x-0 shadow-[10px_0_40px_rgba(35,32,27,.12)]" : "-translate-x-full"
         }`}
       >
-        <div className="flex items-start justify-between">
-          <div className="flex items-center gap-3 px-1.5">
-            <span className="grid size-14 place-items-center rounded-r4" style={{ background: tile }}>
-              <Buddy shape={profile.shape} color={profile.color} size={50} look={[0.2, 0.2]} />
-            </span>
-            <span>
-              <b className="block text-t6 font-bold tracking-[-0.02em]">{name}</b>
-              <span className="text-t3 text-[#5A6478]">{profile.nickname ? `${profile.nickname}님의 ${name}` : `나의 ${name}`}</span>
-            </span>
+        <div className="here-drawer-view" data-view="menu">
+          <div className="here-menu-primary">
+            <List className="here-design-menu-list">
+              <ul>
+                <MenuItem onClick={onLibrary} title="리포트" icon={<MenuIcon name="library" />} chevron={false} />
+                <MenuItem onClick={onFriends} title="친구" icon={<MenuIcon name="friends" />} chevron={false} />
+                <MenuItem onClick={onHelp} title="도움받기" icon={<MenuIcon name="help" />} chevron={false} />
+              </ul>
+            </List>
+            <div className="here-menu-divider" aria-hidden="true"><span /></div>
+            <List className="here-design-menu-list">
+              <ul>
+                <MenuItem onClick={onCustomize} title="캐릭터 꾸미기" icon={<MenuIcon name="character" />} chevron={false} />
+              </ul>
+            </List>
           </div>
-          <button onClick={onClose} aria-label="메뉴 닫기" className="ui-press grid size-11 shrink-0 place-items-center rounded-full bg-[#F2F4F8] text-[#3D4559]">
-            <Icon name="close" size={18} />
-          </button>
-        </div>
 
-        <ul className="mt-7 flex flex-col gap-1">
-          <Row
-            current
-            onClick={onClose}
-            label="홈"
-            icon={
-              <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" {...stroke}>
-                <path d="M4 10.5L12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" />
-              </svg>
-            }
-          />
-          <Row
-            onClick={onLog}
-            label="내 기록"
-            icon={
-              <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" {...stroke}>
-                <path d="M3.6 12.2A8.5 8.5 0 1 0 6.2 5.9" />
-                <path d="M3.4 4.6v4h4" />
-                <path d="M12 7.6V12l3 2" />
-              </svg>
-            }
-          />
-          <Row
-            onClick={onCustomize}
-            label={`${name} 바꾸기`}
-            icon={
-              <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" {...stroke}>
-                <path d="M12 3.5l1.9 4.6 4.6 1.9-4.6 1.9L12 16.5l-1.9-4.6L5.5 10l4.6-1.9z" />
-                <path d="M18.5 15.5l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z" />
-              </svg>
-            }
-          />
-          <Row onClick={onHelp} label="도움받기" icon={<Icon name="help" size={22} />} />
-          <Row onClick={onInvite} label="친구 초대" icon={<span aria-hidden="true" className="text-2xl leading-none">＋</span>} />
-        </ul>
-
-        <a href="tel:109" className="ui-press mt-6 flex items-center justify-between gap-3 rounded-r5 bg-[#FFF3F2] p-4 ring-1 ring-[#F2B8B3] ring-inset">
-          <span>
-            <b className="block text-t5 font-bold text-[#111318]">
-              위급할 때는 <span className="text-[#C42A23]">109</span>
-            </b>
-            <span className="text-t2 text-[#55525F]">24시간 사람과 이야기할 수 있어요</span>
-          </span>
-          <span className="flex h-10 shrink-0 items-center gap-1 rounded-full bg-[#C42A23] px-3.5 text-sm font-bold text-white">
-            <Icon name="phone" size={16} />
-            전화
-          </span>
-        </a>
-
-        <div className="mt-auto flex flex-col gap-3 px-2 pt-6 text-t3 text-[#5A6478]">
-          <p className="flex gap-3">
-            {/* 문서가 아직 없어서 링크 자리만 둔다 */}
-            <a href="#" className="underline-offset-4 hover:underline">
-              이용약관
-            </a>
-            <a href="#" className="underline-offset-4 hover:underline">
-              개인정보 처리방침
-            </a>
-          </p>
-          <p>{josa(name, "은", "는")} AI예요 · 진단과 치료는 전문가가 해요</p>
-          <div className="flex items-center justify-between">
-            <span>버전 0.1.0</span>
-            <button onClick={onReset} className="ui-press h-11 font-medium text-[#3D4559] underline underline-offset-4">
-              처음부터 다시 하기
-            </button>
+          <div className="here-menu-footer">
+            <List className="here-design-menu-list">
+              <ul>
+                <MenuItem onClick={onSettings} title="설정" icon={<MenuIcon name="settings" />} chevron={false} />
+              </ul>
+            </List>
+            {quota ? <QuotaLine status={quota} /> : <div className="here-menu-quota" aria-hidden="true" />}
           </div>
-          <button onClick={onSignOut} className="ui-press self-start py-2 text-sm font-medium text-[#5A6478] underline underline-offset-4">로그아웃</button>
         </div>
+        {/* 화면에는 닫기 버튼을 두지 않는다(바깥 누르기·왼쪽으로 밀기·Escape로 닫는다). 키보드로 포커스하면 나타난다. */}
+        <Button variant="plain" onClick={onClose} aria-label="메뉴 닫기" className="here-drawer-close"><Icon name="close" size={18} /></Button>
       </nav>
     </div>
   );

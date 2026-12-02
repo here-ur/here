@@ -1,0 +1,33 @@
+/* 세 칸의 검은 트랙과 주황 손잡이. 드래그와 키보드는 네이티브 range가 처리한다. */
+.hp .hp-q4-say { min-height: 52px; }
+.hp .hp-q4-say p { margin: 0; }
+.hp .hp-q4-reply { font-size: 17px; line-height: 1.42; color: var(--fg); }
+.hp .hp-q4-cat { position: absolute; left: 99.6px; top: 336px; width: 190.8px; height: 260px; pointer-events: none; z-index: 3; }
+.hp .hp-q4-cat img, .hp .hp-q4-cat canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.hp .hp-q4-slider { position: absolute; left: 20px; right: 20px; top: 568px; height: 72px; z-index: 6; }
+.hp .hp-q4-rail { position: absolute; inset: 0; display: flex; align-items: center; padding-inline: 25px; border-radius: 36px; background: var(--hp-ink); }
+.hp .hp-q4-ring { flex: 0 0 22px; height: 22px; border: 2px solid var(--hp-white); border-radius: 50%; }
+.hp .hp-q4-wave { flex: 1; display: flex; justify-content: space-between; align-items: center; margin-inline: 12px; }
+.hp .hp-q4-wave i { width: 2px; border-radius: 1px; background: var(--hp-white); opacity: .48; }
+.hp .hp-q4-travel { position: absolute; inset: 0 36px; pointer-events: none; }
+.hp .hp-q4-thumb { position: absolute; left: var(--support-position, 0%); top: 6px; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--hp-orange); color: var(--hp-white); transform: translateX(-50%); transition: left 220ms var(--hp-out), transform 280ms var(--hp-spring-soft); }
+.hp .hp-q4-range { position: absolute; inset: 0 6px; width: calc(100% - 12px); height: 100%; margin: 0; opacity: 0; cursor: grab; appearance: none; writing-mode: horizontal-tb; direction: ltr; touch-action: none; }
+.hp .hp-q4-range::-webkit-slider-runnable-track { height: 60px; background: transparent; }
+.hp .hp-q4-range::-webkit-slider-thumb { appearance: none; width: 60px; height: 60px; border: 0; }
+.hp .hp-q4-range::-moz-range-thumb { width: 60px; height: 60px; border: 0; }
+.hp .hp-q4-slider:has(.hp-q4-range:focus-visible) .hp-q4-rail { outline: 3px solid var(--hp-ink); outline-offset: 3px; }
+/* 고르기 전에는 손잡이가 레일 위에 놓인다. 그 자리에서도 바로 잡아 끌 수 있다. */
+.hp .hp-scene:not([data-state="chosen"]):not(.is-q4-dragging) .hp-q4-thumb { transform: translate(-50%, -66px); }
+.hp .hp-scene:not([data-state="chosen"]):not(.is-q4-dragging) .hp-q4-range { top: -60px; height: calc(100% + 60px); clip-path: polygon(0 0, 60px 0, 60px 60px, 100% 60px, 100% 100%, 0 100%); }
+.hp .hp-scene.is-q4-dragging .hp-q4-thumb { transition-property: transform; }
+.hp .hp-scene.is-q4-instant .hp-q4-thumb { transition: none; }
+@media (prefers-reduced-motion: reduce) { .hp .hp-q4-thumb { transition: none; } }
+
+.hp .hp-q4-labels { position: absolute; inset-inline: 20px; top: 642px; height: 44px; z-index: 6; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: center; }
+.hp .hp-q4-label { display: flex; align-items: center; justify-content: center; min-height: 36px; min-width: 0; padding-inline: 4px; border-radius: 999px; background: var(--hp-white); color: var(--hp-ink); font-size: 16px; font-weight: 500; line-height: 1.25; white-space: nowrap; }
+.hp .hp-q4-label[aria-pressed="true"] { background: var(--hp-ink); color: var(--hp-white); }
+@media (prefers-reduced-motion: no-preference) {
+  .hp .hp-q4-label { transition: background-color 150ms ease-out, color 150ms ease-out; }
+  .hp .hp-q4-label[aria-pressed="true"] { animation: hp-chip-settle 180ms var(--hp-out); }
+}
+@keyframes hp-chip-settle { from { transform: translateY(1px); filter: blur(.6px); } }

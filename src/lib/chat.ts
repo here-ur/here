@@ -1,6 +1,11 @@
 import type { Msg } from "./log.ts";
+import type { StyleId } from "./onboarding.ts";
+
+/** 캐릭터 이름과, 사용자가 불러 달라고 한 이름·고른 대화 방식. 서버가 다시 걸러 지시문에 넣는다. */
+export type ChatPersona = { name: string; nickname?: string; style?: StyleId };
 
 export type ChatReply = {
+  assistantAt?: number;
   reply: string;
   crisis: boolean;
   suggest: boolean;
@@ -31,17 +36,25 @@ function isAborted(error: unknown, signal?: AbortSignal): boolean {
 
 export async function requestChat(
   messages: Msg[],
-  name: string,
+  persona: ChatPersona,
   signal?: AbortSignal,
   accessToken?: string,
+  history?: { batchId: string; userMessageId: string; assistantMessageId: string; userAt: number; assistantAt: number },
 ): Promise<ChatReply> {
   let response: Response;
   try {
     response = await fetch("/api/chat", {
       method: "POST",
       credentials: "same-origin",
-      headers: { "Content-Type": "application/json", ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
-      body: JSON.stringify({ messages, name }),
+      headers: { "Content-Type": "application/json", "X-Here-History": "v2", ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
+      // 메시지 시각 같은 기기 전용 정보는 빼고 role·content만 보낸다. 이름·대화 방식은 지시문에만 쓰인다.
+      body: JSON.stringify({
+        messages: messages.map(({ role, content }) => ({ role, content })),
+        name: persona.name,
+        ...(history ? { history } : {}),
+        ...(persona.nickname?.trim() ? { nickname: persona.nickname.trim() } : {}),
+        ...(persona.style ? { style: persona.style } : {}),
+      }),
       signal,
     });
   } catch (error) {
@@ -73,5 +86,6 @@ export async function requestChat(
     throw new ChatRequestError(RESPONSE_ERROR);
   }
 
-  return { reply: payload.reply.trim(), crisis: payload.crisis, suggest: payload.suggest };
+  return { reply: payload.reply.trim(), crisis: payload.crisis, suggest: payload.suggest,
+    ...(typeof payload.assistantAt === "number" && Number.isFinite(payload.assistantAt) ? { assistantAt: payload.assistantAt } : {}) };
 }

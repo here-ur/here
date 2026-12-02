@@ -1,0 +1,35 @@
+/* 고양이 첫 만남 */
+.hp .hp-scene[data-scene="meet"] { --dot: var(--hp-lilac); --dot-fg: var(--hp-ink); }
+
+/* ── 첫마디: 맨 앞의 말줄임표 = 줄 안의 검정 알약 속 점 세 개 ── */
+.hp .hp-meet-head .hp-h .hp-l { white-space: normal; }
+.hp .hp-pill.hp-meet-dots { margin-right: 7px; }
+.hp .hp-meet-dots i { display: block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #fff; transition: background-color 140ms linear, transform 460ms var(--hp-spring); }
+/* 말을 고르는 중: 점이 차례로 들썩인다 */
+.hp .hp-meet-dots.is-thinking i { animation: hp-meet-think 1.05s ease-in-out infinite; animation-delay: calc(var(--n) * 150ms); }
+@keyframes hp-meet-think { 0%, 55%, 100% { transform: translate3d(0, 0, 0); } 28% { transform: translate3d(0, -6px, 0); } }
+/* 많이 힘든 날에는 들썩이지 않고 차례로 옅어졌다 돌아온다 */
+.hp .hp-scene.is-tough .hp-meet-dots.is-thinking i { animation-name: hp-meet-think-soft; }
+@keyframes hp-meet-think-soft { 0%, 55%, 100% { opacity: 1; } 28% { opacity: .3; } }
+.hp .hp-scene:not(.hp-still):not(.is-tough) .hp-meet-dots { animation: hp-popin 620ms var(--hp-spring) backwards; animation-delay: 380ms; }
+.hp .hp-scene.is-tough:not(.hp-still) .hp-meet-dots { animation: hp-meet-fade 320ms linear backwards; animation-delay: 380ms; }
+@keyframes hp-meet-fade { from { opacity: 0; } }
+
+/* ── 고양이의 자리 · 길 위의 점(멀수록 작다. 덩어리와 같은 색이라 부풀어 오는 덩어리에 스며든다) ── */
+.hp .hp-scene:not(.hp-still):not(.is-tough) .hp-meet-spot { animation: hp-meet-spot 760ms var(--hp-spring) backwards; animation-delay: 180ms; }
+.hp .hp-scene.is-tough:not(.hp-still) .hp-meet-spot { animation: hp-meet-fade 420ms linear backwards; animation-delay: 240ms; }
+@keyframes hp-meet-spot { from { scale: 0; } }
+.hp .hp-meet-path { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; }
+.hp .hp-meet-path i { position: absolute; display: block; border-radius: 50%; background: var(--hp-lilac); }
+.hp .hp-scene:not(.hp-still) .hp-meet-path i { animation: hp-popin 520ms var(--hp-spring) backwards; animation-delay: calc(1080ms + var(--n) * 120ms); }
+/* 덩어리 위의 고양이: 덩어리 색이 조금 어두워진 납작한 그림자 */
+.hp .hp-scene[data-scene="meet"] .hp-catlayer { --hc-shadow-o: 1; --hc-shadow-bg: rgb(19 17 17 / 17%); }
+.hp .hp-scene[data-scene="meet"] .hc { transition: opacity 160ms linear; }
+
+/* 첨부된 걷기 영상이 포즈를 전담한다. 반복·끝 프레임 초기화는 하지 않는다. */
+.hp .hp-meet-first-frame, .hp .hp-meet-walk { position: absolute; left: -215px; top: -363px; width: 430px; height: 430px; max-width: none; object-fit: contain; opacity: 0; pointer-events: none; }
+.hp .hp-scene[data-scene="meet"] .hc:not(.is-walking-video) .hp-meet-first-frame,
+.hp .hc.is-walking-video .hp-meet-walk { opacity: 1; }
+.hp .hp-scene[data-scene="meet"] .hc-img { visibility: hidden; }
+
+.hp .hp-scene[data-scene="meet"] .hc-body { animation: none; }

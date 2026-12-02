@@ -1,606 +1,111 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import OnboardingStage, { type StageSnapshot } from "./OnboardingStage";
+import type { MemberBasics } from "./member-basics-context";
+import { basicsFromAnswers, basicsSaveError } from "@/lib/member-basics";
+import { track } from "@/lib/analytics";
 import {
-  COLORS,
-  DEFAULT_COMPANION,
-  QUESTIONS,
-  SHAPES,
-  VOICES,
+  ONBOARDING_STEPS,
+  BASICS_SCENES,
+  pickOnboardingAnswers,
+  STAGE_SCENES,
   type Answers,
   type ColorId,
+  type OnboardingStep,
   type Profile,
   type ShapeId,
   type VoiceId,
   cleanName,
-  describeStyle,
-  josa,
+  clearOnboardingDraft,
+  concernId,
+  loadOnboardingDraft,
   matchStyle,
+  resumeStep,
+  saveOnboardingDraft,
+  sceneOfStep,
+  stepOfScene,
+  supportId,
 } from "@/lib/onboarding";
-import * as sfx from "@/lib/sound";
-import Buddy from "./Buddy";
 
-// Tolan의 온보딩 구조를 빌린 첫 실행 흐름. 어두운 우주에서 몽글이를 찾고, 처음 만나는 순간부터 밝아진다.
-// 알림 권한 화면은 MVP 밖(알림 기능 없음)이라 뺐다.
-type Step = "splash" | "name" | "safety" | "finding" | "match" | "shape" | "color" | "voice" | "naming" | "hold" | "burst";
+// 첫 실행의 '캐릭터 만나기'. 화면은 1번 톤 무대(OnboardingStage · public/onboarding)가 그리고, 여기서는 값만 잇는다:
+// 하던 자리를 이 탭에 남겼다가 되살리고, 마지막 '대화 시작하기'에서 고른 답을 프로필로 바꿔 넘긴다.
+// 흐름은 만남(자는 고양이에게 다가가면 AI라고 밝힌다) → 시작 전 약속(AI·기록·109) → 내 이름 → 질문 넷
+// → 냥줍하기 → 이름 짓기다. 새 회원은 내 이름 다음에 생일·성별을 묻고, 성별의 '다음'에서 저장한다.
+// 동의 화면은 MemoryConsentGate와 같은 디자인을 쓴다. 실제 앱은 consent 콜백으로 저장하고 개발 미리보기만 저장을 생략한다.
+// 문구는 lib/onboarding.ts에 두고 무대에 넘긴다. 큰 글씨 중 한 글자씩 적히는 줄은 고양이의 말이고, 안내·질문·109는 서비스의 말이다.
+// 장면 순서(ONBOARDING_STEPS)는 하던 자리를 남길 때 쓰는 이름이다(무대의 장면과의 짝은 sceneOfStep · stepOfScene).
+export { ONBOARDING_STEPS, type OnboardingStep };
 
-const HOLD_MS = 1400;
-const LEAVE_MS = 150;
+// 처음 시작할 때의 꾸미기 기본값(메뉴 → 캐릭터에서 바꾼다).
+const START_SHAPE: ShapeId = "cloud"; // Legacy profile value; the character is now a cat.
+const START_COLOR: ColorId = "lavender";
+const START_VOICE: VoiceId = "marin";
 
+/**
+ * initialStep·initialAnswers는 개발용 미리보기에서 중간 장면부터 열 때만 쓴다(이때는 하던 자리를 되살리거나 남기지 않는다).
+ * saving·saveError·onRetry: 마지막 '대화 시작하기' 뒤 프로필을 저장하는 동안 그 화면을 그대로 두고, 버튼에 진행·실패를 보여 준다.
+ * onDone은 '대화 시작하기'를 눌렀을 때 한 번만 부르고, 실패한 뒤 다시 저장은 onRetry로 한다.
+ */
+export default function Onboarding({ onDone, initialStep, initialAnswers = {}, saving = false, saveError, onRetry, basics, askBasics: forceBasics, consent, onSignOut, afterConsent = false }: {
+  onDone: (p: Profile) => void; initialStep?: OnboardingStep; initialAnswers?: Answers;
+  saving?: boolean; saveError?: string; onRetry?: () => void;
+  basics?: MemberBasics; onSignOut?: () => void;
+  askBasics?: boolean; // 값이 이미 있어도 생일·성별 장면을 연다(개발용 '처음부터 다시 만들기'의 전체 흐름)
+  consent?: () => Promise<string | null>; // 실제 앱의 동의 저장 콜백. 없으면 개발 미리보기처럼 화면만 진행한다.
+  afterConsent?: boolean; // 방금 약속 장면에서 동의했으면 내 이름부터 잇는다
+}) {
+  const preview = initialStep !== undefined;
+  // 새로 고침·탭이 내려간 뒤에도 하던 장면부터 이어 간다(이 탭에만 잠깐 둔다).
+  const [draft] = useState(() => (preview ? null : loadOnboardingDraft()));
+  const [askBasics] = useState(() => forceBasics === true || basics?.needed === true); // 시작할 때 정한다(저장한 뒤 뒤로 돌아와 고칠 수 있게 장면은 그대로 둔다)
+  const [start] = useState(() => ({
+    ...sceneOfStep(initialStep ?? resumeStep(afterConsent && (draft?.step ?? "promise") === "promise" ? "name" : draft?.step ?? "promise", askBasics), preview),
+    initial: { nickname: draft?.nickname ?? "", companion: draft?.companion ?? "", answers: draft?.answers ?? initialAnswers },
+  }));
+  const finished = useRef(false);
+  const seenScene = useRef<string | null>(null); // 분석: 같은 장면을 잇달아 두 번 세지 않는다
 
-function Next({ onClick, label = "다음", disabled }: { onClick: () => void; label?: string; disabled?: boolean }) {
-  return (
-    <button type="button" onClick={onClick} disabled={disabled} aria-label={label} className="ui-press liquid-glass relative grid size-20 place-items-center rounded-full text-white disabled:[&>svg]:opacity-40">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M9.5 5.5l6.5 6.5-6.5 6.5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </button>
-  );
-}
+  // 저장이 실패 없이 끝났는데 이 화면이 그대로 남아 있으면 마지막 버튼을 다시 누를 수 있게 한다.
+  useEffect(() => {
+    if (!saving && !saveError) finished.current = false;
+  }, [saving, saveError]);
 
-function Back({ onClick }: { onClick: () => void }) {
-  return (
-    <button type="button" onClick={onClick} aria-label="뒤로" className="ui-press absolute top-14 left-5 grid size-11 place-items-center rounded-full bg-white/15 text-white">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M14.5 6l-6 6 6 6" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </button>
-  );
-}
-
-function Caption({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="mx-auto max-w-80 motion-safe:animate-fade rounded-r3 bg-[#28263a]/85 px-4 py-2.5 text-center text-t5 font-medium text-white">
-      {children}
-    </p>
-  );
-}
-
-function Title({ children, sub }: { children: React.ReactNode; sub?: string }) {
-  return (
-    <div className="absolute inset-x-6 top-28 text-center">
-      <h1 className="text-t8 font-bold text-balance text-white">{children}</h1>
-      {sub && <p className="mt-2 text-t4 text-[#a9a6ba]">{sub}</p>}
-    </div>
-  );
-}
-
-/** 몽글이가 아직 모양을 갖추기 전의 흐릿한 빛 덩어리. 모습을 고르기 전까지는 늘 이걸로 보인다.
- * 색 덩어리가 저마다 떠다니고, 전체 빛이 숨 쉬듯 밝아지고, 주변에 빛 알갱이가 깜빡인다. level이 오를수록 진해진다. */
-function LightCloud({ level, size = 260 }: { level: number; size?: number }) {
-  const blobs = [
-    ["#ff8fb8", -44, -30, 120],
-    ["#ffb56e", 34, -14, 108],
-    ["#6fb4ff", -24, 42, 104],
-    ["#b28cff", 44, 48, 96],
-    ["#ffe27a", 0, 2, 56],
-  ] as const;
-  const sparks = [
-    [-96, -58, 6, 0],
-    [84, -82, 5, 0.8],
-    [104, 18, 7, 1.6],
-    [-104, 40, 5, 2.2],
-    [22, 104, 6, 0.4],
-    [-30, -106, 4, 1.2],
-    [64, 72, 4, 2.6],
-    [-70, 92, 5, 1.9],
-    [110, -30, 4, 0.2],
-  ] as const;
-  return (
-    <div aria-hidden="true" className="relative" style={{ width: size, height: size }}>
-      <div className="absolute top-1/2 left-1/2 size-[260px]" style={{ translate: "-50% -50%", scale: size / 260 }}>
-        <div className="absolute inset-0 motion-safe:animate-drift">
-          <div className="absolute inset-0 motion-safe:animate-glow" style={{ opacity: Math.min(1, 0.5 + level * 0.18) }}>
-            {blobs.map(([c, x, y, s], i) => (
-              <span
-                key={c}
-                className="absolute top-1/2 left-1/2 rounded-full blur-2xl motion-safe:animate-blob"
-                style={{
-                  background: c,
-                  width: s + level * 20,
-                  height: s + level * 20,
-                  translate: `calc(-50% + ${x}px) calc(-50% + ${y}px)`,
-                  animationDuration: `${6 + i * 1.3}s`,
-                  animationDelay: `${-i * 1.7}s`,
-                }}
-              />
-            ))}
-          </div>
-        </div>
-        {size >= 120 &&
-          sparks.slice(0, 3 + level * 2).map(([x, y, r, d]) => (
-            <span
-              key={`${x}-${y}`}
-              className="absolute top-1/2 left-1/2 rounded-full bg-white shadow-[0_0_10px_3px_rgba(255,255,255,.65)] motion-safe:animate-twinkle"
-              style={{ width: r, height: r, translate: `${x}px ${y}px`, animationDelay: `${d}s` }}
-            />
-          ))}
-      </div>
-    </div>
-  );
-}
-
-/** 캐릭터가 나타날 때: 뒤에서 빛이 맥박처럼 뛰고, 나타나는 순간 빛 고리가 한 번 퍼진다 */
-function Appear({ color, size, children }: { color: ColorId; size: number; children: React.ReactNode }) {
-  const light = COLORS.find((c) => c.id === color)!.light;
-  return (
-    <div className="relative grid place-items-center" style={{ width: size, height: size }}>
-      {/* filter(흐림)를 쓰지 않고 가장자리가 투명해지는 빛으로 그린다. 흐림과 밝기 애니메이션을 같이 걸면 맥박 때마다 흐림이 풀려 또렷한 원이 보인다. */}
-      <span
-        aria-hidden="true"
-        className="absolute rounded-full opacity-40 motion-safe:animate-glow-pulse"
-        style={{ width: size * 1.25, height: size * 1.25, background: `radial-gradient(closest-side, ${light}, ${light}99 40%, transparent)` }}
-      />
-      <span aria-hidden="true" className="absolute rounded-full border-2 border-white/70 motion-safe:animate-ring-once" style={{ width: size * 0.8, height: size * 0.8 }} />
-      {children}
-    </div>
-  );
-}
-
-export default function Onboarding({ onDone }: { onDone: (p: Profile) => void }) {
-  const [step, setStep] = useState<Step>("splash");
-  const [nickname, setNickname] = useState("");
-  const [answers, setAnswers] = useState<Answers>({});
-  const [shape, setShape] = useState<ShapeId>("cloud");
-  const [color, setColor] = useState<ColorId>("lavender");
-  const [voice, setVoice] = useState<VoiceId>("marin");
-  const [companion, setCompanion] = useState(DEFAULT_COMPANION);
-  const [muted, setMuted] = useState(false);
-  const [holding, setHolding] = useState(false);
-  const [leaving, setLeaving] = useState(false);
-  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const stopRiser = useRef<() => void>(() => {});
-
-  useEffect(() => () => sfx.stopPad(), []);
-
-  const name = nickname.trim() || "친구";
-  const style = matchStyle(answers);
-  const matched = describeStyle(style, answers);
-    const qIndex = QUESTIONS.findIndex((q) => !answers[q.id]);
-
-  function switchShape(dir: number) {
-    const i = (SHAPES.findIndex((x) => x.id === shape) + dir + SHAPES.length) % SHAPES.length;
-    sfx.pick(i);
-    setShape(SHAPES[i].id);
+  // 장면·이름·답이 바뀔 때마다 하던 자리를 남긴다(마지막 버튼을 누른 뒤에는 남기지 않는다).
+  function remember(snapshot: StageSnapshot) {
+    if (preview || finished.current || snapshot.scene === "done") return;
+    saveOnboardingDraft({ step: stepOfScene(snapshot.scene), nickname: snapshot.nickname, answers: pickOnboardingAnswers(snapshot.answers), companion: snapshot.companion });
+    if (snapshot.scene !== seenScene.current) { seenScene.current = snapshot.scene; track("onboarding_step_viewed", { scene: snapshot.scene }); }
   }
 
-  // 화면 전환: 지금 화면이 잠깐 흐려지며 사라지고(LEAVE_MS), 다음 화면이 위로 살짝 떠오르며 나타난다.
-  function go(next: Step, sound = true) {
-    if (leaving) return; // 전환 중에 한 번 더 누르면 무시
-    if (sound) sfx.tick();
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setStep(next);
-      return;
-    }
-    setLeaving(true);
-    setTimeout(() => {
-      setStep(next);
-      setLeaving(false);
-    }, LEAVE_MS);
+  // 약속의 '다음'(동의를 다시 받을 때)·성별의 '다음': 저장한 뒤에 넘어간다. 실패하면 그 글을 돌려주고 이 장면에 머문다.
+  function beforeNext(snapshot: StageSnapshot) {
+    if (snapshot.scene === "promise" && consent) return consent();
+    if (snapshot.scene !== "gender" || !basics) return null;
+    const values = basicsFromAnswers(snapshot.answers);
+    if (!values) return Promise.resolve(basicsSaveError("invalid"));
+    return basics.save(values.gender, values.birthDate)
+      .then((result) => (result === "ok" ? null : basicsSaveError(result)))
+      .catch(() => basicsSaveError("failed"));
   }
 
-  function start() {
-    sfx.unlock(); // 첫 탭에서 소리를 연다
-    sfx.startPad();
-    go("name");
+  function finish(snapshot: StageSnapshot) {
+    if (saving) return;
+    if (saveError) { onRetry?.(); return; }
+    if (finished.current) return; // 두 번 눌러도 저장은 한 번만 시작한다
+    finished.current = true;
+    if (!preview) clearOnboardingDraft();
+    if (!preview) track("onboarding_completed");
+    const answers = pickOnboardingAnswers(snapshot.answers);
+    const concern = concernId(answers.concern);
+    const support = supportId(answers.support);
+    onDone({
+      nickname: snapshot.nickname.trim(), companion: cleanName(snapshot.companion), shape: START_SHAPE, color: START_COLOR, voice: START_VOICE,
+      onboardingAnswers: answers,
+      style: matchStyle(answers), ...(concern ? { concern } : {}), ...(support ? { support } : {}),
+    });
   }
 
-  function answer(id: string, value: string, i: number) {
-    sfx.pick(i);
-    const next = { ...answers, [id]: value };
-    setAnswers(next);
-    if (QUESTIONS.every((q) => next[q.id])) setTimeout(() => go("match", false), 900);
-  }
-
-  function holdStart() {
-    setHolding(true);
-    sfx.buzz(20);
-    stopRiser.current = sfx.riser(HOLD_MS);
-    holdTimer.current = setTimeout(meet, HOLD_MS);
-  }
-
-  function holdEnd() {
-    if (!holdTimer.current) return;
-    clearTimeout(holdTimer.current);
-    holdTimer.current = null;
-    stopRiser.current();
-    setHolding(false);
-  }
-
-  function meet() {
-    holdTimer.current = null;
-    stopRiser.current();
-    sfx.buzz([40, 60, 120]);
-    sfx.burst();
-    sfx.stopPad();
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      finish();
-      return;
-    }
-    setStep("burst");
-    setTimeout(finish, 1300); // 하얀 빛이 걷히며 홈이 나타나고, 거기서 몽글이가 처음 인사한다
-  }
-
-  function finish() {
-    onDone({ nickname: nickname.trim(), companion: cleanName(companion), shape, color, voice, style });
-  }
-
-  const dark = step !== "splash";
-  // 나갈 때는 짧게 흐려지고, 들어올 때는 제목 → 내용 → 버튼 순으로 떠오른다. 동작 줄이기를 켜면 바로 바뀐다.
-  const screen = leaving
-    ? "motion-safe:animate-screen-out"
-    : "motion-safe:[&>*]:animate-screen-in [&>*:nth-child(2)]:[animation-delay:70ms] [&>*:nth-child(3)]:[animation-delay:140ms] [&>*:nth-child(4)]:[animation-delay:210ms] [&>*:nth-child(n+5)]:[animation-delay:280ms]";
-
-  return (
-    <main
-      className={`app-frame text-white ${
-        dark ? "bg-linear-to-b from-[#0b0a1a] via-[#141029] to-[#241d3d]" : ""
-      }`}
-    >
-      <div key={step} className="absolute inset-0 overflow-x-clip overflow-y-auto">
-      <div className="relative h-full min-h-200 overflow-clip">
-      {/* Liquid Glass 굴절: 유리 뒤 배경을 가장자리에서 살짝 휘게 한다(크롬 계열만, 사파리는 흐림·반사광만) */}
-      <svg aria-hidden="true" className="absolute size-0">
-        <filter id="liquid-refract" x="0" y="0" width="100%" height="100%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.006 0.006" numOctaves="1" seed="7" result="noise" />
-          <feGaussianBlur in="noise" stdDeviation="6" result="soft" />
-          <feDisplacementMap in="SourceGraphic" in2="soft" scale="14" xChannelSelector="R" yChannelSelector="G" />
-        </filter>
-      </svg>
-      {dark && (
-        <>
-          {/* 아주 천천히 흐르는 오로라: 하늘이 살아 있는 느낌만 나게 은은하게 */}
-          <div aria-hidden="true" className="pointer-events-none absolute -inset-1/4 bg-[radial-gradient(40%_35%_at_30%_30%,rgba(124,92,255,.24),transparent_70%)] motion-safe:animate-aurora-a" />
-          <div aria-hidden="true" className="pointer-events-none absolute -inset-1/4 bg-[radial-gradient(35%_30%_at_70%_65%,rgba(64,140,255,.18),transparent_70%)] motion-safe:animate-aurora-b" />
-          <div aria-hidden="true" className="pointer-events-none absolute -inset-1/4 bg-[radial-gradient(30%_25%_at_50%_88%,rgba(255,120,190,.12),transparent_70%)] motion-safe:animate-aurora-a [animation-delay:-11s]" />
-          <div className="stars" aria-hidden="true" />
-          <div aria-hidden="true" className="absolute -bottom-16 left-1/2 h-[120px] w-[220px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(255,214,150,.8),rgba(255,150,200,.5)_45%,rgba(140,170,255,.3)_70%,transparent)] blur-2xl" />
-          <button
-            onClick={() => {
-              setMuted(!muted);
-              sfx.setMuted(!muted);
-            }}
-            aria-pressed={muted}
-            aria-label={muted ? "소리 켜기" : "소리 끄기"}
-            className="ui-press absolute top-14 right-5 z-10 grid size-11 place-items-center rounded-full bg-white/10 text-white/80"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M3.6 9.6h3.1l4.4-3.6c.5-.4 1.2 0 1.2.6v10.8c0 .6-.7 1-1.2.6l-4.4-3.6H3.6c-.5 0-.9-.4-.9-.9v-3c0-.5.4-.9.9-.9z" fill="currentColor" />
-              {muted ? (
-                <path d="M16.2 9.6l4.8 4.8M21 9.6l-4.8 4.8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              ) : (
-                <path d="M15.6 9.2a4 4 0 0 1 0 5.6M18.4 6.6a7.8 7.8 0 0 1 0 10.8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              )}
-            </svg>
-          </button>
-        </>
-      )}
-
-      {step === "splash" && (
-        <button onClick={start} className={`absolute inset-0 grid place-items-center bg-[#f7f6f2] ${leaving ? "motion-safe:animate-screen-out" : ""}`} aria-label="시작">
-          <span className="flex motion-safe:animate-fade items-center gap-2.5 text-t11 font-bold text-[#1e1d2b]">
-            <LightCloud level={1} size={44} /> Here!
-          </span>
-          <span className="absolute bottom-16 text-t4 text-[#6e6c7e]">눌러서 시작하기</span>
-        </button>
-      )}
-
-      {step === "name" && (
-        <form
-          className={`absolute inset-0 ${screen}`}
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (nickname.trim()) go("safety");
-          }}
-        >
-          <Title>뭐라고 부르면 될까요?</Title>
-          <div className="liquid-glass glass-focus absolute inset-x-8 top-[206px] h-14 rounded-full" style={{ "--focus-fill": 0.14 } as React.CSSProperties}>
-            <label htmlFor="nickname" className="sr-only">이름이나 별명</label>
-            <input
-              id="nickname"
-              value={nickname}
-              onChange={(e) => setNickname(e.target.value)}
-              maxLength={12}
-              placeholder="이름이나 별명"
-              autoComplete="nickname"
-              enterKeyHint="next"
-              className="size-full rounded-full bg-transparent text-center text-t6 font-bold text-white outline-0 placeholder:text-[#b9b6c9]"
-            />
-          </div>
-          <p className="absolute inset-x-6 top-[282px] text-center text-t2 text-[#8c89a0]">
-            계속하면 이용약관과 개인정보 처리방침에 동의하게 돼요.
-            <br />
-            몽글이는 AI예요.
-          </p>
-          <div className="absolute inset-x-0 top-[600px] flex justify-center">
-            <Next onClick={() => go("safety")} disabled={!nickname.trim()} />
-          </div>
-        </form>
-      )}
-
-      {step === "safety" && (
-        <div className={`absolute inset-0 ${screen}`}>
-          <p className="absolute inset-x-0 top-16 flex justify-center">
-            <span className="flex items-center gap-1.5 rounded-full bg-[#f4f2ea] py-2 pr-4 pl-3 text-t4 font-bold text-[#1e1d2b]">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <circle cx="12" cy="12" r="10" fill="#1e1d2b" />
-                <path d="M7.5 12.5l3 3 6-6.5" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              반가워요, {name}님
-            </span>
-          </p>
-          <Title>시작하기 전에 세 가지만요</Title>
-          <ul className="absolute inset-x-5 top-[236px] flex flex-col gap-1 rounded-r6 border border-white/10 bg-white/[.06] p-2 backdrop-blur-md">
-            <li className="rounded-r4 px-4 py-3.5">
-              <b className="block text-t5">몽글이는 AI예요</b>
-              <span className="text-t3 text-[#c4c1d4]">진단과 치료는 사람 전문가가 해요.</span>
-            </li>
-            <li className="rounded-r4 px-4 py-3.5">
-              <b className="block text-t5">기록은 이 기기에만</b>
-              <span className="text-t3 text-[#c4c1d4]">내 기록은 이 브라우저에 보관해요. 답변을 만들 때는 대화 내용이 AI 서비스로 전송돼요.</span>
-            </li>
-            <li>
-              <a href="tel:109" className="ui-press flex items-center justify-between gap-3 rounded-r4 bg-[#c42a33]/20 px-4 py-3.5 ring-1 ring-[#ff8b92]/40 ring-inset">
-                <span>
-                  <b className="block text-t5">
-                    위급할 때는 <span className="text-[#ffb3b8]">109</span>
-                  </b>
-                  <span className="text-t3 text-[#e6c8cb]">24시간 사람과 이야기할 수 있어요</span>
-                </span>
-                <span className="shrink-0 rounded-full bg-[#c42a33] px-3.5 py-2 text-t4 font-bold">전화</span>
-              </a>
-            </li>
-          </ul>
-          <div className="absolute inset-x-0 top-[600px] flex justify-center">
-            <Next onClick={() => go("finding")} />
-          </div>
-        </div>
-      )}
-
-      {step === "finding" && (
-        <div className={`absolute inset-0 ${screen}`}>
-          <p className="absolute inset-x-0 top-16 text-center text-t3 font-bold text-white/85">몽글이를 찾는 중</p>
-          <div className="absolute inset-x-0 top-[150px] flex justify-center">
-            {qIndex >= 0 ? (
-              <LightCloud level={Object.keys(answers).length} />
-            ) : (
-              <LightCloud level={3} />
-            )}
-          </div>
-          <div className="absolute inset-x-5 bottom-10 flex flex-col gap-4">
-            {qIndex >= 0 ? (
-              <>
-                <Caption key={qIndex}>
-                  {qIndex === 0 && `몽글이는 ${name}님과 이야기하면서 모양을 갖춰요. `}
-                  {QUESTIONS[qIndex].text}
-                </Caption>
-                <div className="flex flex-wrap justify-center gap-2" role="group" aria-label={QUESTIONS[qIndex].text}>
-                  {QUESTIONS[qIndex].options.map((o, i) => (
-                    <button
-                      key={o}
-                      onClick={() => answer(QUESTIONS[qIndex].id, o, i)}
-                      className="ui-press h-11 rounded-full border border-white/20 bg-white/10 px-4 text-t5 font-medium backdrop-blur-md"
-                    >
-                      {o}
-                    </button>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <Caption>고마워요. 이제 몽글이가 보여요.</Caption>
-            )}
-          </div>
-        </div>
-      )}
-
-      {step === "match" && (
-        <div className={`absolute inset-0 ${screen}`}>
-          <Title>이렇게 곁에 있을게요</Title>
-          <div className="absolute inset-x-0 top-[196px] flex justify-center">
-            <LightCloud level={3} size={170} />
-          </div>
-          <div className="absolute inset-x-6 top-[372px] rounded-r6 border border-white/10 bg-white/[.07] px-6 py-6 text-center backdrop-blur-md">
-            <p className="text-t4 text-[#c4c1d4]">{name}님에게 어울리는 몽글이는</p>
-            <p className="mt-1.5 text-t8 font-bold">{matched.name}</p>
-            <p className="mt-3 text-t5 text-pretty text-[#e4e2ee]">{matched.summary}</p>
-          </div>
-          <div className="absolute inset-x-0 top-[640px] flex justify-center">
-            <Next onClick={() => go("shape")} />
-          </div>
-        </div>
-      )}
-
-      {step === "shape" && (
-        <div className={`absolute inset-0 ${screen}`}>
-          <Back onClick={() => go("match")} />
-          <Title sub="언제든 바꿀 수 있어요.">몽글이는 어떤 모습이 좋을까요?</Title>
-          <div className="absolute inset-x-0 top-[250px] flex items-center justify-between px-5">
-            <button onClick={() => switchShape(-1)} aria-label="이전 모습" className="ui-press grid size-11 place-items-center rounded-full bg-white/15 text-white">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M14.5 6l-6 6 6 6" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-            <Appear color={color} size={210} key={shape}>
-              <Buddy shape={shape} color={color} size={210} look={[0, 0.2]} className="motion-safe:animate-pop" />
-            </Appear>
-            <button onClick={() => switchShape(1)} aria-label="다음 모습" className="ui-press grid size-11 place-items-center rounded-full bg-white/15 text-white">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M9.5 6l6 6-6 6" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-          </div>
-          <div className="absolute inset-x-0 top-[500px] flex justify-center gap-2" role="radiogroup" aria-label="몽글이 모습">
-            {SHAPES.map((x, i) => (
-              <button
-                key={x.id}
-                role="radio"
-                aria-checked={shape === x.id}
-                onClick={() => {
-                  sfx.pick(i);
-                  setShape(x.id);
-                }}
-                className={`ui-press h-11 rounded-full px-5 text-t5 font-bold ${shape === x.id ? "bg-white text-[#1e1d2b]" : "bg-white/10 text-white"}`}
-              >
-                {x.label}
-              </button>
-            ))}
-          </div>
-          <div className="absolute inset-x-0 top-[640px] flex justify-center">
-            <Next onClick={() => go("color")} />
-          </div>
-        </div>
-      )}
-
-      {step === "color" && (
-        <div className={`absolute inset-0 ${screen}`}>
-          <Back onClick={() => go("shape")} />
-          <Title sub="언제든 바꿀 수 있어요.">몽글이는 어떤 빛이면 좋을까요?</Title>
-          <div className="absolute inset-x-0 top-[290px] flex justify-center">
-            <Appear color={color} size={210} key={color}>
-              <Buddy shape={shape} color={color} size={210} look={[0, 0.2]} className="motion-safe:animate-pop" />
-            </Appear>
-          </div>
-          <p className="absolute inset-x-0 top-[490px] text-center text-t5 font-bold">{COLORS.find((c) => c.id === color)!.label}</p>
-          <div className="absolute inset-x-0 top-[530px] flex justify-center gap-4" role="radiogroup" aria-label="몽글이 빛">
-            {COLORS.map((c, i) => (
-              <button
-                key={c.id}
-                role="radio"
-                aria-checked={color === c.id}
-                aria-label={c.label}
-                onClick={() => {
-                  sfx.pick(i);
-                  setColor(c.id);
-                }}
-                className={`ui-press size-11 rounded-full p-1.5 ${color === c.id ? "ring-2 ring-white" : ""}`}
-              >
-                <span className="block size-full rounded-full" style={{ background: `linear-gradient(160deg, ${c.light}, ${c.base} 70%, ${c.blob1})` }} />
-              </button>
-            ))}
-          </div>
-          <div className="absolute inset-x-0 top-[640px] flex justify-center">
-            <Next onClick={() => go("voice")} />
-          </div>
-        </div>
-      )}
-
-      {step === "voice" && (
-        <div className={`absolute inset-0 ${screen}`}>
-          <Back onClick={() => go("color")} />
-          <Title sub="언제든 바꿀 수 있어요.">어떤 목소리가 좋을까요?</Title>
-          <div className="absolute inset-x-0 top-[250px] flex justify-center">
-            <Buddy shape={shape} color={color} size={160} look={[0, 0.6]} mouth="o" bob />
-          </div>
-          <div className="absolute inset-x-6 top-[420px] flex items-end justify-between" role="radiogroup" aria-label="몽글이 목소리">
-            {VOICES.map((v, i) => (
-              <button
-                key={v.id}
-                role="radio"
-                aria-checked={voice === v.id}
-                aria-label={`${v.label}, ${v.desc}`}
-                onClick={() => {
-                  sfx.pick(i);
-                  setVoice(v.id);
-                }}
-                className="ui-press grid size-12 place-items-center"
-                style={{ marginBottom: Math.round(Math.sin((i / 5) * Math.PI) * -30) + 30 }}
-              >
-                <span
-                  className={`block size-9 rounded-r3_5 ui-transition ${voice === v.id ? "scale-110 bg-white shadow-[0_0_24px_rgba(255,255,255,.7)]" : "bg-white/35"}`}
-                />
-              </button>
-            ))}
-          </div>
-          <p className="absolute inset-x-0 top-[540px] text-center text-t5">
-            <b>{VOICES.find((v) => v.id === voice)!.label}</b>
-            <span className="text-[#c4c1d4]"> · {VOICES.find((v) => v.id === voice)!.desc}</span>
-          </p>
-          <div className="absolute inset-x-0 top-[640px] flex justify-center">
-            <Next onClick={() => go("naming")} />
-          </div>
-        </div>
-      )}
-
-      {step === "naming" && (
-        <form
-          className={`absolute inset-0 ${screen}`}
-          onSubmit={(e) => {
-            e.preventDefault();
-            go("hold");
-          }}
-        >
-          <Back onClick={() => go("voice")} />
-          <Title sub="언제든 바꿀 수 있어요.">몽글이 이름은 뭐로 할까요?</Title>
-          <div className="absolute inset-x-0 top-[330px] flex justify-center">
-            <Buddy shape={shape} color={color} size={170} look={[0.1, 0.65]} />
-          </div>
-          <div className="liquid-glass glass-focus absolute inset-x-5 bottom-10 flex h-14 items-center rounded-full pr-2 pl-6" style={{ "--focus-fill": 0.14 } as React.CSSProperties}>
-            <label htmlFor="companion" className="sr-only">몽글이 이름</label>
-            <input
-              id="companion"
-              value={companion}
-              onChange={(e) => setCompanion(e.target.value)}
-              maxLength={10}
-              enterKeyHint="done"
-              className="min-w-0 flex-1 bg-transparent text-t5 font-bold text-white outline-0"
-            />
-            <button aria-label="정하기" className="ui-press grid size-11 place-items-center rounded-full bg-white text-[#1e1d2b]">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M6 12.5l4 4 8-9" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-          </div>
-        </form>
-      )}
-
-      {step === "hold" && (
-        <div className={`absolute inset-0 ${screen}`}>
-          <div className="absolute inset-x-0 top-[200px] flex justify-center">
-            <button
-              aria-label={`${cleanName(companion)} 만나기`}
-              onPointerDown={holdStart}
-              onPointerUp={holdEnd}
-              onPointerLeave={holdEnd}
-              onPointerCancel={holdEnd}
-              onClick={(e) => e.detail === 0 && meet()} // 키보드로 누르면 바로 만난다
-              onContextMenu={(e) => e.preventDefault()}
-              className="relative grid size-[260px] touch-none place-items-center rounded-full select-none"
-            >
-              <span
-                aria-hidden="true"
-                className="absolute inset-0 rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,.28),rgba(255,255,255,0))] transition-transform ease-out"
-                style={{ transform: holding ? "scale(1.12)" : "scale(1)", transitionDuration: holding ? `${HOLD_MS}ms` : "300ms" }}
-              />
-              <svg aria-hidden="true" className="absolute inset-0 -rotate-90" viewBox="0 0 260 260">
-                <circle
-                  cx="130"
-                  cy="130"
-                  r="126"
-                  fill="none"
-                  stroke="white"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeDasharray={792}
-                  strokeDashoffset={holding ? 0 : 792}
-                  style={{ transition: `stroke-dashoffset ${holding ? HOLD_MS : 250}ms linear` }}
-                />
-              </svg>
-              <Buddy shape={shape} color={color} size={210} look={[0, holding ? -0.3 : 0.1]} mouth={holding ? "o" : "calm"} />
-            </button>
-          </div>
-          <p className="absolute inset-x-0 top-[500px] flex items-center justify-center gap-2 text-t5">
-            <span className="-rotate-6 rounded-full bg-white px-3 py-1 font-bold text-[#1e1d2b]">꾹</span>
-            &amp;
-            <span className="rounded-full bg-white px-3 py-1 font-bold text-[#1e1d2b] ring-4 ring-white/30">누르고</span>
-          </p>
-          <p className="absolute inset-x-0 top-[546px] text-center text-t5 font-medium">{josa(cleanName(companion), "을", "를")} 만나요</p>
-        </div>
-      )}
-
-      {step === "burst" && <div aria-hidden="true" className="absolute inset-0 animate-burst bg-[radial-gradient(circle,#fff_0%,#fff_35%,#f3eefc_60%,#d9d4ea_100%)]" />}
-
-      </div>
-      </div>
-    </main>
-  );
+  return <OnboardingStage scene={start.scene} state={start.state} initial={start.initial} saving={saving} saveError={saveError} onChange={remember} onFinish={finish}
+    scenes={STAGE_SCENES.filter((id) => askBasics || !(BASICS_SCENES as readonly string[]).includes(id))} beforeNext={beforeNext} onSignOut={onSignOut} consent />;
 }

@@ -1,0 +1,332 @@
+.ios {
+  --f7-theme-color: #1e4fe0;
+  --f7-theme-color-rgb: 30, 79, 224;
+  --f7-theme-color-tint: #3968ed;
+  --here-ui-ink: #1f2a55;
+  --here-ui-muted: #5a6478;
+  --here-ui-error: #a92720;
+}
+
+.here-button.button {
+  display: inline-flex;
+  position: relative;
+  color: var(--f7-button-text-color);
+  background-color: var(--f7-button-bg-color);
+  border-radius: var(--f7-button-border-radius);
+  min-height: 44px;
+  height: auto;
+  padding-block: 10px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+  font-family: var(--f7-font-family);
+}
+.here-button.button-large { min-height: var(--f7-button-large-height); }
+.here-button[data-tone="neutral"] {
+  --f7-theme-color: var(--here-ui-ink);
+  --f7-theme-color-rgb: 31, 42, 85;
+  --f7-theme-color-tint: #354572;
+  /* --f7-theme-color-rgb는 쉼표로 나눈 값이라 rgba(…, 알파)로 써야 한다. "rgb(31, 42, 85 / 15%)"처럼 섞으면 무효가 돼 배경이 투명해진다. */
+  --f7-button-tonal-bg-color: rgba(var(--f7-theme-color-rgb), .15);
+  --f7-button-tonal-pressed-bg-color: rgba(var(--f7-theme-color-rgb), .25);
+  --f7-button-tonal-text-color: var(--f7-theme-color);
+}
+/* 첫 실행 화면의 버튼: ink는 홈 마이크와 같은 검정, sun은 환영 화면의 노랑(글자는 검정). */
+.here-button[data-tone="ink"] {
+  --f7-theme-color: var(--color-cat-ink);
+  --f7-theme-color-rgb: 41, 41, 39;
+  --f7-theme-color-tint: #45453f;
+  --f7-button-fill-text-color: #fff;
+  --f7-button-tonal-bg-color: #fff;
+  --f7-button-tonal-pressed-bg-color: #f3efe8;
+  --f7-button-tonal-text-color: var(--color-cat-ink);
+}
+.here-button[data-tone="sun"] {
+  --f7-theme-color: #FBB400;
+  --f7-theme-color-rgb: 251, 180, 0;
+  --f7-theme-color-tint: #E5A400;
+  --f7-button-fill-text-color: var(--color-cat-ink);
+}
+.here-button[data-tone="ink"]:disabled { --f7-theme-color: #DED8CE; opacity: 1; }
+.here-button[data-tone="sun"]:disabled { --f7-theme-color: #A9A9AB; --f7-button-fill-text-color: #3A3A3C; opacity: 1; }
+.here-button[data-full-width] { width: 100%; }
+.here-button:active:not(:disabled) { background-color: var(--f7-button-pressed-bg-color); }
+.here-button:disabled { opacity: .55; }
+.here-button[data-loading] .here-button__label { opacity: 0; }
+/* 기다리는 버튼은 누를 수 없지만 비활성처럼 회색이 되지 않고, 글자 자리에 발자국이 깜박인다(로딩 화면 시안 I). */
+.here-button[data-tone="ink"][data-loading]:disabled { --f7-theme-color: var(--color-cat-ink); }
+.here-button[data-tone="sun"][data-loading]:disabled { --f7-theme-color: #FBB400; --f7-button-fill-text-color: var(--color-cat-ink); }
+.here-button[data-loading]:disabled { opacity: 1; }
+.here-button__loader { position: absolute; }
+
+/* 발자국 로더: 세 개가 차례로 진해지며 살짝 들린다. 동작 줄이기와 still이면 흐려졌다 진해지기만 한다. */
+.here-paws { display: inline-flex; align-items: center; color: inherit; }
+.here-paws > span { display: block; opacity: .18; animation: here-paw 1.2s ease-in-out infinite both; }
+.here-paws > span:nth-child(2) { animation-delay: .2s; }
+.here-paws > span:nth-child(3) { animation-delay: .4s; }
+.here-paws > span > svg { display: block; }
+.here-paws[data-still] > span { animation-name: here-paw-fade; animation-duration: 1.4s; }
+@keyframes here-paw { 0%, 100% { opacity: .18; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+@keyframes here-paw-fade { 0%, 100% { opacity: .25; } 45% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .here-paws > span { animation-name: here-paw-fade; }
+}
+
+.here-field { display: grid; min-width: 0; gap: 6px; }
+.here-field__label { font-size: 14px; font-weight: 600; }
+.here-field__input { min-width: 0; width: 100%; color: inherit; }
+.here-field[data-variant="box"] .here-field__input {
+  min-height: 48px;
+  border: 1px solid var(--f7-list-item-border-color, #e5e5ea);
+  border-radius: var(--f7-button-large-border-radius, 22px);
+  padding-inline: 16px;
+  background: #f2f2f7;
+  font-size: var(--f7-input-font-size, 16px);
+}
+.here-field__input:disabled { opacity: .55; }
+.here-field__input[aria-invalid="true"] { border-color: var(--here-ui-error); }
+.here-field__message { font-size: 14px; color: var(--here-ui-muted); }
+.here-field__message[role="alert"] { color: var(--here-ui-error); }
+
+.here-checkbox { display: flex; min-height: 48px; align-items: center; gap: 12px; cursor: pointer; }
+.here-checkbox__control { flex: none; }
+.here-checkbox__control:focus-within { outline: 2px solid var(--f7-theme-color); outline-offset: 3px; }
+/* 토글은 작고 납작하게(40×24) 두고 켜면 잉크색이다. Framework7 iOS 값(64×28)은 길고, iOS 크기(51×31)는 커 보였다(2026-11-30 사용자 요청). */
+.here-switch-track {
+  --here-switch-w: 40px;
+  --here-switch-h: 24px;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  width: var(--here-switch-w);
+  height: var(--here-switch-h);
+  padding: 2px;
+  border-radius: 999px;
+  background: #E4E1D9;
+}
+.here-switch-track[data-checked="true"] { background: var(--color-cat-ink); }
+.here-switch-track::after {
+  content: "";
+  width: calc(var(--here-switch-h) - 4px);
+  height: calc(var(--here-switch-h) - 4px);
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 14%);
+  transition: transform 220ms cubic-bezier(.3, 1.2, .5, 1);
+}
+.here-switch-track { transition: background-color 200ms ease; }
+.here-switch-track[data-checked="true"]::after {
+  transform: translateX(calc(var(--here-switch-w) - var(--here-switch-h)));
+}
+@media (prefers-reduced-motion: reduce) { .here-switch-track, .here-switch-track::after { transition: none; } }
+/* 전체 화면 페이지의 뒤로 버튼(ui/BackButton.tsx)과 제목. 캐릭터 꾸미기 · 설정 · 리포트에서 똑같이 쓴다(Figma 996:383 기준).
+ * 뒤로: 바탕 없는 24px 화살표, 누르는 자리는 44px. 제목: 화살표에서 12px 띄운 20px 굵은 글자, 왼쪽 정렬.
+ * 헤더는 왼쪽 여백을 14px로 둬서 화살표가 화면 왼쪽 24px에 오게 한다(44px 버튼 안 좌우 10px). */
+.here-back { display: grid; flex: none; width: 44px; height: 44px; place-items: center; border-radius: 50%; background: transparent; }
+.here-back img { display: block; width: 24px; height: 24px; }
+.here-back:active:not(:disabled) { opacity: .5; }
+.here-back:disabled { opacity: .4; }
+.here-back:focus-visible { outline: 2px solid var(--color-cat-ink, #292927); outline-offset: -4px; }
+.here-page-title { margin: 0 0 0 2px; color: #393a3c; font-family: "Pretendard Variable", Pretendard, -apple-system, sans-serif; font-size: 20px; font-weight: 700; line-height: 1; letter-spacing: -.4px; white-space: nowrap; }
+/* 전체 화면 페이지(설정 · 캐릭터 꾸미기 · 리포트)가 열리고 닫히는 방식. 셋이 같다(ui/PageReveal.tsx).
+ * 열릴 때: 열려 있는 메뉴(왼쪽 패널) 모양에서 시작해 화면 가득 넓어진다. 닫힐 때: 다시 메뉴 모양으로 줄어들며 사라지고 밑의 화면이 드러난다.
+ * --reveal-menu-w는 메뉴 패널 너비(drawer-menu.css와 같은 식). 안의 내용은 넓어지는 동안 조금 늦게 또렷해진다. */
+.here-page-reveal {
+  --reveal-menu-w: min(337px, calc(100% - 56px));
+  clip-path: inset(0 0 0 0 round 0);
+  transition: clip-path 380ms cubic-bezier(.3, .9, .3, 1), opacity 160ms ease;
+}
+.here-page-reveal:is([data-phase="enter"], [data-phase="leave"]) { clip-path: inset(0 calc(100% - var(--reveal-menu-w)) 0 0 round 0 48px 48px 0); opacity: 0; }
+.here-page-reveal[data-phase="leave"] { transition: clip-path 320ms cubic-bezier(.4, 0, .6, 1), opacity 180ms ease 140ms; }
+.here-page-reveal > * { transition: opacity 240ms ease 100ms; }
+.here-page-reveal:is([data-phase="enter"], [data-phase="leave"]) > * { opacity: 0; transition: opacity 120ms ease; }
+@media (prefers-reduced-motion: reduce) { .here-page-reveal, .here-page-reveal > * { transition: none; } }
+/* 스스로 자리를 잡지 않는 화면(리포트)을 감싸는 틀: 홈 위를 가득 덮는다. 바탕색은 감싼 화면과 같게 준다. */
+.here-page-reveal-frame { position: absolute; inset: 0; z-index: 50; overflow: hidden; }
+.here-page-reveal-frame > .app-frame { height: 100%; min-height: 0; max-width: none; animation: none; }
+.here-segmented { background: var(--f7-segmented-strong-bg-color); }
+.here-tab { min-height: 40px; }
+.here-list-row { min-height: 44px; }
+
+.here-button:focus-visible,
+.here-button-plain:focus-visible {
+  outline: 2px solid var(--f7-theme-color);
+  outline-offset: 2px;
+}
+
+.here-dialog {
+  margin: auto;
+  width: min(calc(100% - 48px), 382px);
+  max-height: calc(100dvh - 48px);
+  overflow: auto;
+  border-radius: var(--f7-dialog-border-radius);
+  background: var(--f7-dialog-bg-color);
+  color: var(--here-ui-ink);
+  box-shadow: var(--f7-glass-shadow);
+}
+.here-dialog::backdrop { background: rgb(20 28 60 / 40%); backdrop-filter: blur(4px); }
+.here-dialog__content { padding: 24px; }
+.here-badge.badge {
+  --f7-badge-bg-color: #e9e9ef;
+  --f7-badge-text-color: var(--here-ui-ink);
+  height: auto;
+  min-height: 20px;
+}
+.here-sheet {
+  border-start-start-radius: var(--f7-sheet-border-radius);
+  border-start-end-radius: var(--f7-sheet-border-radius);
+  background: var(--f7-sheet-bg-color);
+  backdrop-filter: blur(var(--f7-bars-translucent-blur));
+}
+/* 키 큰 시트(Sheet slide): iOS 시트처럼 화면 아래에서 끝까지 올라오고, 닫을 때는 빨라지며 아래로 내려간다. */
+@keyframes here-sheet-up { from { translate: 0 100%; } }
+@media (prefers-reduced-motion: no-preference) {
+  .here-sheet.here-sheet--slide { animation: here-sheet-up 480ms cubic-bezier(.32, .72, 0, 1) backwards; }
+}
+.here-sheet.here-sheet--out { translate: 0 100%; transition: translate 260ms cubic-bezier(.4, 0, .9, .4); }
+/* 시트 제목 줄의 뒤로·닫기: 배경 없는 아이콘 버튼. 누르는 동안만 옅은 원이 보인다. */
+.here-sheet-icon { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; color: var(--color-cat-ink); transition: background-color 120ms ease, opacity 120ms ease; }
+.here-sheet-icon:not(:disabled):active { background: rgb(41 41 39 / 7%); }
+.here-sheet-icon:disabled { opacity: .3; }
+.here-sheet-icon:focus-visible { outline: 2px solid var(--color-cat-ink); outline-offset: -2px; }
+/* 시트를 닫을 때 뒤 배경이 함께 흐려진다(길이는 Sheet가 정한다). */
+@keyframes here-scrim-out { to { opacity: 0; } }
+.here-scrim-out { animation: here-scrim-out 150ms ease forwards; }
+
+.ios .home-header .home-chrome-button {
+  background: var(--f7-glass-bg-color);
+  box-shadow: var(--f7-glass-shadow);
+  backdrop-filter: blur(var(--f7-bars-translucent-blur));
+}
+.here-checkbox__control input[type="checkbox"] {
+  display: block;
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.home-action-icon.here-button.button {
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border-radius: 50%;
+}
+.home-action-icon .here-button__label { display: grid; place-items: center; }
+.home-action-icon.home-text-toggle { position: absolute; }
+.home-action-icon.button-tonal {
+  --f7-button-tonal-bg-color: var(--f7-glass-bg-color);
+  --f7-button-tonal-text-color: var(--here-ui-ink);
+  box-shadow: var(--f7-glass-shadow);
+  backdrop-filter: blur(var(--f7-bars-translucent-blur));
+}
+/* 마이크는 홈의 주요 동작이라 고양이와 같은 검정이지만, 옆의 말풍선 버튼과 같은 유리 효과를 준다(2026-11-30 사용자 요청).
+ * 유리 테두리 빛은 Framework7 iOS 어두운 테마의 유리 값을 쓴다. */
+.home-action-icon.home-mic {
+  --f7-theme-color: var(--color-cat-ink);
+  --f7-theme-color-rgb: 41, 41, 39;
+  --f7-theme-color-tint: #3d3d3a;
+  --f7-button-fill-bg-color: rgb(41 41 39 / 82%);
+  --f7-button-fill-pressed-bg-color: rgb(61 61 58 / 88%);
+  --f7-button-fill-text-color: #fff;
+  box-shadow: inset -2px -2px .5px -2.5px rgb(255 255 255 / 40%), inset 3px 3px .5px -3.5px rgb(255 255 255 / 40%), inset 2px 2px .5px -2px #262626, inset -2px -2px .5px -2px #262626, inset 0 0 5px 1px #141414, inset 0 0 0 1px rgb(255 255 255 / 15%), inset 0 0 10px 0 rgb(255 255 255 / 7.5%), inset 0 0 24px 0 rgb(255 255 255 / 5%), 0 0 25px 0 rgb(0 0 0 / 15%);
+  backdrop-filter: blur(var(--f7-bars-translucent-blur));
+}
+.home-action-icon.home-mic[data-off="true"] {
+  --f7-button-fill-bg-color: var(--f7-glass-bg-color);
+  --f7-button-fill-text-color: var(--here-ui-ink);
+  box-shadow: var(--f7-glass-shadow);
+}
+.home-voice-pill[data-expanded="true"] .home-action-icon.home-mic {
+  width: 48px;
+  height: 48px;
+}
+
+.ios body {
+  font-family: var(--f7-font-family), "Pretendard Variable", sans-serif;
+}
+.ios .here-segmented.segmented { display: grid; }
+
+.here-framework-root.framework7-root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  overflow: visible;
+}
+
+@layer framework7 {
+  /* Framework7's standard button layout is for text actions. Icon and card buttons supply their own layout. */
+  .button.here-button-plain { all: revert-layer; }
+}
+
+.ios { --here-ios-group: color-mix(in srgb, var(--f7-page-bg-color), white 25%); }
+.here-card {
+  border-radius: var(--f7-card-border-radius);
+  background: var(--f7-card-bg-color);
+  box-shadow: var(--f7-card-box-shadow);
+}
+.here-navbar {
+  background: var(--f7-glass-bg-color);
+  backdrop-filter: blur(var(--f7-bars-translucent-blur));
+  border-radius: var(--f7-list-inset-border-radius);
+}
+.here-panel {
+  background: var(--f7-panel-bg-color);
+  backdrop-filter: blur(var(--f7-bars-translucent-blur));
+}
+.here-panel-backdrop { background: var(--f7-panel-backdrop-bg-color); }
+.here-button-plain:active:not(:disabled) { opacity: .76; }
+.here-field[data-variant="box"] .here-field__input { background: var(--here-ios-group); }
+.here-field[data-variant="box"] .here-field__input::placeholder,
+.here-textarea::placeholder { color: var(--f7-input-placeholder-color); }
+.here-list-row { padding-inline: var(--f7-list-item-padding-horizontal); }
+.here-list-row:active:not(:disabled) { background: var(--f7-list-link-pressed-bg-color); }
+.home-voice-pill[data-expanded="true"] {
+  background: var(--f7-glass-bg-color);
+  backdrop-filter: blur(var(--f7-bars-translucent-blur));
+  box-shadow: var(--f7-glass-shadow);
+}
+
+.here-button.button-fill.here-button-danger {
+  --f7-button-fill-bg-color: #b42318;
+  --f7-button-fill-pressed-bg-color: #8d1b13;
+}
+
+/* 드로어 메뉴: Framework7 iOS 목록(List strong inset · ListItem link). 패널은 불투명하게 두고,
+ * 상태는 회색 한 가지 계열만 쓴다(올림 4%, 누름 8%). 줄어들거나 흐려지지 않고, 키보드 테두리는 줄 안쪽에 그린다. */
+/* Framework7 iOS 목록 기본(17px·52px)은 이 앱의 다른 글자보다 커서, 메뉴·시트 목록은 예전 메뉴 줄과 같은 14px·굵기 500·44px로 줄인다. */
+.here-list-compact {
+  --f7-list-font-size: var(--seed-font-size-t4);
+  --f7-list-item-title-font-weight: 500;
+  --f7-list-item-min-height: 44px;
+  --f7-list-item-padding-vertical: 8px;
+  --f7-input-height: 44px; /* 목록 줄 높이와 같게 해야 입력 글자가 가운데에 온다 */
+}
+.here-panel.here-drawer {
+  --f7-list-link-pressed-bg-color: rgb(0 0 0 / 8%);
+  background: var(--color-cat-paper);
+  backdrop-filter: none;
+}
+.here-drawer .list .item-link { color: var(--color-cat-ink); }
+.here-drawer .list .here-menu-danger .item-title { color: #C42A23; }
+.here-drawer .list .item-after { color: var(--color-cat-muted); font-variant-numeric: tabular-nums; }
+@media (hover: hover) {
+  .here-drawer .list .item-link:hover:not(.active-state),
+  .here-drawer .list .here-menu-row:hover { background-color: rgb(0 0 0 / 4%); }
+  .here-drawer .here-menu-card:hover { background: color-mix(in srgb, #fff, #000 4%); }
+}
+.here-drawer .list .here-menu-row:active:not(:disabled) { background-color: rgb(0 0 0 / 8%); opacity: 1; scale: 1; }
+.here-drawer .here-menu-card { background: #fff; transition: background-color 120ms ease; }
+.here-drawer .here-menu-card:active:not(:disabled) { background: color-mix(in srgb, #fff, #000 8%); opacity: 1; scale: 1; }
+.here-drawer .list .item-link:focus-visible,
+.here-drawer .list .here-menu-row:focus-visible,
+.here-drawer .here-menu-card:focus-visible { outline: 2px solid var(--color-cat-ink); outline-offset: -2px; }
+
+/* 글자 입력칸은 선택돼도 사각 외곽선을 그리지 않는다(전역 보라 외곽선·Framework7 파랑 외곽선 모두).
+ * 대신 칸의 모양을 따라 테두리만 진해진다: 상자 입력칸은 칸 테두리, 목록 안 입력칸(ListInput)은 묶음 둘레,
+ * 유리 입력창(온보딩·대화 기록)은 기존 glass-focus, 홈 입력창은 칸이 흰색으로 채워진다. */
+:is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea):focus-visible { outline: none; }
+.here-field[data-variant="box"] .here-field__input { transition: border-color 120ms ease, box-shadow 120ms ease; }
+.here-field[data-variant="box"] .here-field__input:focus { border-color: var(--color-cat-ink); box-shadow: 0 0 0 1px var(--color-cat-ink); }
+.list ul:has(.item-input input:focus) { box-shadow: 0 0 0 2px var(--color-cat-ink); }
