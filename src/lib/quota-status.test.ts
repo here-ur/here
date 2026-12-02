@@ -76,3 +76,22 @@ test('음성 시간은 초 단위의 일·월 구간을 검증하고 남은 시�
  assert.equal(parseVoiceUsage({...usage,day:{...usage.day,used_seconds:NaN}}),null);
  assert.equal(parseVoiceUsage({...usage,month:{...usage.month,used_seconds:-1}}),null);
 });
+
+
+test("글 무제한은 사용량이 40회를 넘어도 잔여 횟수나 부족 상태를 만들지 않는다", () => {
+  const raw = { chat: { limit: null, used: 120, reserved: 2 }, realtime: { limit: 60, used: 60 }, reset_at: 1800000000 };
+  const parsed = parseQuotaStatus(raw);
+  assert.ok(parsed);
+  assert.deepEqual(quotaSummary(parsed), { chatLeft: null, voiceLeft: 0, ratio: null, state: "ok" });
+  assert.equal(parseQuotaStatus({ ...raw, realtime: { limit: null, used: 0 } }), null);
+  assert.equal(parseQuotaStatus({ ...raw, chat: { limit: null, used: -1 } }), null);
+});
+
+test("현재 채팅은 과거 40회 예약·정산을 호출하지 않고 분당 요청 보호를 유지한다", () => {
+  const route = readFileSync(new URL("../app/api/chat/route.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(route, /withTextQuota|text-quota|reserve_text_usage|finish_text_usage/);
+  assert.match(route, /requireApiQuota\(access.supabase, "text_request"\)/);
+  const quota = readFileSync(new URL("../app/api/quota/route.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(quota, /text_usage_status/);
+  assert.match(quota, /chat: UNLIMITED_CHAT_QUOTA/);
+});

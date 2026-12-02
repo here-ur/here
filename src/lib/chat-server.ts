@@ -12,7 +12,7 @@ const MAX_TOTAL_CHARS = 60_000;
 const MAX_REQUEST_BYTES = 256 * 1024;
 export const MAX_RESPONSE_BYTES = 1024 * 1024;
 export const DEFAULT_BASE_URL = "https://api.runyour.ai/v1";
-export const DEFAULT_MODEL = "openai/gpt-5.6-sol";
+export const DEFAULT_MODEL = "openai/gpt-6-luna";
 
 type Message = { role: "user" | "assistant"; content: string };
 type Flags = { crisis: boolean; suggest: boolean };

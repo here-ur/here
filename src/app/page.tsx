@@ -29,7 +29,7 @@ import { acceptMemoryConsent } from "./MemoryConsentGate";
 import { WITHDRAW_DONE_MESSAGE, withdrawMember } from "@/lib/member-withdrawal";
 import { clearAccountStorage, setLocalOwner } from "@/lib/local-scope";
 import { devToolsVisible } from "@/lib/deploy-env";
-import { useMicrophoneAsk } from "./MicrophoneAsk";
+import { MicrophonePermissionOnEntry, useMicrophoneAsk } from "./MicrophoneAsk";
 import HomeHint from "./HomeHint";
 import { homeHintSeen, markHomeHintSeen } from "@/lib/home-hint";
 import { Crisis109 } from "./Conversation";
@@ -60,7 +60,7 @@ const DEV_PROFILE: Profile | null =
 
 export default function Page() {
   useEffect(() => { pendingFriendInvite(); }, []);
-  return <AuthGate>{(userId, signOut) => <Account key={userId} userId={userId} signOut={signOut} />}</AuthGate>;
+  return <><MicrophonePermissionOnEntry /><AuthGate>{(userId, signOut) => <Account key={userId} userId={userId} signOut={signOut} />}</AuthGate></>;
 }
 
 /** 로그인한 계정의 화면. 캐릭터를 처음부터 다시 만들면(이 기기에서든 다른 기기에서든) 페이지를 새로 고치지 않고 홈만 새로 열어

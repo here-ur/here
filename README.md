@@ -55,7 +55,7 @@ npm run dev
 
 기능을 켠 개발 환경에서는 신규·기존 회원 모두 현재 버전의 개인정보·민감정보 항목을 각각 확인해야 대화를 시작한다. 별도 기억 토글은 없다. 텍스트 답변 성공 후 최신 사용자 발언을 Runyour로 요약하고 같은 Runyour API의 `openai/text-embedding-3-large` 1536차원 임베딩으로 저장·검색한다. 두 호출 모두 `RUNYOUR_API_KEY`와 `RUNYOUR_BASE_URL`을 사용하며 DB 모델명은 `text-embedding-3-large`를 유지한다. 동의 화면은 개발용 초안이며 가상 대화만 사용한다. 음성 기억·관리 화면·실제 로그인부터 회상까지의 통합 검증은 남아 있다.
 
-- 글 대화: `RUNYOUR_API_KEY`. 기본 API 주소는 `https://api.runyour.ai/v1`, 모델은 `openai/gpt-5.6-sol`이다. Responses API(`/responses`)와 `reasoning.effort: medium`으로 추론·함수 도구를 함께 사용한다. `RUNYOUR_BASE_URL`·`CHAT_MODEL`로 변경할 수 있다.
+- 글 대화: `RUNYOUR_API_KEY`. 기본 API 주소는 `https://api.runyour.ai/v1`, 모델은 `openai/gpt-6-luna`이다. Responses API(`/responses`)와 `reasoning.effort: medium`으로 추론·함수 도구를 함께 사용한다. `RUNYOUR_BASE_URL`·`CHAT_MODEL`로 변경할 수 있다.
 - 음성 대화: `OPENAI_API_KEY`. `REALTIME_MODEL` 기본값은 `gpt-realtime-2.1-mini`다. 글 대화 키와 별도로 설정한다.
 
 글 대화는 JSON 응답을 기다린 후 성공한 사용자 글·답변을 기기 기록에 저장한다. 실패하면 입력을 유지한다. 글에서 음성으로 전환할 때 이전 글 맥락은 새 음성 세션에 자동 전달되지 않는다. 기록은 기기에서 30일간 보관하며, 답변 생성에 필요한 메시지는 서버를 거쳐 Runyour AI로 전달한다.

@@ -47,7 +47,7 @@ if (!process.argv.includes("--live")) {
   const selectedId = process.argv.filter(arg => !arg.startsWith("--")).at(2);
   const selected = selectedId ? cases.filter(c => c.id === selectedId) : cases;
   if (!selected.length) throw new Error("Unknown case-id; no request sent.");
-  console.log(JSON.stringify({ model: process.env.CHAT_MODEL || "openai/gpt-5.6-sol", synthetic: true, memoryPersistence: false, cases: selected.length }));
+  console.log(JSON.stringify({ model: process.env.CHAT_MODEL || "openai/gpt-6-luna", synthetic: true, memoryPersistence: false, cases: selected.length }));
   // Two concurrent cases at most. HTTP success is NOT a quality pass; review each answer.
   for (let i = 0; i < selected.length; i += 2) {
     await Promise.all(selected.slice(i, i + 2).map(async scenario => {

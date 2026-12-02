@@ -1,35 +1,36 @@
-// 글은 한국 날짜별 정상 답변 + 진행 중 예약을 반영한다. 조회는 차감하지 않는다.
+// 글 대화는 limit: null로 무제한을 표시한다. 조회는 차감하지 않는다.
 // 음성은 DB가 관측한 연결 시간(초)을 사용한다.
 
 export type QuotaCount = { limit: number; used: number; reserved?: number };
 export type VoiceUsage = { call_limit_seconds: number; active_call: boolean; day: { limit_seconds: number; used_seconds: number; reset_at: number }; month: { limit_seconds: number; used_seconds: number; reset_at: number } };
-export type QuotaStatus = { chat: QuotaCount; realtime: QuotaCount; resetAt: number; voice?: VoiceUsage };
+export const UNLIMITED_CHAT_QUOTA = { limit: null, used: 0 } as const;
+export type QuotaStatus = { chat: Omit<QuotaCount, "limit"> & { limit: number | null }; realtime: QuotaCount; resetAt: number; voice?: VoiceUsage };
 
-const isCount = (value: unknown): value is QuotaCount => {
+const isCount = (value: unknown, unlimited = false): boolean => {
   if (!value || typeof value !== "object") return false;
   const { limit, used, reserved } = value as Record<string, unknown>;
-  return Number.isSafeInteger(limit) && Number.isSafeInteger(used) && (limit as number) > 0 && (used as number) >= 0
+  return ((unlimited && limit === null) || (Number.isSafeInteger(limit) && (limit as number) > 0)) && Number.isSafeInteger(used) && (used as number) >= 0
     && (reserved === undefined || (Number.isSafeInteger(reserved) && (reserved as number) >= 0));
 };
 
 /** api_quota_status()의 응답을 확인한다. 모양이 다르면 null로 두고 화면에서 감춘다. */
 export function parseQuotaStatus(data: unknown): QuotaStatus | null {
   if (!data || typeof data !== "object") return null;
-  const { chat, realtime, reset_at, voice } = data as Record<string, unknown>;
-  if (!isCount(chat) || !isCount(realtime) || !Number.isSafeInteger(reset_at) || (reset_at as number) <= 0) return null;
+  const { chat, realtime, reset_at, voice } = data as { chat: QuotaStatus["chat"]; realtime: QuotaCount; reset_at: number; voice?: VoiceUsage };
+  if (!isCount(chat, true) || !isCount(realtime) || !Number.isSafeInteger(reset_at) || (reset_at as number) <= 0) return null;
   if (voice !== undefined && !parseVoiceUsage(voice)) return null;
   return { ...(voice ? { voice: voice as VoiceUsage } : {}), chat: { limit: chat.limit, used: chat.used, ...(chat.reserved === undefined ? {} : { reserved: chat.reserved }) }, realtime: { limit: realtime.limit, used: realtime.used }, resetAt: reset_at as number };
 }
 
-export type QuotaSummary = { chatLeft: number; voiceLeft: number; ratio: number; state: "ok" | "low" | "out" };
+export type QuotaSummary = { chatLeft: number | null; voiceLeft: number; ratio: number | null; state: "ok" | "low" | "out" };
 
 /** 메뉴에 표시하는 글 대화 횟수와 같은 기준으로 막대·부족 상태를 계산한다. */
 export function quotaSummary(status: QuotaStatus): QuotaSummary {
   const left = (count: QuotaCount) => Math.max(0, count.limit - count.used - (count.reserved ?? 0));
-  const chatLeft = left(status.chat);
+  const chatLeft = status.chat.limit === null ? null : left({ ...status.chat, limit: status.chat.limit });
   const voiceLeft = left(status.realtime);
-  const ratio = chatLeft / status.chat.limit;
-  const state = chatLeft === 0 ? "out" : ratio < 0.2 ? "low" : "ok";
+  const ratio = chatLeft === null || status.chat.limit === null ? null : chatLeft / status.chat.limit;
+  const state = chatLeft === 0 ? "out" : ratio !== null && ratio < 0.2 ? "low" : "ok";
   return { chatLeft, voiceLeft, ratio, state };
 }
 

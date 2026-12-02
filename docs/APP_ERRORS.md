@@ -27,7 +27,7 @@
 | `consent.check` / `consent.save` | 동의 확인 실패 (모든 API 공통) / 동의 저장 실패 |
 | `cipher.keys` | 암호화 키 설정 오류 |
 | `quota.check` / `quota.status` | 사용량 확인 실패(요청은 막힘) / 남은 대화량 조회 실패 |
-| `quota.text` | 글 하루 40회 예약·정산 실패 (사용자에게 503). 하루 한도 429는 기록하지 않음 |
+| `quota.text` | 과거 글 40회 예약·정산 오류. 2026-12-02 제한 제거 후 현재 앱에서 발생하지 않음 |
 | `chat.reply` | AI 답변을 만든 결과가 5xx이거나 AI 서비스가 요청 한도로 거절(429). 글 하루 한도 429는 제외 |
 | `chat.context` | 답변 전 맥락(기억 검색·요약) 준비 실패. code에 원인이 붙음 (예: `context_unavailable:http_429`) |
 | `chat.save` | 답변 직후 대화 저장 실패 |

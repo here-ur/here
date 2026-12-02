@@ -21,26 +21,40 @@ export async function microphonePermission(nav: Pick<Navigator, "permissions">):
   } catch { return "unknown"; }
 }
 
-// Ask from a user gesture, then immediately release every track. No recorder or network call.
+// Request access, then immediately release every track. No recorder or network call.
 // Even if the screen is unmounted while the browser prompt is open, late streams are stopped.
 export async function requestMicrophonePermission(devices: Pick<MediaDevices, "getUserMedia">): Promise<void> {
   const stream = await devices.getUserMedia({ audio: true });
   stream.getTracks().forEach(track => track.stop());
 }
 
+// One request per tab, including React Strict Mode's effect replay. Unknown permission
+// implementations fall back to the explicit microphone button (e.g. gesture-only browsers).
+let entryPermissionRequest: Promise<void> | undefined;
+export function requestMicrophoneOnEntry(nav: Pick<Navigator, "permissions" | "mediaDevices">, secure: boolean): Promise<void> {
+  if (!secure || !nav.mediaDevices?.getUserMedia) return Promise.resolve();
+  return entryPermissionRequest ??= (async () => {
+    const permission = await microphonePermission(nav);
+    if (permission === "prompt") {
+      await requestMicrophonePermission(nav.mediaDevices);
+      markMicrophoneNoticeSeen();
+    }
+  })();
+}
+
 export function microphoneErrorMessage(error: unknown): string {
   const name = error instanceof Error ? error.name : "";
+  if (name === "NotAllowedError" || name === "SecurityError") return "마이크 접근이 허용되지 않았어요. Chrome 주소창 왼쪽의 사이트 설정에서 마이크를 허용해 주세요. 이미 허용했다면 기기 설정에서 Chrome의 마이크 접근도 확인해 주세요.";
   if (name === "NotFoundError") return "브라우저에서 마이크 입력 장치를 찾지 못했어요. 기기의 소리 설정에서 입력 장치를 확인해 주세요.";
-  if (name === "NotReadableError" || name === "AbortError") return "브라우저에서 마이크 입력 장치를 열지 못했어요. 기기의 마이크 접근 설정과 입력 장치를 확인해 주세요.";
+  if (name === "NotReadableError" || name === "AbortError") return "브라우저에서 마이크 입력 장치를 열지 못했어요. 다른 앱이 마이크를 사용 중인지와 기기의 마이크 접근 설정을 확인해 주세요.";
   return "마이크를 사용할 수 없어요. 브라우저의 사이트 권한과 기기의 마이크 접근 설정을 확인해 주세요.";
 }
 
-/** 홈의 마이크 버튼을 눌렀을 때 다음 할 일. 안내를 거쳐 허용했거나(seen) 브라우저가 마이크를 지원하지 않으면 바로 연결(start)하고,
- * 아직 권한을 모르면 먼저 조회(query)한다. 조회 결과가 허용이면 바로 연결, 차단이면 차단 안내 시트(blocked), 그 밖에는 안내 시트(sheet)다. */
-export function microphoneAskStep({ seen, supported, permission }: {
-  seen: boolean; supported: boolean; permission?: PermissionState | "unknown";
+/** Stored notice history never proves permission. Recheck the browser on every microphone click. */
+export function microphoneAskStep({ supported, permission }: {
+  supported: boolean; permission?: PermissionState | "unknown";
 }): "start" | "query" | "sheet" | "blocked" {
-  if (seen || !supported) return "start";
+  if (!supported) return "blocked";
   if (permission === undefined) return "query";
   if (permission === "granted") return "start";
   return permission === "denied" ? "blocked" : "sheet";
