@@ -13,7 +13,8 @@ const json = (body: object, status = 200) => Response.json(body, { status, heade
 export async function POST(request: Request) {
   const access = await requireMember(request);
   if (access.response) return access.response;
-  if (!memoryEnabled(process.env)) return json({ error: "개발 환경에서만 사용할 수 있어요." }, 503);
+  // 웹 검색은 개발 파일럿이라 기억 기능이 켜진 운영에서도 열지 않는다.
+  if (!memoryEnabled(process.env) || process.env.VERCEL_ENV === "production") return json({ error: "개발 환경에서만 사용할 수 있어요." }, 503);
   const consentError = await requireMemoryConsent(access.supabase);
   if (consentError) return consentError;
   try {

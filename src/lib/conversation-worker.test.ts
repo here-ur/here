@@ -12,9 +12,9 @@ function fake(job:unknown,finish=true) {
  const client={rpc(name:string,args:Record<string,unknown>){calls.push({name,args});return {abortSignal:async()=>({data:name==='claim_conversation_work'?job:finish,error:null})};}} as unknown as SupabaseClient;
  return {client,calls};
 }
-test('worker: production, wrong DB, missing config and invalid bearer cannot claim jobs',async()=>{
+test('worker: wrong DB, missing config and invalid bearer cannot claim jobs',async()=>{
  const f=fake({});let called=0;const fetcher:typeof fetch=async()=>{called++;throw Error('unexpected');};
- for(const e of [{...env,VERCEL_ENV:'production'},{...env,NEXT_PUBLIC_SUPABASE_URL:'https://prod.supabase.co'},{...env,MEMORY_ENABLED:'false'}]) assert.equal((await handleConversationWorker(req(),e,{client:f.client,fetch:fetcher})).status,404);
+ for(const e of [{...env,VERCEL_ENV:'production',MEMORY_ENABLED:'false'},{...env,NEXT_PUBLIC_SUPABASE_URL:'https://prod.supabase.co'},{...env,MEMORY_ENABLED:'false'}]) assert.equal((await handleConversationWorker(req(),e,{client:f.client,fetch:fetcher})).status,404);
  assert.equal((await handleConversationWorker(req('bad'),env,{client:f.client})).status,401);
  assert.equal((await handleConversationWorker(req(),{...env,RUNYOUR_API_KEY:''},{client:f.client})).status,503);
  assert.equal(f.calls.length,0);assert.equal(called,0);

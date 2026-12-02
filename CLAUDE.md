@@ -26,7 +26,7 @@ AI와 말로 이야기하고, 필요할 때 도움받기에서 실제 사람인 
 
 ## 사용자별 기억·동의
 
-- 상세 기준: [docs/MEMORY.md](docs/MEMORY.md). 개발 DB만 적용하고 `MEMORY_ENABLED`는 기본 false다. 운영 활성화·DB 변경은 별도 명시적 승인 후 진행한다.
+- 상세 기준: [docs/MEMORY.md](docs/MEMORY.md). `MEMORY_ENABLED`는 기본 false다. **2026-12-02 사용자 결정으로 운영(here-prod)에서도 켤 수 있게 했다**(`memoryEnabled`가 here-dev·here-prod DB만 허용, 운영 Vercel에 `MEMORY_ENABLED=true`). 개인정보 처리방침·동의 문구는 아직 개발용 초안이라 팀·법무 확인 전이다. 웹 검색(`/api/web-search`)은 운영에서 계속 막는다. 대화 요약·밤 기억 정리 작업 주소는 `0041`의 `memory_worker_config.base_url`에서 읽는다(here-dev는 기존 주소로 자동 설정, 운영은 직접 넣음).
 - 개인별 기억 저장은 가입 동의 기반이며 on/off 토글이 아니다. 신규·기존 회원 모두 현재 개인정보/민감정보 항목을 확인해야 한다. 현재 문구는 개발용 초안으로 실제 사용자 정보를 수집할 준비가 끝난 것이 아니다.
 - 성공한 텍스트 대화의 최신 사용자 발언만 요약한다. 원문·음성 파일은 기억 DB에 저장하지 않는다. 기존 기기 원문 기록은 별도다.
 - Runyour로 요약, OpenAI `text-embedding-3-large` 1536차원으로 검색한다. 본인 계정만 조회·변경하며 삭제된 기억을 지연 저장 작업이 복원하지 않도록 한다.
