@@ -103,17 +103,8 @@
   box-shadow: var(--rh-shadow);
 }
 .report-home-bar { display: flex; align-items: center; gap: 12px; height: 24px; margin-bottom: 12px; padding-inline: 24px; }
-.report-home-back {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  margin: -10px;
-  padding: 10px;
-  box-sizing: content-box;
-  border-radius: 50%;
-}
-.report-home-back:active { background: rgb(0 0 0 / 6%); }
+/* 뒤로 버튼의 모양은 공통(ui/BackButton.tsx의 .here-back: 24px 화살표, 누르는 자리 44px). 여기서는 화살표가 왼쪽 24px 줄에 오도록 자리만 맞춘다. */
+.report-home-back { margin: -10px; }
 .report-home-title { font-size: 20px; line-height: 1; font-weight: 700; color: var(--rh-ink); outline: none; }
 /* 주 날짜 줄: 화살표가 날짜 바로 양옆에 붙는다. 그림은 16px이고, 줄 높이를 늘리지 않게 누르는 자리(44px)는 ::after로 넓힌다.
  * 달력 아이콘·주 날짜·화살표를 한 덩어리로 가운데에 둔다(사용자 요청). */
@@ -308,3 +299,6 @@ button.report-strip-cell:active { background: rgb(0 0 0 / 5%); }
       report-bubble-float var(--fs) ease-in-out calc(var(--i) * -.9s) infinite alternate;
   }
 }
+
+/* 리포트를 감싸는 전환 틀(ui/PageReveal.tsx)의 바탕: 화면이 넓어지는 동안 리포트와 같은 색이 먼저 보인다. */
+.report-reveal { background: linear-gradient(#ffeb7e, #fffade); }

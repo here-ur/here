@@ -95,3 +95,15 @@ test("현재 채팅은 과거 40회 예약·정산을 호출하지 않고 분당
   assert.doesNotMatch(quota, /text_usage_status/);
   assert.match(quota, /chat: UNLIMITED_CHAT_QUOTA/);
 });
+
+test("메뉴의 음성 시간은 오늘·이번 달 중 적은 쪽을 짧게 적는다", async () => {
+  const { voiceLeft, voiceShort } = await import("./quota-status.ts");
+  assert.deepEqual([396, 60, 59.9, 1, 0, -5].map(voiceShort), ["6분", "1분", "59초", "1초", "0분", "0분"]);
+  const usage = (day: number, month: number) => ({ call_limit_seconds: 300, active_call: false, day: { limit_seconds: 600, used_seconds: day, reset_at: 1_800_000_000 }, month: { limit_seconds: 1800, used_seconds: month, reset_at: 1_800_000_000 } });
+  assert.deepEqual(voiceLeft(usage(204, 780)), { seconds: 396, monthSeconds: 1020, ratio: 0.66, state: "ok", byMonth: false });
+  assert.deepEqual(voiceLeft(usage(510, 780)), { seconds: 90, monthSeconds: 1020, ratio: 0.15, state: "low", byMonth: false });
+  // 오늘은 10분이 남았어도 이번 달이 2분뿐이면 2분만 쓸 수 있다.
+  assert.deepEqual(voiceLeft(usage(0, 1680)), { seconds: 120, monthSeconds: 120, ratio: 0.2, state: "ok", byMonth: true });
+  assert.equal(voiceLeft(usage(600, 780)).state, "out");
+  assert.equal(voiceLeft(usage(0, 1800.4)).state, "out");
+});

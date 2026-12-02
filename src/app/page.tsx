@@ -18,6 +18,7 @@ import { useAccountActivity } from "./use-account-activity";
 import { useAccountProfile } from "./use-account-profile";
 import { type Realtime, type Handlers } from "@/lib/realtime";
 import { connectLive } from "@/lib/live";
+import { INPUT_BANDS } from "@/lib/input-audio-meter";
 import { muteSfx } from "@/lib/sfx";
 import { displayNameForServer } from "@/lib/friends";
 import { requestQuotaStatus } from "@/lib/quota-status";
@@ -37,11 +38,13 @@ import ComingSoon, { type SoonFeature } from "./ComingSoon";
 import { ConfirmDialog } from "./ui/ConfirmDialog";
 import Customize from "./Customize";
 import Drawer from "./Drawer";
+import Settings from "./Settings";
 import { pendingFriendInvite } from "@/lib/friend-connections";
 import Friends from "./Friends";
 import HomeScreen from "./HomeScreen";
 import GetHelp from "./GetHelp";
 import Report, { type ReportMode } from "./Report";
+import { PageReveal } from "./ui/PageReveal";
 import Onboarding from "./Onboarding";
 import MemberBasicsStage from "./MemberBasicsStage";
 import { MemberBasicsContext } from "./member-basics-context";
@@ -135,11 +138,14 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetNote, setResetNote] = useState<{ text: string; error?: boolean } | null>(null); // 처음부터 다시 만들기의 진행·실패
   const [customizing, setCustomizing] = useState(false);
+  const [showSettings, setShowSettings] = useState(false); // 설정(전체 화면). 리포트·캐릭터 꾸미기와 같이 메뉴 위에 열리고, 뒤로 가면 밑에 열려 있던 메뉴로 돌아온다.
   const [showFriends, setShowFriends] = useState(() => Boolean(pendingFriendInvite()));
   const [headline, setHeadline] = useState<string | null>(null);
   const headlineLocked = useRef(false);
   const openingLine = safeHomeOpener(headline);
   const outputLevel = useRef(0);
+  // 내 말소리의 대역별 세기(화면 아래 이퀄라이저). 음성이 끝나면 다시 0으로 둔다.
+  const inputLevels = useRef<Float32Array>(new Float32Array(INPUT_BANDS));
   const voiceClickedAt = useRef<number | undefined>(undefined);
   const outputShape = useRef<import("@/lib/mouth-shape").MouthShape>("rest");
   // 음성 대화 중에는 효과음이 마이크에 섞이지 않게 모두 쉰다.
@@ -324,6 +330,7 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
       let lastStatus: string | null = null; // 분석: 고양이 말이 끝난 순간(말하는 중 → 다른 상태)을 알아본다
       const handlers: Handlers = {
         onOutputLevel: (level, shape) => { if (current()) { outputLevel.current = level; outputShape.current = shape; } },
+        onInputLevels: (bands) => { if (current()) inputLevels.current = bands; },
         onStatus: (next) => {
           if (!current()) return;
           if (lastStatus === "speaking" && next !== "speaking") voiceCatStopped();
@@ -463,6 +470,7 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
   /** 인사이트에서 고른 이야기 씨앗: 홈의 글 대화를 열고 몽글이가 그 주제로 먼저 말을 건다. */
   function startSeed(opener: string) {
     setReportMode(null);
+    setShowMenu(false); // 리포트 밑에 열려 있던 메뉴도 닫고 홈의 글 대화로 간다
     openText();
     session.current ??= { id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, startedAt: Date.now(), messages: [] };
     add({ role: "assistant", content: opener, at: Date.now() });
@@ -515,8 +523,6 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
 
   if (showFriends) return <Friends userId={userId} who={who} onBack={() => setShowFriends(false)} />;
 
-  if (reportMode) return <Report syncError={activity.error} key={reportMode} mode={reportMode} who={who} nickname={profile?.nickname || undefined} accessToken={accessToken} onBack={() => setReportMode(null)} onSeed={startSeed} onDecorate={() => { setReportMode(null); account.clearSaveError(); setCustomizing(true); }} />;
-
   const listening = !error && hasMic && micOn && (status === "listening" || status === "idle");
 
   {
@@ -534,6 +540,7 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
         menuButtonRef={menuButtonRef}
         outputLevel={outputLevel}
         outputShape={outputShape}
+        inputLevels={inputLevels}
         chat={{
           open: typing,
           messages: history.messages,
@@ -575,14 +582,10 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
         {micAsk.sheet}
         <Drawer
           open={showMenu}
-          profile={me}
           onClose={() => setShowMenu(false)}
-          onLibrary={() => {
-            setShowMenu(false);
-            openReport("library");
-          }}
+          // 리포트·캐릭터 꾸미기·설정은 메뉴를 닫지 않고 그 위에 연다. 메뉴 모양에서 넓어지고, 뒤로 가면 메뉴로 줄어든다.
+          onLibrary={() => openReport("library")}
           onCustomize={() => {
-            setShowMenu(false);
             account.clearSaveError(); // 앞서 실패한 초기화의 오류를 캐릭터 화면에 끌고 가지 않는다
             setCustomizing(true);
           }}
@@ -594,26 +597,9 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
             setShowMenu(false);
             showSoon("friends");
           }}
-          onSignOut={() => { void signOut(); }}
+          onSettings={() => setShowSettings(true)}
+          covered={showSettings || customizing || !!reportMode}
           loadQuota={async (signal) => requestQuotaStatus(await accessToken(), signal)}
-          onReset={devToolsVisible() ? () => setConfirmReset(true) : undefined}
-          onSaveNickname={(nickname) => account.save({ ...profile, nickname })}
-          onWithdraw={async () => {
-            const client = browserSupabase();
-            if (!client) return false;
-            try {
-              if (await withdrawMember(client, AbortSignal.timeout(10000)) !== "ok") return false;
-            } catch { return false; }
-            // 서버 세션은 이미 지워졌다. 음성·글 대화를 닫고, 이 기기의 계정 기록을 지운 뒤 로그아웃한다.
-            // 기록을 지우기 전에 계정 소유자를 비워 남은 작업이 다시 쓰지 못하게 한다.
-            connectionAttempt.current += 1; voiceRequest.current?.abort(); rt.current?.close(); rt.current = null;
-            chatRequest.current?.abort(); chatQueue.current?.cancel();
-            setLocalOwner(null);
-            const storage = (name: "localStorage" | "sessionStorage") => { try { return window[name]; } catch { return undefined; } };
-            clearAccountStorage(userId, [storage("localStorage"), storage("sessionStorage")]);
-            void signOut(WITHDRAW_DONE_MESSAGE);
-            return true;
-          }}
         />
         {confirmReset && (
           <ConfirmDialog
@@ -622,9 +608,10 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
             confirmLabel="초기화"
             onCancel={() => setConfirmReset(false)}
             onConfirm={() => {
-              // 메뉴를 닫아 홈에서 진행·실패를 보이게 한다. 실패하면 설정은 그대로 두고 알린다.
+              // 메뉴·설정을 닫아 홈에서 진행·실패를 보이게 한다. 실패하면 설정은 그대로 두고 알린다.
               setConfirmReset(false);
               setShowMenu(false);
+              setShowSettings(false);
               setResetNote({ text: "설정을 초기화하고 있어요…" });
               void account.save(null).then(ok => {
                 // 홈을 새로 열어 음성·글 대화와 화면 상태를 모두 닫고 캐릭터 만나기부터 시작한다(새로 고침 없이).
@@ -632,6 +619,42 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
                 account.clearSaveError();
                 setResetNote({ text: "설정을 초기화하지 못했어요. 연결을 확인하고 다시 시도해 주세요.", error: true });
               });
+            }}
+          />
+        )}
+        {reportMode && (
+          <PageReveal key={reportMode} label="리포트" onClosed={() => setReportMode(null)} covered={customizing} className="report-reveal">
+            {(close) => <Report syncError={activity.error} mode={reportMode} who={who} nickname={profile?.nickname || undefined} accessToken={accessToken} onBack={close} onSeed={startSeed}
+              // '이야기하러 가기': 밑에 열려 있던 메뉴도 닫고 홈으로 간다.
+              onTalk={() => { setShowMenu(false); close(); }}
+              onDecorate={() => { account.clearSaveError(); setCustomizing(true); }} />}
+          </PageReveal>
+        )}
+        {showSettings && (
+          <Settings
+            profile={me}
+            onClose={() => setShowSettings(false)}
+            onCustomize={() => { account.clearSaveError(); setCustomizing(true); }}
+            covered={customizing}
+            onSignOut={() => { void signOut(); }}
+            onReset={devToolsVisible() ? () => setConfirmReset(true) : undefined}
+            onSaveNickname={(nickname) => account.save({ ...profile, nickname })}
+            onSaveCompanion={(companion) => account.save({ ...profile, companion })}
+            onWithdraw={async () => {
+              const client = browserSupabase();
+              if (!client) return false;
+              try {
+                if (await withdrawMember(client, AbortSignal.timeout(10000)) !== "ok") return false;
+              } catch { return false; }
+              // 서버 세션은 이미 지워졌다. 음성·글 대화를 닫고, 이 기기의 계정 기록을 지운 뒤 로그아웃한다.
+              // 기록을 지우기 전에 계정 소유자를 비워 남은 작업이 다시 쓰지 못하게 한다.
+              connectionAttempt.current += 1; voiceRequest.current?.abort(); rt.current?.close(); rt.current = null;
+              chatRequest.current?.abort(); chatQueue.current?.cancel();
+              setLocalOwner(null);
+              const storage = (name: "localStorage" | "sessionStorage") => { try { return window[name]; } catch { return undefined; } };
+              clearAccountStorage(userId, [storage("localStorage"), storage("sessionStorage")]);
+              void signOut(WITHDRAW_DONE_MESSAGE);
+              return true;
             }}
           />
         )}

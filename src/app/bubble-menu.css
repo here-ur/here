@@ -1,0 +1,47 @@
+/* 말풍선 꾹 누르기 메뉴(레퍼런스: iOS 메시지, 2026-11-30 사용자 요청). 반응은 시안이라 저장하지 않는다. */
+.bubble-menu { position: absolute; inset: 0; z-index: 60; }
+.bubble-menu-scrim { position: absolute; inset: 0; background: rgb(40 28 18 / 24%); backdrop-filter: blur(14px); }
+.bubble-menu-stack { position: absolute; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: calc(100% - 32px); }
+.bubble-menu-stack[data-role="user"] { align-items: flex-end; }
+
+.bubble-menu-reactions { display: flex; gap: 2px; padding: 6px; border-radius: 999px; background: #fff; box-shadow: 0 12px 30px -14px rgb(40 28 18 / 55%); transform-origin: 28px 100%; }
+.bubble-menu-reactions button { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 50%; font-size: 24px; line-height: 1; transition: scale 140ms ease, background-color 140ms ease; }
+.bubble-menu-reactions button[aria-pressed="true"] { background: #ECE8DF; }
+.bubble-menu-reactions button:active { scale: 1.2; }
+.bubble-menu .bubble-menu-reactions button:focus-visible { outline: 2px solid var(--color-cat-ink); outline-offset: -2px; }
+
+/* 떠오른 말풍선: 목록의 말풍선과 같은 모양에 그림자만 더한다. 아주 긴 답은 안에서 스크롤한다. */
+.bubble-menu-bubble { position: relative; margin: 0; }
+/* 너비는 목록에서 잰 값을 그대로 써서 줄바꿈이 같다(max-width를 두면 떠 있는 상자 안에서 너비가 줄어든다). */
+.bubble-menu .bubble-menu-bubble > :is(p, .home-message-bubble) { max-width: none; max-height: 46cqh; overflow-y: auto; box-shadow: 0 16px 36px -16px rgb(40 28 18 / 55%); overscroll-behavior: contain; scrollbar-width: none; }
+.bubble-menu-bubble > :is(p, .home-message-bubble)::-webkit-scrollbar { display: none; }
+
+.bubble-menu-list { min-width: 220px; overflow: hidden; border-radius: 16px; background: rgb(255 255 255 / 94%); box-shadow: 0 16px 36px -18px rgb(40 28 18 / 55%); transform-origin: 0 0; }
+.bubble-menu-stack[data-role="user"] .bubble-menu-list { transform-origin: 100% 0; }
+.bubble-menu-time { margin: 0; padding: 11px 16px 10px; border-bottom: 1px solid rgb(41 41 39 / 8%); color: var(--color-cat-muted); font-size: 12px; font-weight: 500; }
+.bubble-menu-list button { display: flex; width: 100%; min-height: 48px; align-items: center; justify-content: space-between; gap: 16px; padding: 0 16px; color: var(--color-cat-ink); font-size: 15px; font-weight: 500; text-align: left; }
+.bubble-menu-list button:active { background: rgb(41 41 39 / 6%); }
+/* 홈의 기본 초점 테두리(갈색, 4px 바깥)는 상자에 잘려 줄처럼 보여서 안쪽 테두리로 바꾼다. */
+.bubble-menu .bubble-menu-list button:focus-visible { outline: 2px solid var(--color-cat-ink); outline-offset: -2px; }
+
+/* 목록 말풍선에 붙는 내 반응: 오른쪽 위 모서리에 걸친 흰 동그라미. */
+.home-reaction { position: absolute; top: -14px; right: -10px; display: grid; width: 30px; height: 30px; place-items: center; border-radius: 50%; background: #fff; box-shadow: 0 3px 10px -3px rgb(40 28 18 / 40%); font-size: 15px; line-height: 1; }
+.home-message[data-reacted] { margin-top: 20px; }
+
+/* 꾹 누르는 동안 말풍선이 살짝 눌린다(0.45초 뒤 메뉴가 열린다). 휴대폰에서는 기본 글자 선택·길게 누르기 메뉴를 끈다(복사는 메뉴로). */
+.home-message > :is(p, .home-message-bubble) { -webkit-tap-highlight-color: transparent; }
+.home-message > [data-pressing] { scale: .96; transition: scale 450ms ease; }
+@media (pointer: coarse) {
+  .home-messages .home-message > :is(p, .home-message-bubble) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+}
+
+@keyframes bubble-menu-fade { from { opacity: 0; } }
+@keyframes bubble-menu-pop { from { opacity: 0; scale: .5; } }
+@keyframes bubble-menu-lift { from { scale: .96; } 60% { scale: 1.03; } }
+@media (prefers-reduced-motion: no-preference) {
+  .bubble-menu-scrim { animation: bubble-menu-fade 200ms ease both; }
+  .bubble-menu-reactions { animation: bubble-menu-pop 340ms cubic-bezier(.3, 1.4, .5, 1) 40ms both; }
+  .bubble-menu-bubble > :is(p, .home-message-bubble) { animation: bubble-menu-lift 300ms ease both; }
+  .bubble-menu-list { animation: bubble-menu-pop 300ms cubic-bezier(.3, 1.3, .5, 1) 60ms both; }
+  .home-reaction { animation: bubble-menu-pop 360ms cubic-bezier(.3, 1.5, .5, 1) both; }
+}

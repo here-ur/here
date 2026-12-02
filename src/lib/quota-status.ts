@@ -54,3 +54,22 @@ export function voiceTimeLeft(period: VoiceUsage['day']): string {
  const seconds=Math.max(0,Math.floor(period.limit_seconds-period.used_seconds));
  return `${Math.floor(seconds/60)}분 ${seconds%60}초`;
 }
+
+/** 메뉴에 짧게 적는 남은 음성 시간. 1분 이상이면 분만(내림), 1분 미만이면 초만 적는다. */
+export function voiceShort(seconds: number): string {
+  const left = Math.max(0, Math.floor(seconds));
+  return left >= 60 ? `${Math.floor(left / 60)}분` : left > 0 ? `${left}초` : "0분";
+}
+
+export type VoiceLeft = { seconds: number; monthSeconds: number; ratio: number; state: QuotaSummary["state"]; byMonth: boolean };
+
+/** 지금 쓸 수 있는 음성 시간. 오늘 남은 시간과 이번 달 남은 시간 중 적은 쪽이다(달 한도가 먼저 닳으면 byMonth).
+ * 막대·부족 상태는 글 대화와 같은 기준(하루 한도의 20% 미만이면 low, 0이면 out)으로 계산한다. */
+export function voiceLeft(voice: VoiceUsage): VoiceLeft {
+  const left = (period: VoiceUsage["day"]) => Math.max(0, Math.floor(period.limit_seconds - period.used_seconds));
+  const day = left(voice.day);
+  const monthSeconds = left(voice.month);
+  const seconds = Math.min(day, monthSeconds);
+  const ratio = seconds / voice.day.limit_seconds;
+  return { seconds, monthSeconds, ratio, state: seconds === 0 ? "out" : ratio < 0.2 ? "low" : "ok", byMonth: monthSeconds < day };
+}
