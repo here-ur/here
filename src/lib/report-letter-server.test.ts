@@ -46,7 +46,7 @@ test("편지는 Runyour Responses에 json_schema로 한 번만 묻고, 걸러 �
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, "https://api.runyour.ai/v1/responses");
   assert.equal(new Headers(calls[0].init.headers).get("authorization"), `Bearer ${TEST_KEY}`);
-  assert.equal(calls[0].body.model, "openai/gpt-5.6-sol");
+  assert.equal(calls[0].body.model, "openai/gpt-6-luna");
   assert.equal(calls[0].body.store, false);
   assert.equal(calls[0].body.stream, false);
   assert.deepEqual(calls[0].body.reasoning, { effort: "low" });

@@ -6,7 +6,7 @@ import ListItem from "framework7-react/components/list-item.js";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import "./drawer-menu.css";
-import { type QuotaStatus, quotaSummary, quotaTotal, voiceLeft, voiceShort } from "@/lib/quota-status";
+import { type QuotaStatus, voiceTimeLeft } from "@/lib/quota-status";
 import { Icon } from "./art";
 import { SWIPE_IGNORE_SELECTOR, SWIPE_SETTLE_MS, swipeCloses, swipeOffset, swipeStart } from "@/lib/drawer-swipe";
 
@@ -30,17 +30,14 @@ function MenuItem({ icon, title, after, onClick, danger, chevron = true }: { ico
   );
 }
 
-/** 서버의 실제 남은 대화량. 글과 음성을 합쳐 막대 하나와 퍼센트로 보여 준다(2026-11-30, 사용자 결정).
- * 화면에는 퍼센트만 두고, 글 횟수·음성 시간은 화면 읽기 프로그램에만 읽어 준다. */
+/** 글 대화는 무제한이므로 메뉴에는 음성 잔여 시간만 표시한다. */
 function QuotaLine({ status }: { status: QuotaStatus }) {
-  const { percent, state } = quotaTotal(status);
-  const detail = `글 ${quotaSummary(status).chatLeft}번${status.voice ? `, 음성 ${voiceShort(voiceLeft(status.voice).seconds)}` : ""}`;
+  if (!status.voice) return null;
+  const counts = `오늘 ${voiceTimeLeft(status.voice.day)} · 이번 달 ${voiceTimeLeft(status.voice.month)}`;
   return (
-    <div role="group" aria-label={`오늘 남은 대화 ${percent}%. ${detail} 남았어요.${state === "out" ? " 한국 시간 자정에 다시 채워져요." : ""}`} className="here-menu-quota" data-state={state}>
-      <span aria-hidden="true" className="here-menu-quota-track">
-        <span className="here-menu-quota-fill" style={{ width: `${percent}%` }} />
-      </span>
-      <p aria-hidden="true" className="here-menu-quota-label"><b>{percent}%</b><span>오늘 남은 대화</span></p>
+    <div role="group" aria-label={`남은 음성 대화: ${counts}`} className="here-menu-quota">
+      <p aria-hidden="true" className="here-menu-quota-label"><span>오늘 남은 음성</span><b>{voiceTimeLeft(status.voice.day)}</b></p>
+      <p aria-hidden="true" className="here-menu-quota-label"><span>이번 달 남은 음성</span><b>{voiceTimeLeft(status.voice.month)}</b></p>
     </div>
   );
 }

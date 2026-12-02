@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { markMicrophoneNoticeSeen, microphoneAskStep, microphoneErrorMessage, microphoneNoticeSeen, microphonePermission, requestMicrophonePermission } from "@/lib/microphone-permission";
+import { markMicrophoneNoticeSeen, microphoneAskStep, microphoneErrorMessage, requestMicrophoneOnEntry, microphonePermission, requestMicrophonePermission } from "@/lib/microphone-permission";
 import Sheet from "./Sheet";
 import { Icon } from "./art";
 import { Button } from "./ui/Button";
@@ -10,9 +10,17 @@ import "./first-run.css";
 
 const BLOCKED = "마이크가 차단돼 있어요. 브라우저의 사이트 설정에서 허용하거나, 글로 먼저 이야기할 수 있어요.";
 
-/** 마이크 안내 시트. 홈에서 마이크 버튼을 처음 누를 때 홈 위에 작게 올라온다(써 보기 전에 미리 묻지 않는다).
- * 허용하면 권한을 확인하고(확인용 스트림은 바로 끊는다) 곧바로 음성 대화를 시작한다. 그때부터 목소리는 답변을 만들려고 AI 서비스로 가므로,
- * 안내 문구도 그렇게 말한다. '지금은 글로'는 글 입력창을 연다. 바깥 누르기·Escape는 닫기만 한다. */
+/** 앱 진입 시 Chrome 권한이 미결정이면 한 번 요청한다. 통화는 시작하지 않는다. */
+export function MicrophonePermissionOnEntry() {
+  useEffect(() => {
+    void requestMicrophoneOnEntry(navigator, window.isSecureContext).catch(() => {
+      // Dismissal/OS blocking must not interrupt entry. The microphone button shows recovery help.
+    });
+  }, []);
+  return null;
+}
+
+/** 진입 요청을 닫았거나 브라우저가 자동 요청을 지원하지 않을 때 쓰는 안내 시트. */
 export function MicrophonePermissionSheet({ busy, error, onAllow, onText, onClose }: {
   busy: boolean; error: string; onAllow: () => void; onText: () => void; onClose: () => void;
 }) {
@@ -29,19 +37,18 @@ export function MicrophonePermissionSheet({ busy, error, onAllow, onText, onClos
   </Sheet>;
 }
 
-/** 홈의 마이크 버튼에 붙이는 안내 흐름. ask()는 권한이 이미 있거나 안내를 거쳐 허용했으면 바로 start를 부르고,
- * 아니면 시트를 띄운다(판단은 microphoneAskStep). 시트에서 허용하면 권한을 확인한 뒤 start를 부른다.
- * 허용 뒤에는 시트를 닫고 음성을 시작한 다음 focusVoice로 포커스를 옮긴다. 시트가 돌려주려는 마이크 버튼은 연결하는 동안 눌리지 않아
- * 포커스가 사라지기 때문이다(홈은 '음성 대화 종료' 버튼으로 옮긴다).
- * 글을 고르면 같은 클릭 안에서 시트를 닫고 글 입력창을 연 뒤 focusText로 입력칸에 포커스를 옮겨, 휴대폰 키보드가 바로 열린다. */
+/** 마이크를 누를 때 실제 권한을 다시 확인하고, 허용된 경우에만 바로 음성을 시작한다. */
 export function useMicrophoneAsk(start: () => void, toText: () => void, focusText?: () => void, focusVoice?: () => void) {
   const [sheet, setSheet] = useState<{ busy: boolean; error: string } | null>(null);
   const checking = useRef(false);
 
   async function ask() {
     if (checking.current) return;
-    const context = { seen: microphoneNoticeSeen(), supported: Boolean(navigator.mediaDevices?.getUserMedia) };
-    if (microphoneAskStep(context) === "start") { start(); return; }
+    const context = { supported: window.isSecureContext && Boolean(navigator.mediaDevices?.getUserMedia) };
+    if (!context.supported) {
+      setSheet({ busy: false, error: window.isSecureContext ? "이 브라우저에서는 마이크를 사용할 수 없어요. Chrome에서 Here를 열어 주세요." : "마이크는 HTTPS 주소나 localhost에서 사용할 수 있어요. 보안 연결로 Here를 열어 주세요." });
+      return;
+    }
     checking.current = true;
     try {
       const step = microphoneAskStep({ ...context, permission: await microphonePermission(navigator) });

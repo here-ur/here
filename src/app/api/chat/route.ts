@@ -9,7 +9,6 @@ import { createMemoryService, memoryEnabled } from "@/lib/memory";
 import { supabaseMemoryStore } from "@/lib/memory-store";
 import { requireMemoryConsent } from "@/lib/memory-access";
 import { requireApiQuota } from "@/lib/api-quota";
-import { withTextQuota } from '@/lib/text-quota';
 import { contextStore, createConversationContext } from '@/lib/conversation-context';
 import { processContextMaintenance } from '@/lib/context-maintenance';
 import { requireCipher } from '@/lib/conversation-cipher';
@@ -50,12 +49,12 @@ export async function POST(request: Request) {
         && Number.isFinite(h.userAt) && Number.isFinite(h.assistantAt)) history=h;
     } catch { /* Main request validation returns the user-facing error. */ }
   }
-  // 하루 40회 같은 사용량 429는 정상 한도라 빼고, AI 답변을 만든 결과만 본다(AI 한도 429·5xx).
+  // 분당 요청 보호는 위에서 검사하고, AI 응답 실패만 기록한다.
   const replied = (response: Response) => {
     if (isServerFailure(response.status)) after(() => reportError(access.supabase, 'chat.reply', { status: response.status }));
     return response;
   };
-  return withTextQuota(access.supabase, () => chatResponse(request, {
+  return chatResponse(request, {
     onboardingAnswers: access.onboardingAnswers,
     hereName: access.hereName,
     prepareContext,
@@ -81,5 +80,5 @@ export async function POST(request: Request) {
     baseUrl: process.env.RUNYOUR_BASE_URL,
     model: process.env.CHAT_MODEL,
     memory: memory ? { recall: memory.recall, schedule: messages => { if (historyVersion !== "v1" && historyVersion !== "v2") after(async () => { await memory.remember(messages); await processContextMaintenance(access.supabase, memoryConfig); }); } } : undefined,
-  }).then(replied));
+  }).then(replied);
 }

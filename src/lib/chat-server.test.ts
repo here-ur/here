@@ -67,7 +67,7 @@ test("채팅은 Runyour 키와 확정한 모델·endpoint만 사용한다", asyn
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, "https://api.runyour.ai/v1/responses");
   assert.equal(new Headers(calls[0].init.headers).get("authorization"), `Bearer ${TEST_KEY}`);
-  assert.equal(calls[0].body.model, "openai/gpt-5.6-sol");
+  assert.equal(calls[0].body.model, "openai/gpt-6-luna");
   assert.equal(calls[0].body.stream, false);
   assert.deepEqual(calls[0].body.reasoning, { effort: "medium" });
   assert.equal(calls[0].body.max_output_tokens, 4_096);
@@ -89,7 +89,7 @@ test("채팅은 Runyour 키와 확정한 모델·endpoint만 사용한다", asyn
 
 test("답변 모델과 기억 처리는 Runyour 키를 쓰고 OpenAI 키로 대체하지 않는다", async () => {
   const route = readFileSync(new URL("../app/api/chat/route.ts", import.meta.url), "utf8");
-  const chatConfig = route.slice(route.indexOf("() => chatResponse"));
+  const chatConfig = route.slice(route.indexOf("return chatResponse"));
   assert.deepEqual([...chatConfig.matchAll(/process\.env\.([A-Z_]+)/g)].map((match) => match[1]), ["RUNYOUR_API_KEY", "RUNYOUR_BASE_URL", "CHAT_MODEL"]);
   assert.doesNotMatch(route, /OPENAI_API_KEY/);
   const { config, calls } = provider();
@@ -101,7 +101,7 @@ test("답변 모델과 기억 처리는 Runyour 키를 쓰고 OpenAI 키로 대�
 
 test("명시한 서버 base URL과 모델을 적용하고 trailing slash를 정리한다", async () => {
   const { config, calls } = provider();
-  const response = await chatResponse(request(), { ...config, baseUrl: "https://api.runyour.ai/v1/", model: "openai/gpt-5.6-sol" });
+  const response = await chatResponse(request(), { ...config, baseUrl: "https://api.runyour.ai/v1/", model: "openai/gpt-6-luna" });
   assert.equal(response.status, 200);
   assert.equal(calls[0].url, "https://api.runyour.ai/v1/responses");
 });

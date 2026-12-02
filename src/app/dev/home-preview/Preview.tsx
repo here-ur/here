@@ -15,17 +15,17 @@ import type { QuotaStatus } from "@/lib/quota-status";
 import type { Msg } from "@/lib/log";
 import { INPUT_BANDS, createInputAudioMeter } from "@/lib/input-audio-meter";
 
-// 메뉴 아래 "오늘 남은 대화" 막대를 여러 상태로 보려는 예시 숫자(글 40번·음성 하루 10분·한 달 30분). 실제 앱은 /api/quota에서 받아 온다.
+// 글 무제한·음성 잔여 시간의 여러 상태를 확인한다. 실제 앱은 /api/quota에서 받아 온다.
 const SAMPLE_RESET = Math.floor((Date.now() + 9 * 3600000) / 86400000 + 1) * 86400 - 9 * 3600;
 const sampleQuota = (chatUsed: number, voice?: [day: number, month: number]): QuotaStatus => ({
-  chat: { limit: 40, used: chatUsed }, realtime: { limit: 60, used: 0 }, resetAt: SAMPLE_RESET,
+  chat: { limit: null, used: chatUsed }, realtime: { limit: 60, used: 0 }, resetAt: SAMPLE_RESET,
   ...(voice ? { voice: { call_limit_seconds: 300, active_call: false, day: { limit_seconds: 600, used_seconds: voice[0], reset_at: SAMPLE_RESET }, month: { limit_seconds: 1800, used_seconds: voice[1], reset_at: SAMPLE_RESET + 20 * 86400 } } } : {}),
 });
 const QUOTA_CASES = [
   { key: "full", label: "그대로", status: sampleQuota(0, [0, 0]) },
   { key: "ok", label: "넉넉", status: sampleQuota(9, [204, 780]) },
   { key: "low", label: "적음", status: sampleQuota(35, [510, 1290]) },
-  { key: "out", label: "다 씀", status: sampleQuota(40, [600, 1500]) },
+  { key: "out", label: "다 씀", status: sampleQuota(120, [600, 1500]) },
 ] as const;
 
 // 글 대화의 안내 칩("대화는 30일 동안 남아요")과 날짜 칩(오늘·어제·날짜)을 보려는 예시 대화.
@@ -44,7 +44,7 @@ const SAMPLE_EARLIER = [
 
 export default function Preview() {
   const [menu, setMenu] = useState(false);
-  // 메뉴의 "오늘 남은 대화" 막대를 메뉴를 연 채로 여러 상태로 바꿔 본다.
+  // 메뉴의 음성 잔여 시간을 메뉴를 연 채로 여러 상태로 바꿔 본다.
   const [quotaCase, setQuotaCase] = useState<(typeof QUOTA_CASES)[number]["key"]>("ok");
   const [screen, setScreen] = useState<"home" | "library" | "insight" | "friends">("home");
   const [soon, setSoon] = useState<{ feature: SoonFeature; n: number } | null>(null);

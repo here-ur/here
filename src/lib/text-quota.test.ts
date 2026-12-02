@@ -1,10 +1,9 @@
+// Historical 0034 migration contract. Current /api/chat does not use this ledger.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
-import type { SupabaseClient } from '@supabase/supabase-js';
-import { withTextQuota } from './text-quota.ts';
 
 const a = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const b = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -98,34 +97,4 @@ test('expired reservations release capacity; previous KST day does not reduce to
     await f.user(a);
     assert.equal((await f.status()).used, 0);
   } finally { await f.db.close(); }
-});
-
-test('server wrapper charges only valid successful replies and never exposes capability', async () => {
-  for (const [response, expected] of [[Response.json({reply:'answer'}),true], [Response.json({error:'provider'}, {status:502}),false], [Response.json({reply:''}),false]] as const) {
-    const calls: Array<{name:string;args:Record<string,unknown>}> = [];
-    const client = { rpc(name:string,args:Record<string,unknown>) {
-      calls.push({name,args});
-      return { abortSignal: async () => ({data:name==='reserve_text_usage'?{allowed:true,retry_after:0}:true,error:null}) };
-    } } as unknown as SupabaseClient;
-    const result = await withTextQuota(client, async () => response);
-    assert.equal(calls[1].args.p_success, expected);
-    assert.equal(createHash('sha256').update(calls[1].args.p_token as string).digest('hex'), calls[0].args.p_token_hash);
-    assert.doesNotMatch(await result.text(), new RegExp(calls[1].args.p_token as string));
-  }
-});
-
-test('quota denial/DB outage skip paid generation; lost commit reply retries same reservation', async () => {
-  for (const data of [null, {allowed:false,retry_after:300,code:'text_daily_limit'}]) {
-    const client = {rpc:()=>({abortSignal:async()=>({data,error:null})})} as unknown as SupabaseClient;
-    const result = await withTextQuota(client, async()=>{throw Error('must not generate');});
-    assert.equal(result.status, data ? 429 : 503);
-  }
-  let attempts = 0, firstToken: unknown;
-  const client = {rpc:(name:string,args:Record<string,unknown>)=>({abortSignal:async()=>{
-    if(name==='reserve_text_usage') return {data:{allowed:true,retry_after:0},error:null};
-    if(attempts++===0) {firstToken=args.p_token;throw Error('lost commit response');}
-    assert.equal(args.p_token,firstToken);return {data:true,error:null};
-  }})} as unknown as SupabaseClient;
-  assert.equal((await withTextQuota(client,async()=>Response.json({reply:'ok'}))).status,200);
-  assert.equal(attempts,2);
 });
