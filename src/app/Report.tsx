@@ -33,6 +33,7 @@ import { Crisis109, Shell, type Who } from "./Conversation";
 import Garden from "./Garden";
 import SkyBackdrop from "./SkyBackdrop";
 import { Dialog } from "./ui/Dialog";
+import { BackButton } from "./ui/BackButton";
 import { MoodFace } from "./mood";
 import "./report.css";
 
@@ -79,6 +80,8 @@ export type ReportViewProps = {
   choice: "on" | "off" | null;
   skyState: "idle" | "picking" | "failed";
   onBack: () => void;
+  /** '이야기하러 가기'류 버튼: 리포트를 닫고 홈으로 간다. 없으면 뒤로와 같다. */
+  onTalk?: () => void;
   onPickSky: (date: string, sky: SkyId | undefined) => void;
   onChoice: (choice: "on" | "off") => void;
   onArchive?: () => void;
@@ -205,7 +208,7 @@ function useWeekSwipe(ref: React.RefObject<HTMLElement | null>, canPrev: boolean
   }, [ref]);
 }
 
-function LibraryView({ syncError, who, days, now, choice, skyState, letter, onBack, onPickSky, onChoice }: ReportViewProps) {
+function LibraryView({ syncError, who, days, now, choice, skyState, letter, onBack, onTalk = onBack, onPickSky, onChoice }: ReportViewProps) {
   // 표정을 누르면 화면을 바꾸지 않고 표정 고르기 팝업을 띄운다. 닫으면 누른 날짜로 포커스가 돌아간다.
   const [openDate, setOpenDate] = useState<string | null>(null);
   const openDay = openDate ? days.find((d) => d.date === openDate) : undefined;
@@ -241,10 +244,8 @@ function LibraryView({ syncError, who, days, now, choice, skyState, letter, onBa
       <div ref={scrollRef} className="report-home-scroll">
         <section className="report-home-top motion-safe:animate-screen-in" aria-labelledby="report-week">
           <header className="report-home-bar">
-            <Button variant="plain" onClick={onBack} aria-label="처음 화면으로" className="report-home-back ui-press">
-              {/* eslint-disable-next-line @next/next/no-img-element -- 시안에서 받은 작은 아이콘 */}
-              <img src="/report/back.svg" alt="" width={24} height={24} />
-            </Button>
+            {/* 뒤로 버튼은 캐릭터 꾸미기·설정과 같은 공통 버튼(같은 시안 화살표). */}
+            <BackButton label="뒤로" onClick={onBack} className="report-home-back" />
             <h1 className="report-home-title">리포트</h1>
           </header>
           {/* 주 넘기기: 가운데에 달력 아이콘과 주 날짜를 두고, 화살표는 바로 양옆에 둔다. 쪽이 넘어가도 이 줄은 자리를 지켜서, 버튼을 이어 눌러도 포커스를 잃지 않는다.
@@ -262,7 +263,7 @@ function LibraryView({ syncError, who, days, now, choice, skyState, letter, onBa
           </div>
           <div key={offset} data-from={from} className="report-home-body report-swipe">
             {syncError && <p role="status" className="report-status">{syncError}</p>}
-            <WeekStrip week={week} current={offset === 0} empty={!days.some((d) => d.said > 0)} onOpen={setOpenDate} onTalk={onBack} />
+            <WeekStrip week={week} current={offset === 0} empty={!days.some((d) => d.said > 0)} onOpen={setOpenDate} onTalk={onTalk} />
             {choice === null ? (
               <div className="report-consent">
                 <div className="min-w-0 flex-1">
@@ -280,7 +281,7 @@ function LibraryView({ syncError, who, days, now, choice, skyState, letter, onBa
 
         <div className="report-topics-wrap motion-safe:animate-screen-in [animation-delay:50ms]">
           <div key={offset} data-from={from} className="report-swipe">
-            <Topics words={words} current={offset === 0} onTalk={onBack} />
+            <Topics words={words} current={offset === 0} onTalk={onTalk} />
           </div>
         </div>
 
@@ -600,7 +601,7 @@ function DayPopup({ date, day, today, choice, onClose, onPickSky }: {
 }
 
 /** 인사이트·라이브러리: 열 때 원문을 날짜별 숫자로 옮기고, 허락했으면 지난 날 하늘을 한 번에 골라 두고 이번 주 편지를 받아 둔다. */
-export default function Report({ syncError, mode, who, nickname, onBack, accessToken, onSeed, onDecorate }: { syncError?: string; mode: ReportMode; who: Who; nickname?: string; onBack: () => void; accessToken: () => Promise<string>; onSeed?: (opener: string) => void; onDecorate?: () => void }) {
+export default function Report({ syncError, mode, who, nickname, onBack, onTalk, accessToken, onSeed, onDecorate }: { syncError?: string; mode: ReportMode; who: Who; nickname?: string; onBack: () => void; onTalk?: () => void; accessToken: () => Promise<string>; onSeed?: (opener: string) => void; onDecorate?: () => void }) {
   const [now] = useState(() => Date.now());
   const [sessions] = useState<Session[]>(() => loadLog());
   const [days, setDays] = useState<DayStat[]>(() => syncReport(loadStoredSessions(), Date.now(), [who.name]));
@@ -689,6 +690,7 @@ export default function Report({ syncError, mode, who, nickname, onBack, accessT
       skyState={skyState}
       letter={letter}
       onBack={onBack}
+      onTalk={onTalk}
       onChoice={(next) => { saveSkyChoice(next); setChoice(next); }}
       onPickSky={(date, sky) => {
         const next = setMySky(loadReport(), date, sky);

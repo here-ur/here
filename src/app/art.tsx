@@ -90,10 +90,10 @@ export function Hills({ variant, className = "" }: { variant: keyof typeof LAYOU
 
 
 // Names map directly to the Iconsax Free sprite symbols.
-export type IconName = "help" | "down" | "back" | "forward" | "log" | "mic" | "stop" | "micOff" | "keyboard" | "soundOn" | "soundOff" | "send" | "hangUp" | "captions" | "info" | "lock" | "phone" | "email" | "close" | "pin" | "add" | "menu" | "library" | "sparkles" | "paintbrush" | "pencil" | "check" | "chat" | "paw" | "refresh" | "calendar" | "profile" | "wind" | "drop" | "grid" | "heart" | "flame" | "sun" | "notification" | "cake" | "swap";
+export type IconName = "help" | "down" | "back" | "forward" | "log" | "mic" | "stop" | "micOff" | "keyboard" | "soundOn" | "soundOff" | "send" | "hangUp" | "captions" | "info" | "lock" | "phone" | "email" | "close" | "pin" | "add" | "menu" | "library" | "sparkles" | "paintbrush" | "pencil" | "check" | "chat" | "paw" | "refresh" | "calendar" | "profile" | "wind" | "drop" | "grid" | "heart" | "flame" | "sun" | "notification" | "cake" | "swap" | "clock" | "copy" | "logout" | "user";
 
 export function Icon({ name, size = 24, className = "" }: { name: IconName; size?: number; className?: string }) {
   return <svg className={`here-icon ${className}`} width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false" style={{ display: "inline-block", flexShrink: 0, verticalAlign: "middle" }}>
-    <use href={`/icons/iconsax-free.svg?v=20261128-keyline2#${name}`} />
+    <use href={`/icons/iconsax-free.svg?v=20261201-user#${name}`} />
   </svg>;
 }

@@ -16,6 +16,7 @@ import { useCatReactions } from "./use-cat-reactions";
 import { classifyGesture, LOAF_AFTER_PX, LOAF_MS, purrsBetween, STROKE_START_PX } from "@/lib/cat-touch";
 import { Icon } from "./art";
 import { PawLoader } from "./ui/PawLoader";
+import BubbleMenu, { type HeldRect, reactionLabel } from "./BubbleMenu";
 import "./home-voice.css";
 import "./home-chat.css";
 import "./home-scene.css";
@@ -92,6 +93,47 @@ export function Bloom({ color = "lavender", className = "h-[66%]", lively = fals
   );
 }
 
+/** 대화 날짜 칩: 올해면 연도를 빼고 "11월 28일 토요일", 오늘·어제는 그 말로. */
+// 마이크 버튼 안 막대 넷이 맡는 소리 대역(lib/input-audio-meter.ts의 36대역 중 [시작, 끝)). 가운데 두 막대가 목소리 힘이 몰리는 낮은 대역이다.
+const MIC_BAR_BANDS: Array<[number, number]> = [[8, 14], [0, 4], [4, 8], [14, 22]];
+/** 음성 대화 중 듣는 동안 마이크 그림 자리에 놓이는 작은 막대 넷(2026-12-01 사용자 선택: 시안 2번).
+ * 내가 말하면 실제 소리 크기만큼 막대가 오르내리고, 조용하면 낮게 깔려 가만히 있다.
+ * `levels`는 마이크 입력의 대역별 세기. 동작 줄이기에서는 정해진 높이로 멈춰 있다. */
+function MicBars({ levels }: { levels?: React.RefObject<Float32Array> }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !levels || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const bars = Array.from(el.children) as HTMLElement[];
+    let frame = 0;
+    const tick = () => {
+      const bands = levels.current;
+      bars.forEach((bar, index) => {
+        const [from, to] = MIC_BAR_BANDS[index];
+        let sum = 0;
+        for (let band = from; band < to; band++) sum += bands[band] ?? 0;
+        bar.style.transform = `scaleY(${(0.22 + 0.78 * Math.min(1, (sum / (to - from)) * 1.25)).toFixed(3)})`;
+      });
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [levels]);
+  return <span ref={ref} className="home-mic-bars" data-live={levels ? "" : undefined} aria-hidden="true"><i /><i /><i /><i /></span>;
+}
+
+/** 날짜 칩에 날짜 옆에 붙이는 시각(그날 처음 한 말의 시각). 예: "오후 3:12" */
+function historyTime(at: string | number) {
+  return new Date(at).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
+}
+function historyDate(at: string | number) {
+  const day = new Date(at), now = new Date();
+  const same = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+  if (same(day, now)) return "오늘";
+  if (same(day, new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))) return "어제";
+  return day.toLocaleDateString("ko-KR", { ...(day.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }), month: "long", day: "numeric", weekday: "long" });
+}
+
 export default function HomeScreen({
   profile,
   greet,
@@ -109,8 +151,11 @@ export default function HomeScreen({
   children,
   outputLevel,
   outputShape,
+  inputLevels,
 }: {
   outputLevel?: React.RefObject<number>;
+  /** 마이크 입력의 대역별 세기(0~1, 낮은 소리부터). 있으면 화면 아래 이퀄라이저가 실제 내 말소리에 맞춰 움직인다. */
+  inputLevels?: React.RefObject<Float32Array>;
   outputShape?: React.RefObject<import("@/lib/mouth-shape").MouthShape>;
   profile: Profile;
   greet: boolean; // 온보딩 직후 등장 모션
@@ -133,6 +178,14 @@ export default function HomeScreen({
   const sendButtonRef = useRef<HTMLButtonElement>(null);
   const frameRef = useRef<HTMLElement>(null);
   const messageListRef = useRef<HTMLDivElement>(null);
+  // 대화 목록의 맨 아래를 보고 있는지(새 말풍선·늘어난 아래 여백에 맞춰 따라 내려갈지). 위로 스크롤하면 false가 된다.
+  const followBottom = useRef(true);
+  // 말풍선 꾹 누르기 메뉴(시안). 반응은 이 화면에만 남고 저장·전송하지 않는다.
+  const [held, setHeld] = useState<{ key: string; rect: HeldRect } | null>(null);
+  const [reactions, setReactions] = useState<Record<string, string>>({});
+  const holdTimer = useRef<number | undefined>(undefined);
+  const holdStart = useRef<{ x: number; y: number } | null>(null);
+  useEffect(() => () => window.clearTimeout(holdTimer.current), []);
   const wasVoiceActive = useRef(Boolean(voice));
   const name = profile.companion;
   const expression = catExpression(chat.messages.findLast((message) => message.role === "user")?.content ?? "", Boolean(notice));
@@ -293,6 +346,10 @@ export default function HomeScreen({
       frame.style.setProperty("--home-bottom-space", `${bottomSpace}px`);
       frame.style.setProperty("--home-composer-space", `${composerSpace}px`);
       frame.style.setProperty("--home-message-clearance", `${actions.offsetTop + 16}px`);
+      // 아래 여백은 입력창을 연 뒤(작은 고양이가 나타난 뒤)에야 제 크기가 된다. 맨 아래를 보고 있었다면 늘어난 여백만큼 다시 내려,
+      // 마지막 말풍선이 고양이 뒤에 남지 않게 한다(스크롤해서 위를 보는 중이면 건드리지 않는다).
+      const list = messageListRef.current;
+      if (list && followBottom.current) list.scrollTop = list.scrollHeight;
     };
     sync();
     const observer = new ResizeObserver(sync);
@@ -326,7 +383,6 @@ export default function HomeScreen({
 
   const beforePrepend = useRef<{ height: number; top: number } | null>(null);
   const lastVisibleMessage = useRef<string | undefined>(undefined);
-  const followBottom = useRef(true);
   const wheelAt = useRef(0);
   const touchStart = useRef<number | null>(null);
   const lastMessage = chat.messages.at(-1);
@@ -363,6 +419,47 @@ export default function HomeScreen({
     chatButtonRef.current?.focus({ preventScroll: true });
   }
 
+  function openHeld(key: string, el: HTMLElement) {
+    const frame = frameRef.current;
+    if (!frame || held) return;
+    const box = el.getBoundingClientRect(), outer = frame.getBoundingClientRect();
+    composerRef.current?.blur();
+    navigator.vibrate?.(8);
+    setHeld({ key, rect: { top: box.top - outer.top, left: box.left - outer.left, right: outer.right - box.right, width: box.width, height: box.height } });
+  }
+  function cancelHold(el?: HTMLElement | null) {
+    window.clearTimeout(holdTimer.current);
+    holdStart.current = null;
+    el?.removeAttribute("data-pressing");
+  }
+  /** 손가락(펜)으로 0.45초 누르면 메뉴를 연다. 움직이면(스크롤) 취소한다. 마우스는 오른쪽 클릭으로 연다. */
+  function holdProps(key: string) {
+    return {
+      onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
+        if (event.pointerType === "mouse") return;
+        const el = event.currentTarget;
+        cancelHold(el);
+        holdStart.current = { x: event.clientX, y: event.clientY };
+        el.setAttribute("data-pressing", "");
+        holdTimer.current = window.setTimeout(() => { cancelHold(el); openHeld(key, el); }, 450);
+      },
+      onPointerMove: (event: React.PointerEvent<HTMLElement>) => {
+        const start = holdStart.current;
+        if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) cancelHold(event.currentTarget);
+      },
+      onPointerUp: (event: React.PointerEvent<HTMLElement>) => cancelHold(event.currentTarget),
+      onPointerCancel: (event: React.PointerEvent<HTMLElement>) => cancelHold(event.currentTarget),
+      onPointerLeave: (event: React.PointerEvent<HTMLElement>) => cancelHold(event.currentTarget),
+      onContextMenu: (event: React.MouseEvent<HTMLElement>) => { event.preventDefault(); cancelHold(event.currentTarget); openHeld(key, event.currentTarget); },
+    };
+  }
+  const heldIndex = held && chat.open && !voice ? chat.messages.findIndex((m, i) => String(m.id ?? i) === held.key) : -1;
+  const heldMessage = heldIndex >= 0 ? chat.messages[heldIndex] : null;
+  function closeHeld() {
+    setHeld(null);
+    messageListRef.current?.focus({ preventScroll: true });
+  }
+
   return (
     <main ref={frameRef} className="app-frame home-screen home-scene text-cat-ink motion-safe:animate-fade" data-text-open={chat.open} data-has-messages={hasMessages}>
       <div className="home-scene-artwork" aria-hidden="true">
@@ -394,22 +491,28 @@ export default function HomeScreen({
         onTouchEnd={e => { if(touchStart.current!==null && e.changedTouches[0].clientY-touchStart.current>45) void older(); touchStart.current=null; }}>
         {chat.history && <div className="home-history-status">
           {chat.history.loading ? <PawLoader size={10} gap={5} label="이전 대화를 불러오고 있어요" className="text-[#85591B]" /> : chat.history.error ?
-            <span role="alert" className="home-history-error">{chat.history.error}<Button variant="tonal" tone="ink" size="medium" className="home-history-retry" onClick={()=>void older()}><Icon name="refresh" size={15} />다시 불러오기</Button></span> : chat.history.hasMore ?
-            <Button variant="plain" onClick={()=>void older()}>위로 한 번 더 올려 이전 대화 보기</Button> :
-            <span>{chat.messages.length ? "최근 30일 대화의 시작이에요" : "이야기를 시작하면 여기에 대화가 남아요"}</span>}
+            <span role="alert" className="home-history-error">{chat.history.error}<Button variant="tonal" tone="ink" size="medium" className="home-history-retry" onClick={()=>void older()}><Icon name="refresh" size={15} />다시 불러오기</Button></span> :
+            chat.history.hasMore || !chat.messages.length ? <>
+            <Icon name="paw" size={28} className="home-history-paw" />
+            {chat.history.hasMore ?
+              <Button variant="plain" className="home-history-pill" onClick={()=>void older()}>당겨서 이전 대화 보기</Button> :
+              <span className="home-history-pill">이야기를 시작하면 여기에 대화가 남아요</span>}
+          </> : null}
         </div>}
         {chat.messages.map((message, index) => <Fragment key={message.id ?? index}>
           {message.at && (index===0 || new Date(message.at).toDateString()!==new Date(chat.messages[index-1].at??0).toDateString()) &&
-            <time className="home-history-date" dateTime={new Date(message.at).toISOString()}>{new Date(message.at).toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'short'})}</time>}
-          <div className="home-message" data-role={message.role} data-pending={(chat.sending && index === chat.messages.length - 1 && message.role === "user") || undefined}>
+            <time className="home-history-date" dateTime={new Date(message.at).toISOString()}><span className="home-history-chip"><b>{historyDate(message.at)}</b>{historyTime(message.at)}</span></time>}
+          <div className="home-message" data-role={message.role} data-reacted={(message.role === "assistant" && reactions[String(message.id ?? index)]) ? "" : undefined} data-pending={(chat.sending && index === chat.messages.length - 1 && message.role === "user") || undefined}>
           <span className="sr-only">{message.role === "user" ? "나" : name}: </span>
-          {message.role === "assistant" ? <div className="home-message-bubble"><ChatMarkdown content={message.content} /></div> : <p>{message.content}</p>}
+          {message.role === "assistant"
+            ? <div className="home-message-bubble" {...holdProps(String(message.id ?? index))}><ChatMarkdown content={message.content} />
+                {reactions[String(message.id ?? index)] && <span className="home-reaction" role="img" aria-label={`내 반응: ${reactionLabel(reactions[String(message.id ?? index)])}`}>{reactions[String(message.id ?? index)]}</span>}</div>
+            : <p {...holdProps(String(message.id ?? index))}>{message.content}</p>}
         </div></Fragment>)}
-        {chat.sending && <div className="home-message" data-role="assistant">
-          <span className="sr-only">{name}가 생각하는 중</span>
-          <p className="flex items-center gap-1 py-4" aria-hidden="true">{[0, 1, 2].map((dot) => <i key={dot} className="size-1.5 rounded-full bg-cat-muted motion-safe:animate-dot" style={{ animationDelay: `${dot * 150}ms` }} />)}</p>
-        </div>}
+        {chat.sending && <p className="sr-only">{josa(name, "이", "가")} 생각하는 중</p>}
       </div>}
+      {/* 위로 올린 대화는 머리 쪽에서 흐려지며 메뉴 버튼 뒤로 지나간다(레퍼런스의 위쪽 흐림). */}
+      {hasMessages && <div className="home-messages-top" aria-hidden="true" />}
 
       <div className="home-character-wrap absolute inset-x-gutter flex flex-col items-center" data-hidden={chatting} aria-hidden={chatting}>
         {/* 하품(음성 열기 전 2.4초) 동안은 키우지 않고 제자리에서 하품만 한다. 연결을 시작하면 그때 커진다. */}
@@ -453,12 +556,13 @@ export default function HomeScreen({
         {chatting && (
           <div aria-hidden="true" className="home-chat-buddy">
             <Buddy shape={profile.shape} color={profile.color} accessory={profile.accessory} size={134.4} outputLevel={outputLevel} outputShape={outputShape} expression={expression} state={chat.state} tap={chat.draft.length} />
+            {/* 답을 기다리는 동안 고양이 머리 옆에서 점 세 개 말풍선이 나오고, 답이 오면 고양이 쪽으로 들어간다. */}
+            <span className="home-chat-thinking" data-on={chat.sending || undefined}>{[0, 1, 2].map((dot) => <i key={dot} style={{ animationDelay: `${dot * 160}ms` }} />)}</span>
           </div>
         )}
         <div ref={actionsRef} role="group" aria-label={voice ? "음성 대화" : chat.open ? "메시지 작성" : "대화 시작"} className="home-actions">
           <form className="home-compose" data-open={chat.open} onSubmit={(event) => { event.preventDefault(); send(); }}>
             <div className="home-compose-content" inert={!chat.open} aria-hidden={!chat.open}>
-              <Button variant="plain" type="button" onClick={collapseText} tabIndex={chat.open ? 0 : -1} aria-label="입력창 닫기" className="home-compose-close ui-press grid shrink-0 place-items-center rounded-full"><Icon name="close" size={18} /></Button>
               <label htmlFor="home-text-draft" className="sr-only">{name}에게 하고 싶은 말</label>
               <TextArea ref={composerRef} id="home-text-draft" rows={1} maxLength={800} value={chat.draft} tabIndex={chat.open ? 0 : -1} placeholder={`${name}에게 이야기해요…`} autoComplete="off" enterKeyHint="send"
                 onChange={(event) => chat.onDraft(event.target.value)}
@@ -469,6 +573,11 @@ export default function HomeScreen({
                   send();
                 }}
               />
+              {/* 글자 칸 오른쪽 끝의 검정 동그라미: 비어 있으면 닫기(X), 적기 시작하면 보내기(화살표)로 바뀐다. */}
+              <span className="home-compose-end" data-send={canSend}>
+                <Button variant="plain" type="button" onClick={collapseText} disabled={canSend} tabIndex={chat.open && !canSend ? 0 : -1} aria-hidden={canSend} aria-label="입력창 닫기" className="home-compose-close ui-press grid place-items-center rounded-full"><Icon name="close" size={18} /></Button>
+                <Button ref={sendButtonRef} variant="plain" type="button" onClick={send} disabled={!canSend} tabIndex={canSend ? 0 : -1} aria-hidden={!canSend} aria-label="메시지 보내기" className="home-send ui-press grid place-items-center rounded-full"><Icon name="send" size={20} /></Button>
+              </span>
             </div>
             <Button variant="tonal"
               ref={chatButtonRef}
@@ -482,12 +591,11 @@ export default function HomeScreen({
               aria-hidden={chat.open}
               className="home-text-toggle home-action-icon ui-press grid size-14 place-items-center rounded-full disabled:opacity-40"
             >
-              <Icon name="help" />
+              <Icon name="chat" />
             </Button>
           </form>
-          <div className="home-right-action" data-send={canSend}>
-            <Button ref={sendButtonRef} variant="plain" type="button" onClick={send} disabled={!canSend} tabIndex={canSend ? 0 : -1} aria-hidden={!canSend} aria-label="메시지 보내기" className="home-send ui-press grid size-14 place-items-center rounded-full bg-cat-ink text-white disabled:opacity-40"><Icon name="send" size={23} /></Button>
-            <div inert={canSend} aria-hidden={canSend} className="home-mic-action">
+          <div className="home-right-action">
+            <div className="home-mic-action">
             <div className="home-voice-pill" data-expanded={Boolean(voice)}>
               <div className="home-voice-end" inert={!voice} aria-hidden={!voice}>
                 <Button variant="plain" type="button" id="home-voice-end" onClick={voice?.onEnd} tabIndex={voice ? 0 : -1} aria-label="음성 대화 종료" className="ui-press grid size-12 shrink-0 place-items-center rounded-full bg-[#E5484D] text-white">
@@ -500,21 +608,30 @@ export default function HomeScreen({
                 type="button"
                 onClick={voice ? voice.onMic : event => { wakeForTalk(); onVoice(event.timeStamp); }}
                 disabled={chat.sending || Boolean(voice && (voice.connecting || (!voice.hasMic && !voice.error)))}
-                tabIndex={canSend ? -1 : 0}
                 // 이름이 지금 할 일(끄기·켜기)을 말하므로 aria-pressed는 두지 않는다. 함께 쓰면 '마이크 끄기, 선택됨'처럼 상태가 거꾸로 읽힌다.
                 aria-label={voice ? voice.error ? "음성 연결 다시 시도" : voice.micOn ? "마이크 끄기" : "마이크 켜기" : `${josa(name, "과", "와")} 음성 대화 시작`}
                 aria-expanded={Boolean(voice)}
                 className="home-mic home-action-icon ui-press grid size-14 shrink-0 place-items-center rounded-full disabled:opacity-40"
                 data-off={Boolean(voice && !voice.micOn && !voice.error)}
               >
-                <Icon name={voice && !voice.micOn && !voice.error ? "micOff" : "mic"} size={26} />
+                {voice?.listening ? <MicBars levels={inputLevels} /> : <Icon name={voice && !voice.micOn && !voice.error ? "micOff" : "mic"} size={26} />}
               </Button>
             </div>
             </div>
           </div>
         </div>
       </div>
-      {voice?.listening && <div className="home-listening-wave" aria-hidden="true">{Array.from({ length: 32 }, (_, index) => <i key={index} style={{ animationDelay: `${(index % 7) * -160}ms`, backgroundColor: "var(--color-cat-accent)" }} />)}</div>}
+      {heldMessage && held && <BubbleMenu
+        message={heldMessage}
+        rect={held.rect}
+        when={heldMessage.at ? `${historyDate(heldMessage.at)} ${historyTime(heldMessage.at)}` : ""}
+        reaction={reactions[held.key]}
+        onReact={(emoji) => {
+          setReactions(list => { const next = { ...list }; if (next[held.key] === emoji) delete next[held.key]; else next[held.key] = emoji; return next; });
+          closeHeld();
+        }}
+        onClose={closeHeld}
+      />}
       {children}
     </main>
   );

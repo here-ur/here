@@ -26,27 +26,29 @@
   flex: 1;
   min-width: 0;
   min-height: 64px;
-  padding-block: 4px;
+  padding-block: 6px; /* 52px 입력창과 56px 마이크의 가운데를 맞춘다 */
   border-radius: 32px;
   transition: background-color 240ms ease, box-shadow 240ms ease;
 }
-/* 펼친 입력창은 Framework7 iOS Messagebar 모양을 따른다: 글자 칸 자체가 유리 알약이고, 버튼은 그 바깥에 둔다.
- * 기본 40px·17px은 옆의 56px 보내기·마이크 버튼에 비해 낮아서, 높이를 버튼과 맞추고 글자는 16px로 줄인다. */
+/* 펼친 입력창(레퍼런스 기준, 2026-11-30 사용자 요청): 흰 알약 하나 안에 글자 칸과 검정 동그라미(닫기/보내기)가 있고,
+ * 마이크는 알약 밖 오른쪽에 바탕 없는 흰 아이콘으로 둔다. */
 .home-compose {
-  --f7-messagebar-textarea-height: 56px;
+  --f7-messagebar-textarea-height: 52px; /* 2026-11-30 사용자 요청(56→52) */
   --f7-messagebar-textarea-font-size: 16px;
   --f7-messagebar-textarea-line-height: 22px;
-  --f7-messagebar-textarea-padding: 17px 20px;
+  --f7-messagebar-textarea-padding: 15px 6px 15px 22px;
 }
 .home-compose-content {
   display: flex;
   align-items: flex-end;
-  gap: 8px;
   flex: 1;
   min-width: 0;
+  border-radius: 26px;
+  background: #fff;
+  box-shadow: 0 10px 28px -16px rgb(70 45 20 / 55%);
   opacity: 0;
   translate: 8px 0;
-  transition: opacity 180ms ease, translate 240ms cubic-bezier(.2,0,0,1);
+  transition: opacity 180ms ease, translate 240ms cubic-bezier(.2,0,0,1), box-shadow 200ms ease;
 }
 .home-compose[data-open="true"] .home-compose-content { opacity: 1; translate: 0; }
 .home-compose textarea {
@@ -56,55 +58,55 @@
   min-height: var(--f7-messagebar-textarea-height, 40px);
   max-height: 104px;
   padding: var(--f7-messagebar-textarea-padding, 10px 16px 6px);
-  border: var(--f7-messagebar-textarea-border, none);
-  border-radius: var(--f7-messagebar-textarea-border-radius, 24px);
+  border: 0;
+  border-radius: 26px;
   resize: none;
-  background: var(--f7-messagebar-textarea-bg-color, var(--f7-glass-bg-color));
-  box-shadow: var(--f7-glass-shadow);
-  backdrop-filter: blur(var(--f7-bars-translucent-blur));
-  color: var(--f7-messagebar-textarea-text-color, #000);
+  background: transparent;
+  color: var(--color-cat-ink);
   font-size: var(--f7-messagebar-textarea-font-size, 17px);
   line-height: var(--f7-messagebar-textarea-line-height, 20px);
   outline: none;
 }
-.home-compose textarea::placeholder { color: var(--f7-messagebar-textarea-placeholder-color, rgb(0 0 0 / 40%)); }
-/* 선택됐을 때 색 테두리 대신 알약을 불투명한 흰색으로 채워, iOS처럼 조용히 포커스를 보여 준다. */
-.home-compose textarea { transition: background-color 160ms ease; }
-.home-compose textarea:focus-visible { outline: none; background: #fff; }
-/* 닫기는 40px 동그라미로 두고, 한 줄일 때 56px 칸의 세로 가운데에 오게 한다(여러 줄이면 아래에 붙는다). */
-.home-compose-close {
-  width: 40px;
-  height: 40px;
-  margin-bottom: 8px;
-  background: var(--f7-glass-bg-color);
-  box-shadow: var(--f7-glass-shadow);
-  backdrop-filter: blur(var(--f7-bars-translucent-blur));
-  color: var(--f7-messagebar-link-color, var(--f7-bars-text-color));
-}
+.home-compose textarea::placeholder { color: rgb(41 41 39 / 42%); }
+/* 여러 줄일 때의 스크롤바: 바탕 띠 없이 둥근 손잡이만 얇게 보인다(2026-11-30 사용자 요청).
+ * Chrome은 scrollbar-width·scrollbar-color를 쓰면 아래 ::-webkit-scrollbar 꾸밈을 무시하므로 둘을 두지 않는다. */
+.home-compose textarea::-webkit-scrollbar { width: 4px; background: transparent; }
+.home-compose textarea::-webkit-scrollbar-track { margin-block: 14px; background: transparent; border: 0; }
+.home-compose textarea::-webkit-scrollbar-thumb { border-radius: 99px; background: rgb(41 41 39 / 22%); }
+.home-compose textarea::-webkit-scrollbar-button { display: none; height: 0; }
+.home-compose textarea:focus-visible { outline: none; }
+/* 글자 칸 오른쪽 끝의 검정 동그라미(40px). 한 줄일 때 52px 칸의 세로 가운데에 오고 여러 줄이면 아래에 붙는다.
+ * 닫기(X)와 보내기(화살표)를 같은 자리에 겹쳐 두고 적기 시작하면 바꿔 보여 준다. */
+.home-compose-end { position: relative; flex: none; width: 40px; height: 40px; margin: 0 6px 6px 0; }
+.home-compose-end > button { position: absolute; inset: 0; width: 40px; height: 40px; background: var(--color-cat-ink); color: #fff; transition: opacity 180ms ease, scale 240ms cubic-bezier(.2,0,0,1), filter 240ms ease; }
+.home-compose-end .home-send { opacity: 0; scale: .25; filter: blur(4px); pointer-events: none; }
+.home-compose-end[data-send="true"] .home-send { opacity: 1; scale: 1; filter: blur(0); pointer-events: auto; }
+.home-compose-end[data-send="true"] .home-compose-close { opacity: 0; scale: .25; filter: blur(4px); pointer-events: none; }
 .home-text-toggle { position: absolute; right: 0; bottom: 4px; transition: opacity 180ms ease, scale 240ms cubic-bezier(.2,0,0,1), filter 240ms ease; }
 .home-compose[data-open="true"] .home-text-toggle { opacity: 0; scale: .25; filter: blur(4px); pointer-events: none; }
 .home-right-action { position: relative; flex-shrink: 0; min-width: 56px; min-height: 64px; }
-.home-send { position: absolute; right: 0; bottom: 4px; opacity: 0; scale: .25; filter: blur(4px); pointer-events: none; }
-.home-send, .home-mic-action { transition: opacity 180ms ease, scale 240ms cubic-bezier(.2,0,0,1), filter 240ms ease; }
-.home-right-action[data-send="true"] .home-send { opacity: 1; scale: 1; filter: blur(0); pointer-events: auto; }
-.home-right-action[data-send="true"] .home-mic-action { opacity: 0; scale: .25; filter: blur(4px); pointer-events: none; }
+/* 글 입력창이 열려 있는 동안 마이크는 바탕 없는 흰 아이콘이다(닫힌 홈에서는 그대로 검정 동그라미). */
+.home-screen[data-text-open="true"] .home-action-icon.home-mic {
+  --f7-button-fill-bg-color: transparent;
+  --f7-button-fill-pressed-bg-color: rgb(255 255 255 / 18%);
+  --f7-button-fill-text-color: #fff;
+  box-shadow: none;
+  backdrop-filter: none;
+  filter: drop-shadow(0 1px 3px rgb(70 45 20 / 45%));
+}
 .home-messages {
-  --message-fade-top: min(96px, 20cqh);
-  --message-fade-bottom: min(80px, 18cqh);
+  --message-fade-bottom: 28px;
   position: absolute;
-  inset: calc(env(safe-area-inset-top) + 80px) 20px calc(var(--home-composer-space, 96px) + 4px);
+  inset: 0 6px calc(var(--home-composer-space, 96px) + 4px);
   z-index: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  /* 첫 메시지는 온전히 보이고, 위로 스크롤한 메시지만 긴 페이드 영역을 지나간다. */
-  padding: var(--message-fade-top) 4px max(var(--home-message-clearance, 104px), calc(var(--message-fade-bottom) + 16px));
+  /* 대화는 화면 맨 위까지 이어지고 첫 줄은 메뉴 버튼(아래 끝 64px) 바로 밑에서 시작한다(2026-11-30 사용자 요청).
+   * 위로 올린 대화는 .home-messages-top의 흐림 밑으로 지나가고, 아래쪽만 입력창 앞에서 옅어진다. */
+  padding: calc(env(safe-area-inset-top) + 84px) 14px var(--home-message-clearance, 104px);
   mask-image: linear-gradient(to bottom,
-    transparent 0,
-    rgb(0 0 0 / .12) calc(var(--message-fade-top) * .25),
-    rgb(0 0 0 / .5) calc(var(--message-fade-top) * .5),
-    rgb(0 0 0 / .88) calc(var(--message-fade-top) * .75),
-    black var(--message-fade-top),
+    black 0,
     black calc(100% - var(--message-fade-bottom)),
     rgb(0 0 0 / .88) calc(100% - var(--message-fade-bottom) * .75),
     rgb(0 0 0 / .5) calc(100% - var(--message-fade-bottom) * .5),
@@ -112,10 +114,16 @@
     transparent 100%);
 }
 .home-messages::-webkit-scrollbar { display: none; }
-.home-message { display: flex; margin-top: 10px; }
-.home-message > p, .home-message-bubble { min-width: 0; max-width: 90%; padding: 12px 16px; border-radius: 20px; background: var(--color-cat-surface); border: 1px solid var(--color-cat-line); color: var(--color-cat-ink); font-size: 15px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* 마지막 말풍선은 작은 고양이 위에서 멈춘다(겹치지 않는 아래 여백). 목록 자체는 입력창 위까지 이어져서,
+ * 스크롤하면 말풍선이 레퍼런스처럼 고양이 뒤로 지나간다(2026-11-30 사용자 요청). 아래 끝 28px만 옅어진다. */
+/* 말풍선(레퍼런스 기준, 2026-11-30 사용자 요청): 고양이는 흰색·왼쪽 아래 꼬리, 나는 검정·오른쪽 아래 꼬리. 테두리는 없다.
+ * 꼬리 끝은 뾰족하지 않게 둥글린다(사용자 요청). */
+.home-message { display: flex; margin-top: 8px; }
+.home-message > p, .home-message-bubble { --bubble: #fff; position: relative; min-width: 0; max-width: 86%; padding: 13px 18px; border-radius: 22px 22px 22px 8px; background: var(--bubble); color: var(--color-cat-ink); font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.home-message > p::after, .home-message-bubble::after { content: ""; position: absolute; bottom: 0; left: -10px; width: 22px; height: 20px; background: var(--bubble); clip-path: path("M16 0 C16 9 12 13.5 5 15.5 Q.8 16.8 2 18.8 Q3 20 6.5 20 L22 20 L22 0 Z"); }
 .home-message[data-role="user"] { justify-content: flex-end; }
-.home-message[data-role="user"] > p { max-width: 85%; background: var(--color-cat-ink); color: var(--color-cat-surface); border-color: transparent; }
+.home-message[data-role="user"] > p { --bubble: var(--color-cat-ink); max-width: 80%; border-radius: 22px 22px 8px 22px; color: var(--color-cat-surface); }
+.home-message[data-role="user"] > p::after { left: auto; right: -10px; clip-path: path("M6 0 C6 9 10 13.5 17 15.5 Q21.2 16.8 20 18.8 Q19 20 15.5 20 L0 20 L0 0 Z"); }
 .home-character-wrap { transition: opacity var(--seed-duration-d4) ease, scale var(--seed-duration-d6) var(--seed-timing-function-enter); }
 .home-character-wrap .buddy { width: min(320px, 82vw, 45svh); height: auto; }
 .home-character-wrap .pose-cat { width: min(320px, 82vw, 45svh); }
@@ -140,17 +148,35 @@
 /* 글 대화 중에는 큰 몽글이를 감추고, 작은 몽글이가 입력창 위에 앉는다. */
 .home-character-wrap[data-hidden="true"] { opacity: 0; scale: .8; pointer-events: none; }
 .home-chat-buddy { align-self: flex-start; margin: 0 0 -61px 38px; position: relative; z-index: 1; pointer-events: none; }
+/* 답을 기다리는 동안 작은 고양이 머리 오른쪽에서 나오는 점 세 개 말풍선. 꼬리는 고양이 쪽(왼쪽 아래)을 향하고,
+ * 고양이 머리와는 20px쯤 띄운다(2026-11-30 사용자 요청: 너무 붙어 있었다). 대화 중이면 늘 그려 두고 data-on일 때만 보인다. */
+.home-chat-thinking { position: absolute; left: 124px; top: 2px; display: flex; align-items: center; gap: 6px; padding: 16px 18px; border-radius: 22px 22px 22px 8px; background: #fff; box-shadow: 0 8px 20px -12px rgb(70 45 20 / 55%); opacity: 0; transform-origin: 0 100%; }
+.home-chat-thinking::after { content: ""; position: absolute; bottom: 0; left: -9px; width: 20px; height: 18px; background: #fff; clip-path: path("M14.5 0 C14.5 8 11 12 4.6 13.9 Q.8 15 1.9 16.9 Q2.8 18 6 18 L20 18 L20 0 Z"); }
+.home-chat-thinking i { display: block; width: 8px; height: 8px; border-radius: 50%; background: var(--color-cat-muted); }
+.home-chat-thinking[data-on] { opacity: 1; }
+.home-chat-thinking[data-on] i { animation: home-thinking-dot 1.1s ease-in-out infinite both; }
+@keyframes home-thinking-dot { 0%, 60%, 100% { translate: 0 0; opacity: .45; } 30% { translate: 0 -4px; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .home-chat-thinking[data-on] i { animation: none; opacity: .7; } }
+/* 위쪽 흐림: 메뉴 버튼 자리는 흐리고 조금 어둡게, 아래로 갈수록 맑아진다. 대화 첫 줄(84px)부터는 가리지 않는다. */
+.home-messages-top {
+  position: absolute; inset: 0 0 auto; z-index: 3; height: calc(env(safe-area-inset-top) + 84px); pointer-events: none;
+  background: linear-gradient(to bottom, rgb(96 58 26 / 34%), rgb(96 58 26 / 0));
+  backdrop-filter: blur(12px);
+  mask-image: linear-gradient(to bottom, black 0, black 55%, transparent 100%);
+}
+.home-screen:has(.home-safety) .home-messages-top { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   .home-chat-buddy { animation: pop var(--seed-duration-d5) var(--seed-timing-function-enter) both; }
 }
-.home-screen:has(.home-safety) .home-messages { top: 255px; }
+.home-screen:has(.home-safety) .home-messages { top: 255px; padding-top: 16px; }
 @container (max-height: 640px) {
   .home-screen[data-text-open="true"] .home-header { top: calc(env(safe-area-inset-top) + 8px); }
   .home-screen[data-text-open="true"] .home-intro { opacity: 0; pointer-events: none; }
-  .home-screen[data-text-open="true"] .home-messages { top: calc(env(safe-area-inset-top) + 72px); }
+  .home-screen[data-text-open="true"] .home-messages { padding-top: calc(env(safe-area-inset-top) + 80px); }
+  .home-screen[data-text-open="true"] .home-messages-top { height: calc(env(safe-area-inset-top) + 80px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .home-compose, .home-compose-content, .home-text-toggle, .home-send, .home-mic-action, .home-character-wrap { transition: none; }
+  .home-compose, .home-compose-content, .home-text-toggle, .home-compose-end > button, .home-character-wrap { transition: none; }
 }
 /* 펼친 음성 캡슐 안에서는 종료·마이크 버튼을 같은 48px로 맞춰 양쪽 여백(8px)이 같아 보이게 한다. */
 .home-mic { transition-property: scale, background-color, color, box-shadow, width, height; transition-duration: var(--seed-duration-d6); transition-timing-function: var(--seed-timing-function-enter); }
@@ -172,28 +198,45 @@
   .home-hint { transform-origin: 90% 100%; animation: home-hint-in 360ms cubic-bezier(.2, .8, .2, 1) 600ms backwards; }
 }
 
-.home-history-status { min-height: 44px; display: flex; justify-content: center; align-items: center; color: var(--color-cat-muted, #6b6b65); font-size: 12px; text-align: center; padding: 8px 0 16px; }
-.home-history-status button { min-height: 44px; }
+/* 대화 맨 위(레퍼런스 기준): 흰 발자국 아이콘 아래에 흰 테두리의 반투명 알약. 더 있으면 "당겨서 이전 대화 보기", 끝이면 보관 안내. */
+.home-history-status:empty { display: none; }
+.home-history-status:empty + .home-history-date { margin-top: 0; }
+.home-history-status { min-height: 44px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; padding: 8px 0 0; color: #fff; font-size: 12px; text-align: center; }
+.home-history-paw { color: #fff; opacity: .92; filter: drop-shadow(0 1px 2px rgb(70 45 20 / 30%)); }
+.home-history-status .home-history-pill { display: inline-flex; min-height: 34px; align-items: center; padding: 0 16px; border: 1.5px solid rgb(255 255 255 / 62%); border-radius: 999px; background: rgb(255 255 255 / 20%); color: #fff; font-size: 13px; font-weight: 600; line-height: 1.3; letter-spacing: -.2px; text-shadow: 0 1px 2px rgb(70 45 20 / 35%); }
+/* 알약은 34px로 보이지만 누르는 자리는 위아래로 넓혀 44px를 채운다. */
+.home-history-status button.home-history-pill { position: relative; }
+.home-history-status button.home-history-pill::after { content: ""; position: absolute; inset: -6px 0; }
 .home-messages { overflow-anchor: none; overscroll-behavior-y: contain; }
 
-.home-history-date { display: block; margin: 18px 0 10px; text-align: center; font-size: 12px; color: var(--color-cat-muted, #6b6b65); }
+/* 날짜 칩(레퍼런스 기준): 어두운 반투명 둥근 네모에 흰 글자. 날짜는 굵게, 그날 처음 말한 시각은 보통 굵기로 붙인다. */
+.home-history-date { display: flex; justify-content: center; margin: 22px 0 8px; }
+.home-history-chip { display: inline-flex; gap: 5px; padding: 6px 12px; border-radius: 10px; background: rgb(60 44 30 / 42%); backdrop-filter: blur(12px); color: #fff; font-size: 12px; font-weight: 500; line-height: 1.4; letter-spacing: -.1px; }
+.home-history-chip b { font-weight: 700; }
 
 /* 글 대화 인터랙션 */
 /* 적기 시작하면 보내기 버튼이 통통 튀며 나타난다. */
-.home-right-action[data-send="true"] .home-send { transition-timing-function: ease, cubic-bezier(.34, 1.56, .64, 1), ease; }
+.home-compose-end[data-send="true"] .home-send { transition-timing-function: ease, cubic-bezier(.34, 1.56, .64, 1), ease; }
 /* 적는 동안 입력칸이 살짝 떠 있는 느낌(그림자). */
-.home-compose[data-open="true"] textarea:not(:placeholder-shown) { box-shadow: var(--f7-glass-shadow), 0 6px 18px -10px rgb(41 41 39 / 35%); }
+.home-compose[data-open="true"] .home-compose-content:has(textarea:not(:placeholder-shown)) { box-shadow: 0 14px 30px -14px rgb(70 45 20 / 65%); }
 @media (prefers-reduced-motion: no-preference) {
   /* 보낼 때: 버튼이 꾹 눌리고 화살표가 위로 쏙 올라갔다가 아래에서 다시 들어온다. */
   .home-send[data-fly] { animation: home-send-press 340ms cubic-bezier(.2, .8, .2, 1); }
-  .home-send[data-fly] .icon { animation: home-send-fly 560ms cubic-bezier(.3, .7, .3, 1); }
-  /* 내 말이 입력창 쪽에서 위로 떠오르며 자리 잡는다(보내는 동안의 임시 말풍선). */
-  .home-message[data-pending] > p { transform-origin: 100% 100%; animation: home-bubble-send 440ms cubic-bezier(.2, .8, .2, 1) both; }
-  /* 생각 중 점과 답 말풍선은 왼쪽 아래에서 부드럽게 들어온다. */
-  .home-messages[data-ready] .home-message[data-role="assistant"] { transform-origin: 0 100%; transition: opacity 260ms ease, translate 380ms cubic-bezier(.2, .8, .2, 1), scale 380ms cubic-bezier(.2, .8, .2, 1); }
-  @starting-style {
-    .home-messages[data-ready] .home-message[data-role="assistant"] { opacity: 0; translate: -6px 12px; scale: .96; }
+  .home-send[data-fly] .here-icon { animation: home-send-fly 560ms cubic-bezier(.3, .7, .3, 1); }
+  /* 새 말풍선(대화 목록이 그려진 뒤 맨 끝에 붙는 것만): 내 말은 입력창 쪽(오른쪽 아래)에서 통 튀어 오르고,
+   * 고양이 답은 생각 중 말풍선이 있던 왼쪽 아래(고양이 쪽)에서 부풀어 나온다. 이전 대화를 위에 불러올 때는 움직이지 않는다. */
+  .home-messages[data-ready] .home-message:last-of-type > :is(p, .home-message-bubble) {
+    transition: opacity 200ms ease, translate 560ms cubic-bezier(.3, 1.35, .5, 1), scale 560ms cubic-bezier(.3, 1.35, .5, 1);
   }
+  .home-messages[data-ready] .home-message[data-role="user"]:last-of-type > p { transform-origin: 100% 100%; }
+  .home-messages[data-ready] .home-message[data-role="assistant"]:last-of-type > .home-message-bubble { transform-origin: 0 100%; transition-delay: 120ms; }
+  @starting-style {
+    .home-messages[data-ready] .home-message[data-role="user"]:last-of-type > p { opacity: 0; translate: 16px 56px; scale: .55; }
+    .home-messages[data-ready] .home-message[data-role="assistant"]:last-of-type > .home-message-bubble { opacity: 0; translate: -10px 44px; scale: .45; }
+  }
+  /* 생각 중 말풍선: 내 말이 올라간 뒤(0.28초) 고양이 머리에서 통 부풀어 나오고, 답이 오면 고양이 쪽으로 쏙 들어간다. */
+  .home-chat-thinking { scale: .3; translate: -18px 14px; transition: opacity 140ms ease, scale 200ms ease-in, translate 200ms ease-in; }
+  .home-chat-thinking[data-on] { scale: 1; translate: 0 0; transition: opacity 180ms ease 280ms, scale 520ms cubic-bezier(.3, 1.5, .5, 1) 280ms, translate 520ms cubic-bezier(.3, 1.5, .5, 1) 280ms; }
 }
 @keyframes home-send-press { 0% { scale: 1; } 30% { scale: .86; } 70% { scale: 1.06; } 100% { scale: 1; } }
 @keyframes home-send-fly {
@@ -202,7 +245,6 @@
   39% { translate: 0 16px; opacity: 0; }
   100% { translate: 0 0; opacity: 1; }
 }
-@keyframes home-bubble-send { from { opacity: 0; translate: 0 26px; scale: .9; } 70% { scale: 1.02; } to { opacity: 1; translate: 0 0; scale: 1; } }
 
 /* 이전 대화를 불러오지 못했을 때: 한 줄 안내와 누를 수 있는 작은 알약 버튼 */
 .home-history-error { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--color-cat-muted, #6b6b65); font-size: 12.5px; }

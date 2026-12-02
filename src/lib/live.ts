@@ -1,6 +1,7 @@
 import type { Handlers, Realtime } from "./realtime.ts";
 import type { StyleId } from "./onboarding.ts";
 import { createOutputAudioMeter } from "./output-audio-meter.ts";
+import { createInputAudioMeter } from "./input-audio-meter.ts";
 import { microphoneErrorMessage } from "./microphone-permission.ts";
 import { liveConversation, type LiveDelegateReply } from "./live-conversation.ts";
 import { requestVoiceMemory, VoiceMemoryAccessError } from "./voice-memory-client.ts";
@@ -157,6 +158,8 @@ export async function connectLive(
     playback.observe(speech);
   }, true);
   meter.setEnabled(true);
+  // 내 말소리에 반응하는 이퀄라이저용. 받는 쪽이 있을 때만 만들고, 실패해도 음성 연결에는 영향을 주지 않는다.
+  const inputMeter = h.onInputLevels ? createInputAudioMeter(bands => { if (!closed && !closing) h.onInputLevels?.(bands); }) : undefined;
   const monitor = setInterval(() => {
     if (closed || closing || !started) return;
     if (status === "speaking" && performance.now() - lastSpeechAt > 1400) {
@@ -168,6 +171,7 @@ export async function connectLive(
   function stopMedia() {
     if (mediaStopped) return;
     mediaStopped = true;
+    inputMeter?.close();
     mic?.getTracks().forEach(track => { track.enabled = false; track.stop(); });
     silenceSource?.stop();
     if (silenceContext) void silenceContext.close().catch(() => {});
@@ -296,6 +300,7 @@ export async function connectLive(
           mic.getTracks().forEach(track => { track.enabled = false; });
           if (sender) await sender.replaceTrack(mic.getAudioTracks()[0]);
           else mic.getTracks().forEach(track => peer.addTrack(track, mic!));
+          inputMeter?.attach(mic);
         } catch (error) {
           if (closed || closing) throw error;
           microphoneError = microphoneErrorMessage(error);

@@ -14,6 +14,8 @@ import { Dialog } from "./ui/Dialog";
 import { Icon } from "./art";
 import AccessoryArt from "./AccessoryArt";
 import Buddy, { type BuddyState } from "./Buddy";
+import { BackButton } from "./ui/BackButton";
+import { usePageReveal } from "./ui/PageReveal";
 import "./character-page.css";
 
 // Framework7 강조색(목록 체크·지우기 버튼·기본 버튼)을 파랑 대신 고양이와 같은 검정으로 맞춘다.
@@ -51,7 +53,7 @@ export default function Customize({ profile, onSave, onClose, onGarden, saving =
   const unlocked = useMemo(() => unlockedAccessories(garden), [garden]);
   const [part, setPart] = useState(PARTS[0].id);
   const [naming, setNaming] = useState<string | null>(null);
-  const [phase, setPhase] = useState<"enter" | "in" | "leave">("enter");
+  const { phase, close } = usePageReveal(onClose);
   const pageRef = useRef<HTMLElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
 
@@ -65,35 +67,25 @@ export default function Customize({ profile, onSave, onClose, onGarden, saving =
   };
   useEffect(() => () => clearTimeout(reactionTimer.current), []);
 
-  // 들어올 때: 다음 프레임에 오른쪽에서 밀려 들어오고, 뒤로 버튼에 포커스를 둔다.
-  useEffect(() => {
-    let second = 0;
-    const first = requestAnimationFrame(() => { second = requestAnimationFrame(() => setPhase("in")); });
-    backRef.current?.focus({ preventScroll: true });
-    return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
-  }, []);
+  // 들어올 때 뒤로 버튼에 포커스를 둔다(열리고 닫히는 움직임은 설정·리포트와 같은 usePageReveal).
+  useEffect(() => { backRef.current?.focus({ preventScroll: true }); }, []);
 
-  /** 바꾼 게 있으면 저장하고, 성공하면 오른쪽으로 빠지며 다음 화면으로 간다. */
-  const leaving = useRef(false);
-  const leave = async (then: () => void) => {
-    if (leaving.current || saving) return;
+  /** 바꾼 게 있으면 저장하고, 성공하면 닫힌다(실패하면 페이지에 남아 오류를 보여 준다). */
+  const back = async () => {
+    if (saving) return;
     const next = { ...draft, companion: cleanName(draft.companion) };
     if (JSON.stringify(next) !== JSON.stringify(profile)) {
       const ok = await onSave(next);
       if (!ok) return;
     }
-    leaving.current = true;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { then(); return; }
-    setPhase("leave");
-    setTimeout(then, 340);
+    close();
   };
-  const back = () => void leave(onClose);
 
   // Escape는 뒤로, Tab은 페이지 안에서만 돈다(홈은 뒤에 그대로 있다).
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || naming !== null) return;
-      if (event.key === "Escape") { event.preventDefault(); back(); return; }
+      if (event.key === "Escape") { event.preventDefault(); void back(); return; }
       if (event.key !== "Tab") return;
       const items = Array.from(pageRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), [tabindex="0"]') ?? []).filter((el) => el.offsetParent !== null);
       const first = items[0], last = items.at(-1);
@@ -119,15 +111,13 @@ export default function Customize({ profile, onSave, onClose, onGarden, saving =
       role="dialog"
       aria-modal="true"
       aria-label="캐릭터 꾸미기"
-      className="character-page"
+      className="character-page here-page-reveal"
       data-phase={phase}
       style={{ ...INK_THEME, backgroundColor: companionBackground(draft.color) }}
     >
       <header className="character-header">
-        <Button ref={backRef} variant="tonal" tone="neutral" size="medium" onClick={back} aria-label="뒤로" aria-busy={saving} className="size-11 min-h-11 shrink-0 !p-0">
-          <Icon name="back" size={20} />
-        </Button>
-        <h1 className="character-heading">캐릭터 꾸미기</h1>
+        <BackButton ref={backRef} label="뒤로" onClick={() => { void back(); }} aria-busy={saving} />
+        <h1 className="here-page-title">캐릭터 꾸미기</h1>
       </header>
 
       <div className="character-scene">
