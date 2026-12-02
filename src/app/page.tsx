@@ -29,7 +29,6 @@ import AuthGate, { type SignOut } from "./AuthGate";
 import { acceptMemoryConsent } from "./MemoryConsentGate";
 import { WITHDRAW_DONE_MESSAGE, withdrawMember } from "@/lib/member-withdrawal";
 import { clearAccountStorage, setLocalOwner } from "@/lib/local-scope";
-import { devToolsVisible } from "@/lib/deploy-env";
 import { useMicrophoneAsk } from "./MicrophoneAsk";
 import HomeHint from "./HomeHint";
 import { homeHintSeen, markHomeHintSeen } from "@/lib/home-hint";
@@ -637,7 +636,8 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
             onCustomize={() => { account.clearSaveError(); setCustomizing(true); }}
             covered={customizing}
             onSignOut={() => { void signOut(); }}
-            onReset={devToolsVisible() ? () => setConfirmReset(true) : undefined}
+            // UT 전용 브랜치: 테스터가 개발용 "처음부터 다시 만들기"를 누르지 않게 숨긴다(here-ut는 Preview라 devToolsVisible이 true다).
+            onReset={undefined}
             onSaveNickname={(nickname) => account.save({ ...profile, nickname })}
             onSaveCompanion={(companion) => account.save({ ...profile, companion })}
             onWithdraw={async () => {
