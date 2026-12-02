@@ -23,7 +23,7 @@ import "./home-scene.css";
 // 글 버튼은 홈을 유지한 채 입력창만 펼친다. 음성 버튼은 같은 자리에서 확장한다.
 // 첨부(+)와 오른쪽 위 라이브러리 버튼은 11/11 회의에서 홈에서 빼기로 했다. 라이브러리는 메뉴로 들어간다.
 // 홈은 메뉴 버튼·몽글이·하단 버튼만 남긴다. 몽글이가 AI라는 안내는 온보딩·메뉴·대화 기록에서 보여 준다.
-// 거실 배경과 러그 위 고양이의 배치는 home-scene.css에서 관리한다.
+// 배경과 고양이의 배치는 home-scene.css에서 관리한다.
 // 하단 버튼 줄은 기본·글·음성 어느 상태에서도 같은 높이에 둔다(시선이 오르내리지 않게).
 
 export type HomeVoiceControls = {
@@ -367,7 +367,7 @@ export default function HomeScreen({
     <main ref={frameRef} className="app-frame home-screen home-scene text-cat-ink motion-safe:animate-fade" data-text-open={chat.open} data-has-messages={hasMessages}>
       <div className="home-scene-artwork" aria-hidden="true">
         <div className="home-scene-background">
-          <Image src="/home/sunlit-living-room.png" alt="" fill sizes="(max-width: 430px) 100vw, 430px" preload />
+          <Image src="/home/yellow-landscape.png" alt="" fill sizes="(max-width: 430px) 100vw, 430px" preload />
         </div>
       </div>
       {/* 온보딩의 빛이 하얗게 걷히며 홈이 나타난다 */}
