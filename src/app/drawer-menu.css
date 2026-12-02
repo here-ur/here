@@ -1,4 +1,4 @@
-/* Figma 455:209. The settings view keeps its existing grouped controls. */
+/* Figma 455:209. 설정은 전체 화면 페이지(settings-page.css)로 옮겼다. */
 .here-menu-overlay {
   --here-menu-paper: #faf9f3;
   --here-menu-ink: #393a3c;
@@ -33,26 +33,13 @@
   --f7-list-bg-color: transparent;
   color: var(--here-menu-ink);
 }
-/* 메뉴·설정 모두 같은 아래 여백과 글꼴: 설정 아래 안내 글은 메뉴 아래 대화 횟수와 같은 여백에 놓인다. */
-.here-menu-overlay .here-drawer:is([data-view="menu"], [data-view="settings"]) {
+/* 메뉴·설정 모두 같은 아래 여백과 글꼴. */
+.here-menu-overlay .here-drawer[data-view="menu"] {
   padding: max(72px, env(safe-area-inset-top)) 0 max(48px, env(safe-area-inset-bottom));
   font-family: "Pretendard Variable", Pretendard, -apple-system, sans-serif;
 }
-/* 설정은 위 여백을 줄여 제목 줄을 더 위에 둔다(2026-11-18, 사용자 요청). 아래 여백은 메뉴와 같다. */
-.here-menu-overlay .here-drawer[data-view="settings"] { padding-top: max(32px, env(safe-area-inset-top)); }
 .here-drawer-view { display: flex; flex: 1 0 auto; flex-direction: column; min-height: 100%; }
 .here-drawer-view[data-view="menu"] { justify-content: space-between; gap: 24px; }
-.here-drawer-view[data-view="settings"] { padding-inline: 4px; }
-/* 뒤로 아이콘(40px 버튼 안 20px)을 메뉴 아이콘 왼쪽 선(32px)에 맞춘다. */
-.here-settings-header { min-height: 56px; padding-left: 18px; padding-right: 28px; }
-.here-settings-header h2 { font-size: 17px; letter-spacing: -.3px; }
-.here-settings-note { padding-inline: 28px; }
-@media (prefers-reduced-motion: no-preference) {
-  .here-drawer-view[data-dir="forward"] { animation: here-drawer-in-right 300ms cubic-bezier(.2, .8, .2, 1) both; }
-  .here-drawer-view[data-dir="back"] { animation: here-drawer-in-left 300ms cubic-bezier(.2, .8, .2, 1) both; }
-}
-@keyframes here-drawer-in-right { from { opacity: 0; translate: 28px 0; } }
-@keyframes here-drawer-in-left { from { opacity: 0; translate: -28px 0; } }
 .here-menu-primary, .here-menu-footer { width: 100%; flex-shrink: 0; }
 .here-drawer .here-design-menu-list.list { width: 100%; margin: 0; border-radius: 0; }
 .here-drawer .here-design-menu-list.list ul { padding: 0; background: transparent; }
@@ -64,13 +51,20 @@
 .here-drawer .here-design-menu-list.list .item-title { font-size: 16px; font-weight: 600; line-height: normal; letter-spacing: -.3px; }
 .here-drawer .here-design-menu-list.list :is(ul, .item-inner)::after,
 .here-drawer .here-design-menu-list.list ul::before { display: none; }
+/* 메뉴 줄은 올리거나 누르면 바탕이 깔리지 않고 아이콘·글자가 옅어진다(레퍼런스 기준, 2026-11-30 사용자 요청).
+ * 키보드 포커스는 옅어지지 않고 테두리로만 보여 준다. */
+.here-drawer .here-design-menu-list.list .item-link { --f7-list-link-pressed-bg-color: transparent; --f7-list-link-hover-bg-color: transparent; background-color: transparent; transition: opacity 140ms ease; }
+.here-drawer .here-design-menu-list.list .item-link:is(.active-state, :active) { background-color: transparent; opacity: .3; }
+@media (hover: hover) {
+  .here-drawer .here-design-menu-list.list .item-link:hover { background-color: transparent; opacity: .3; }
+}
 .here-menu-divider { height: 2px; padding-inline: 32px; }
 .here-menu-divider span { display: block; width: 27px; height: 2px; background: var(--here-menu-line); }
 .here-menu-quota { display: flex; height: 56px; flex-direction: column; justify-content: center; gap: 8px; padding: 12px 32px; }
 .here-menu-quota-track { display: block; flex-shrink: 0; height: 8px; overflow: hidden; border-radius: 99px; background: var(--here-menu-line); }
 .here-menu-quota-fill { display: block; height: 100%; border-radius: inherit; background: #1d1e1f; transition: width 300ms ease; }
 .here-menu-quota[data-state="low"] .here-menu-quota-fill { background: #b06a00; }
-.here-menu-quota-label { display: flex; flex-shrink: 0; align-items: center; gap: 10px; margin: 0; color: var(--here-menu-muted); font-size: 13px; font-weight: 600; line-height: 16px; letter-spacing: -.28px; white-space: nowrap; }
+.here-menu-quota-label { display: flex; flex-shrink: 0; align-items: center; gap: 5px; margin: 0; color: var(--here-menu-muted); font-size: 13px; font-weight: 600; line-height: 16px; letter-spacing: -.28px; white-space: nowrap; }
 .here-menu-quota-label b { color: var(--here-menu-ink); font-weight: inherit; }
 /* 화면에는 닫기 버튼이 없다(바깥 누르기·왼쪽으로 밀기·Escape). 키보드로 포커스할 때만 나타난다. */
 .here-drawer-close { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -78,5 +72,5 @@
 /* 왼쪽으로 밀어 닫기: 세로 스크롤은 브라우저에 두고 가로 움직임만 받는다. */
 .here-menu-overlay .here-drawer { touch-action: pan-y pinch-zoom; }
 @media (prefers-reduced-motion: reduce) {
-  .here-menu-overlay, .here-menu-overlay .here-drawer, .here-menu-quota-fill { transition: none; }
+  .here-menu-overlay, .here-menu-overlay .here-drawer, .here-menu-quota-fill, .here-drawer .here-design-menu-list.list .item-link { transition: none; }
 }

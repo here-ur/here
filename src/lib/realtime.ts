@@ -11,6 +11,8 @@ import { parseSearchQuery, searchCitations, SEARCH_UNAVAILABLE, type SearchSourc
 // 브라우저 ↔ OpenAI realtime (WebRTC). 진짜 키는 서버에만 있고, 여기서는 /api/realtime이 준 임시 키만 쓴다.
 export type Handlers = {
   onOutputLevel?: (level: number, shape: MouthShape) => void;
+  /** 마이크 입력의 대역별 세기(0~1). 화면 아래 이퀄라이저 그림에만 쓴다(기기 안에서만 재고 저장·전송하지 않음). */
+  onInputLevels?: (bands: Float32Array) => void;
   onStatus: (s: "connecting" | "listening" | "thinking" | "speaking" | "idle") => void;
   onUserText: (text: string) => void;
   onUserPartial: (text: string) => void;

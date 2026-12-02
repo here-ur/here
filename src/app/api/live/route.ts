@@ -6,6 +6,12 @@ import { readSmallJson, JsonRequestError } from "@/lib/request-json";
 import { liveSessionRequest } from "@/lib/live-session";
 import { memoryEnabled } from "@/lib/memory";
 import { liveStartContext } from '@/lib/live-start-context';
+import { createMeteredVoice } from '@/lib/voice-quota';
+import { requireCipher } from '@/lib/conversation-cipher';
+import { reportError } from '@/lib/error-report';
+import { after } from 'next/server';
+
+export const maxDuration = 60;
 
 export async function POST(request: Request) {
   const timings: string[] = [];
@@ -19,31 +25,40 @@ export async function POST(request: Request) {
   timed('consent');
   try {
     const input = await readSmallJson(request, 5000, 64 * 1024);
+    const callId = (input as { callId?: unknown })?.callId;
+    if (typeof callId !== 'string' || !/^[a-f0-9-]{36}$/i.test(callId)) throw new JsonRequestError(400, '음성 연결 요청을 확인해 주세요.');
+    if ((input as { meteringVersion?: unknown }).meteringVersion !== 2) return Response.json({ error: '화면을 새로고침한 뒤 음성을 다시 시작해 주세요.', code: 'voice_client_outdated' }, { status: 409 });
     let body;
     // Both checks must finish before creating a paid session; neither depends on the other.
     const [quota, snapshot] = await Promise.all([
       requireApiQuota(access.supabase, "realtime"),
       memoryEnabled(process.env)
-        ? liveStartContext(access.supabase, request.signal).then(value => ({ value, failed: false })).catch(() => ({ value: undefined, failed: true }))
-        : Promise.resolve({ value: undefined, failed: false }),
+        ? Promise.resolve(requireCipher(access.userId)).then(guard => { if (!guard.cipher) { after(() => reportError(access.supabase, 'cipher.keys', guard.error)); throw guard.error; } return liveStartContext(access.supabase, request.signal, guard.cipher); }).then(value => ({ value, failed: false, error: undefined as unknown })).catch((error: unknown) => ({ value: undefined, failed: true, error }))
+        : Promise.resolve({ value: undefined, failed: false, error: undefined as unknown }),
     ]);
     if (quota) return quota;
+    if (snapshot.failed) after(() => reportError(access.supabase, 'live.context', snapshot.error));
     if (snapshot.failed) return Response.json({ error: '대화 맥락을 불러오지 못했어요. 잠시 뒤 다시 연결해 주세요.', code: 'context_unavailable' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
     const startup = snapshot.value;
     timed('context_quota');
     try { body = liveSessionRequest(input, process.env.LIVE_MODEL || "gpt-live-1", process.env.LIVE_VOICE || "noeul", access.onboardingAnswers, startup?.context, access.hereName, startup?.messages); }
     catch { throw new JsonRequestError(400, "음성 연결 요청을 확인해 주세요."); }
-    const response = await openai("live/sessions", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: request.signal,
-    });
-    const result = await response.json();
+    request.signal.throwIfAborted();
+    const result = await createMeteredVoice(access.supabase, process.env, async () => {
+      const response = await openai("live/sessions", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+        // Client cancellation cannot cancel server bookkeeping after paid creation.
+      });
+      return response.json();
+    }, { callId, cancelled: () => request.signal.aborted });
+    if (result instanceof Response) return result;
     timed('provider');
-    if (typeof result.session?.id !== "string" || typeof result.transport?.sdp !== "string") return failed();
     // Never return credentials, provider instructions, or the full session configuration.
-    return Response.json({ id: result.session.id, sdp: result.transport.sdp, model: body.session.model,
+    return Response.json({ id: result.id, sdp: result.sdp, callId: result.callId, deadlineAt: result.deadlineAt, awaitingStart: result.awaitingStart, model: body.session.model,
       voice: body.session.audio.output.voice, memory: memoryEnabled(process.env) }, { headers: { "Cache-Control": "no-store", "Server-Timing": timings.join(', ') } });
   } catch (error) {
     if (error instanceof JsonRequestError) return Response.json({ error: error.message }, { status: error.status });
+    after(() => reportError(access.supabase, 'live.session', error));
     return failed(error);
   }
 }

@@ -1,5 +1,5 @@
 /* 캐릭터 페이지(B안): 점무늬 장면 위에 정원 섬과 호야, 아래에서 올라온 서랍에서 고른다.
- * 메뉴에서 열면 오른쪽에서 밀려 들어오고(iOS 화면 전환), 뒤로 가면 다시 오른쪽으로 빠진다. */
+ * 열리고 닫히는 움직임은 설정·리포트와 같다(.here-page-reveal, ui/foundation.css). */
 .character-page {
   position: absolute;
   inset: 0;
@@ -10,16 +10,12 @@
   background-image: radial-gradient(rgb(0 0 0 / 7%) 2px, transparent 2.3px);
   background-size: 40px 40px;
   background-position: 8px 8px;
-  box-shadow: -12px 0 32px rgb(0 0 0 / 12%);
-  transition: transform 380ms cubic-bezier(.2, .8, .2, 1), background-color var(--seed-duration-d4) ease;
 }
-.character-page[data-phase="enter"],
-.character-page[data-phase="leave"] { transform: translateX(100%); }
 
 .character-header {
   position: absolute;
-  inset-inline: 16px;
-  top: calc(env(safe-area-inset-top) + 18px);
+  inset-inline: 14px 16px; /* 뒤로 화살표가 화면 왼쪽 24px에 온다 */
+  top: calc(env(safe-area-inset-top) + 14px); /* 뒤로 버튼(44px)의 가운데가 설정·리포트와 같은 높이(36px)에 온다 */
   z-index: 2;
   display: flex;
   align-items: center;
@@ -30,8 +26,8 @@
   box-shadow: var(--f7-glass-shadow);
   backdrop-filter: blur(var(--f7-bars-translucent-blur, 20px));
 }
-/* 대화하기: 헤더의 다른 버튼보다 한 단계 작게(공통 Button의 최소 높이 44px를 이 자리에서만 낮춘다). */
-.character-header .character-talk.here-button.button { min-height: 36px; height: 36px; padding: 0 14px; font-size: var(--seed-font-size-t4); }
+/* 제목은 뒤로 화살표 바로 옆에 왼쪽 정렬로 둔다(공통 .here-page-title, Figma 리포트 헤더와 같은 모양). */
+.character-header { justify-content: flex-start; }
 .character-tabs { position: relative; display: flex; gap: 2px; padding: 4px; border-radius: 999px; }
 .character-tabs button {
   display: grid;
@@ -95,7 +91,7 @@
   bottom: 14px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px;
 }
 .character-chip {
@@ -199,5 +195,5 @@
 .character-swatches button:active { background-color: color-mix(in srgb, #fff, #000 6%); }
 
 @media (prefers-reduced-motion: reduce) {
-  .character-page, .character-tabs button, .character-parts button, .character-item { transition: none; }
+  .character-tabs button, .character-parts button, .character-item { transition: none; }
 }

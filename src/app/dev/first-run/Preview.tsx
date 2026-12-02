@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { MemoryConsentPreview } from "../../MemoryConsentGate";
 import Onboarding from "../../Onboarding";
+import AppSplash from "../../AppSplash";
 import { Icon } from "../../art";
 import { Button } from "../../ui/Button";
 
@@ -16,6 +18,7 @@ const STAGES: { id: Stage; label: string }[] = [
 ];
 
 export default function Preview() {
+  const router = useRouter();
   const [stage, setStage] = useState<Stage>("consent");
   const [run, setRun] = useState(0);
   const [result, setResult] = useState("");
@@ -31,7 +34,7 @@ export default function Preview() {
   let screen;
   switch (stage) {
     case "consent":
-      screen = <MemoryConsentPreview key={run} onAccept={() => { setConsented(true); open("onboarding"); }} onSignOut={() => open("consent")} />;
+      screen = <MemoryConsentPreview key={run} onAccept={() => { setConsented(true); open("onboarding"); }} onSignOut={() => router.push("/")} />;
       break;
     case "onboarding":
       screen = <Onboarding key={run} afterConsent={consented} basics={{ needed: true, save: async (gender, birth) => { setResult(`성별 ${gender} · 생년월일 ${birth}`); return "ok"; } }} onSignOut={() => open("consent")} onDone={(p) => { setResult((r) => `${r ? `${r} · ` : ""}이름 ${p.companion} · 목소리 ${p.voice} · 자리 ${p.color} · 대화 방식 ${p.style}`); setStage("done"); }} />;
@@ -46,7 +49,7 @@ export default function Preview() {
       break;
   }
 
-  return <>
+  return <AppSplash>
     {screen}
     {controls && <div className="fixed left-2 top-2 z-50 flex items-center gap-2 rounded-xl bg-white p-2 text-sm text-black shadow">
       <label htmlFor="first-run-stage" className="sr-only">미리보기 단계</label>
@@ -56,5 +59,5 @@ export default function Preview() {
       <Button variant="plain" onClick={() => open("consent")} className="min-h-8 whitespace-nowrap px-1">처음부터</Button>
       <Button variant="plain" onClick={() => setControls(false)} aria-label="미리보기 도구 숨기기" className="grid size-8 place-items-center"><Icon name="close" size={16} /></Button>
     </div>}
-  </>;
+  </AppSplash>;
 }

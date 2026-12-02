@@ -91,28 +91,59 @@
 .here-checkbox { display: flex; min-height: 48px; align-items: center; gap: 12px; cursor: pointer; }
 .here-checkbox__control { flex: none; }
 .here-checkbox__control:focus-within { outline: 2px solid var(--f7-theme-color); outline-offset: 3px; }
+/* 토글은 작고 납작하게(40×24) 두고 켜면 잉크색이다. Framework7 iOS 값(64×28)은 길고, iOS 크기(51×31)는 커 보였다(2026-11-30 사용자 요청). */
 .here-switch-track {
+  --here-switch-w: 40px;
+  --here-switch-h: 24px;
   display: inline-flex;
   align-items: center;
   flex: none;
-  width: var(--f7-toggle-width, 51px);
-  height: var(--f7-toggle-height, 31px);
+  width: var(--here-switch-w);
+  height: var(--here-switch-h);
   padding: 2px;
   border-radius: 999px;
-  background: var(--f7-toggle-inactive-border-color, #e5e5ea);
+  background: #E4E1D9;
 }
-.here-switch-track[data-checked="true"] { background: var(--f7-toggle-active-bg-color, #248a3d); }
+.here-switch-track[data-checked="true"] { background: var(--color-cat-ink); }
 .here-switch-track::after {
   content: "";
-  width: calc(var(--f7-toggle-height, 31px) - 4px);
-  height: calc(var(--f7-toggle-height, 31px) - 4px);
+  width: calc(var(--here-switch-h) - 4px);
+  height: calc(var(--here-switch-h) - 4px);
   border-radius: 50%;
   background: white;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 14%);
+  transition: transform 220ms cubic-bezier(.3, 1.2, .5, 1);
 }
+.here-switch-track { transition: background-color 200ms ease; }
 .here-switch-track[data-checked="true"]::after {
-  transform: translateX(calc(var(--f7-toggle-width, 51px) - var(--f7-toggle-height, 31px)));
+  transform: translateX(calc(var(--here-switch-w) - var(--here-switch-h)));
 }
+@media (prefers-reduced-motion: reduce) { .here-switch-track, .here-switch-track::after { transition: none; } }
+/* 전체 화면 페이지의 뒤로 버튼(ui/BackButton.tsx)과 제목. 캐릭터 꾸미기 · 설정 · 리포트에서 똑같이 쓴다(Figma 996:383 기준).
+ * 뒤로: 바탕 없는 24px 화살표, 누르는 자리는 44px. 제목: 화살표에서 12px 띄운 20px 굵은 글자, 왼쪽 정렬.
+ * 헤더는 왼쪽 여백을 14px로 둬서 화살표가 화면 왼쪽 24px에 오게 한다(44px 버튼 안 좌우 10px). */
+.here-back { display: grid; flex: none; width: 44px; height: 44px; place-items: center; border-radius: 50%; background: transparent; }
+.here-back img { display: block; width: 24px; height: 24px; }
+.here-back:active:not(:disabled) { opacity: .5; }
+.here-back:disabled { opacity: .4; }
+.here-back:focus-visible { outline: 2px solid var(--color-cat-ink, #292927); outline-offset: -4px; }
+.here-page-title { margin: 0 0 0 2px; color: #393a3c; font-family: "Pretendard Variable", Pretendard, -apple-system, sans-serif; font-size: 20px; font-weight: 700; line-height: 1; letter-spacing: -.4px; white-space: nowrap; }
+/* 전체 화면 페이지(설정 · 캐릭터 꾸미기 · 리포트)가 열리고 닫히는 방식. 셋이 같다(ui/PageReveal.tsx).
+ * 열릴 때: 열려 있는 메뉴(왼쪽 패널) 모양에서 시작해 화면 가득 넓어진다. 닫힐 때: 다시 메뉴 모양으로 줄어들며 사라지고 밑의 화면이 드러난다.
+ * --reveal-menu-w는 메뉴 패널 너비(drawer-menu.css와 같은 식). 안의 내용은 넓어지는 동안 조금 늦게 또렷해진다. */
+.here-page-reveal {
+  --reveal-menu-w: min(337px, calc(100% - 56px));
+  clip-path: inset(0 0 0 0 round 0);
+  transition: clip-path 380ms cubic-bezier(.3, .9, .3, 1), opacity 160ms ease;
+}
+.here-page-reveal:is([data-phase="enter"], [data-phase="leave"]) { clip-path: inset(0 calc(100% - var(--reveal-menu-w)) 0 0 round 0 48px 48px 0); opacity: 0; }
+.here-page-reveal[data-phase="leave"] { transition: clip-path 320ms cubic-bezier(.4, 0, .6, 1), opacity 180ms ease 140ms; }
+.here-page-reveal > * { transition: opacity 240ms ease 100ms; }
+.here-page-reveal:is([data-phase="enter"], [data-phase="leave"]) > * { opacity: 0; transition: opacity 120ms ease; }
+@media (prefers-reduced-motion: reduce) { .here-page-reveal, .here-page-reveal > * { transition: none; } }
+/* 스스로 자리를 잡지 않는 화면(리포트)을 감싸는 틀: 홈 위를 가득 덮는다. 바탕색은 감싼 화면과 같게 준다. */
+.here-page-reveal-frame { position: absolute; inset: 0; z-index: 50; overflow: hidden; }
+.here-page-reveal-frame > .app-frame { height: 100%; min-height: 0; max-width: none; animation: none; }
 .here-segmented { background: var(--f7-segmented-strong-bg-color); }
 .here-tab { min-height: 40px; }
 .here-list-row { min-height: 44px; }
@@ -190,19 +221,22 @@
   box-shadow: var(--f7-glass-shadow);
   backdrop-filter: blur(var(--f7-bars-translucent-blur));
 }
-/* 마이크는 홈의 주요 동작이라 고양이와 같은 검정으로 채운다(글을 쓰면 나오는 보내기 버튼과 같은 색).
- * 말풍선은 유리 버튼으로 두어 위계를 나눈다. */
+/* 마이크는 홈의 주요 동작이라 고양이와 같은 검정이지만, 옆의 말풍선 버튼과 같은 유리 효과를 준다(2026-11-30 사용자 요청).
+ * 유리 테두리 빛은 Framework7 iOS 어두운 테마의 유리 값을 쓴다. */
 .home-action-icon.home-mic {
   --f7-theme-color: var(--color-cat-ink);
   --f7-theme-color-rgb: 41, 41, 39;
   --f7-theme-color-tint: #3d3d3a;
-  --f7-button-fill-bg-color: var(--color-cat-ink);
-  --f7-button-fill-pressed-bg-color: #3d3d3a;
+  --f7-button-fill-bg-color: rgb(41 41 39 / 82%);
+  --f7-button-fill-pressed-bg-color: rgb(61 61 58 / 88%);
   --f7-button-fill-text-color: #fff;
+  box-shadow: inset -2px -2px .5px -2.5px rgb(255 255 255 / 40%), inset 3px 3px .5px -3.5px rgb(255 255 255 / 40%), inset 2px 2px .5px -2px #262626, inset -2px -2px .5px -2px #262626, inset 0 0 5px 1px #141414, inset 0 0 0 1px rgb(255 255 255 / 15%), inset 0 0 10px 0 rgb(255 255 255 / 7.5%), inset 0 0 24px 0 rgb(255 255 255 / 5%), 0 0 25px 0 rgb(0 0 0 / 15%);
+  backdrop-filter: blur(var(--f7-bars-translucent-blur));
 }
 .home-action-icon.home-mic[data-off="true"] {
   --f7-button-fill-bg-color: var(--f7-glass-bg-color);
   --f7-button-fill-text-color: var(--here-ui-ink);
+  box-shadow: var(--f7-glass-shadow);
 }
 .home-voice-pill[data-expanded="true"] .home-action-icon.home-mic {
   width: 48px;

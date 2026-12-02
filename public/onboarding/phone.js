@@ -50,33 +50,12 @@
     reel: canLinear ? springCurve(70, 12.5) : "cubic-bezier(.12,.75,.15,1)",    // 이름 굴리기
     out: "cubic-bezier(.2,.8,.2,1)", inout: "cubic-bezier(.65,0,.25,1)",
   };
-  /** cubic-bezier(x1, y1, x2, y2)의 값을 구한다: (0~1) → (0~1). 장면 전환에서 앞서가는 고리를 처음부터 끝까지 같은 두께로 그릴 때 쓴다. */
-  function bezier(x1, y1, x2, y2) {
-    const at = (a, b, t) => 3 * a * (1 - t) * (1 - t) * t + 3 * b * (1 - t) * t * t + t * t * t;
-    return (x) => { let lo = 0, hi = 1; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (at(x1, x2, m) < x) lo = m; else hi = m; } return at(y1, y2, (lo + hi) / 2); };
-  }
-  const INOUT = bezier(0.65, 0, 0.25, 1);       // EASE.inout과 같은 곡선
-
   /* ───────────────────────── 아이콘(인라인 SVG) ───────────────────────── */
-  const LINE = 'fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"';
-  const STAR = "M12 2.2c.7 5.6 4 8.9 9.8 9.8-5.8.9-9.1 4.2-9.8 9.8-.7-5.6-4-8.9-9.8-9.8 5.8-.9 9.1-4.2 9.8-9.8Z";
-  const ICONS = {
-    back: `<svg viewBox="0 0 24 24" ${LINE} stroke-width="2"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>`,
-    chev: `<svg viewBox="0 0 24 24" ${LINE} stroke-width="2"><path d="M9.5 6 15.5 12l-6 6"/></svg>`,
-    chev2: `<svg viewBox="0 0 24 24" ${LINE} stroke-width="1.7"><path d="M5.5 6.5 11 12l-5.5 5.5M13 6.5l5.5 5.5-5.5 5.5"/></svg>`,
-    arrow: `<svg viewBox="0 0 24 24" ${LINE} stroke-width="2"><path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5"/></svg>`,
-    // 통통한 두 잎 하트(tone-1): 살짝 기울고, 가운데가 깊이 패이고, 아래는 둥글게 모인다
-    heart: `<svg viewBox="0 0 48 48"><path fill="currentColor" d="M22.4 21.2C19.6 15 15.4 8 9.6 6.6 4.4 5.4 1.2 10.2 2.2 17.8 3.4 26.6 9 35.8 15 40.9 17.4 42.9 20.2 42.9 23 41.2 31.4 36.2 41.2 27.6 45.4 19.4 48 13.6 43.4 9.8 37.4 11.2 31.2 12.6 25.9 16.6 22.4 21.2Z"/></svg>`,
-    sparkle: `<svg viewBox="0 0 24 24" ${LINE} stroke-width="1.5"><path d="${STAR}"/></svg>`,
-    star: `<svg viewBox="0 0 24 24"><path fill="currentColor" d="${STAR}"/></svg>`,
-    check: `<svg viewBox="0 0 24 24" ${LINE} stroke-width="2.6"><path d="M5.6 12.6l4.1 4.1 8.7-9.4"/></svg>`,
-    dice: `<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5.5" fill="currentColor"/><g fill="var(--pip, #fff)"><circle cx="8.3" cy="8.3" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="15.7" cy="15.7" r="1.7"/></g></svg>`,
-    phone: `<svg viewBox="0 0 24 24"><path fill="currentColor" d="M7.1 3.5h2c.5 0 1 .4 1.1.9l.7 3c.1.4 0 .9-.3 1.2L9.1 10.1a12.5 12.5 0 0 0 4.8 4.8l1.5-1.5c.3-.3.8-.4 1.2-.3l3 .7c.5.1.9.6.9 1.1v2c0 1.3-1.1 2.3-2.4 2.2C10.9 18.6 5.4 13.1 4.9 5.9 4.8 4.6 5.8 3.5 7.1 3.5Z"/></svg>`,
-    pencil: `<svg viewBox="0 0 24 24" ${LINE} stroke-width="2"><path d="M4.5 19.5 5.6 15 15.7 4.9a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L9 18.4l-4.5 1.1Z"/></svg>`,
-    clock: `<svg viewBox="5 4.5 14 14" ${LINE} stroke-width="1.9"><path d="M12 5.8V12l4.3 2.8"/></svg>`,      // 바늘만 그린다(알약 끝의 동그란 점이 시계판)
-  };
-  ICONS.sound = `<svg viewBox="0 0 24 24" ${LINE} stroke-width="1.9"><path d="M4 9.6h3.1L11.4 6v12l-4.3-3.6H4Z"/><path d="M15 9.3a4 4 0 0 1 0 5.4M17.7 6.9a7.4 7.4 0 0 1 0 10.2"/></svg>`;
-  ICONS.mute = `<svg viewBox="0 0 24 24" ${LINE} stroke-width="1.9"><path d="M4 9.6h3.1L11.4 6v12l-4.3-3.6H4Z"/><path d="m15.6 9.6 4.8 4.8M20.4 9.6l-4.8 4.8"/></svg>`;
+  // Iconsax Free; the same local sprite serves React and this shadow-root stage.
+  const glyph = (name) => `<svg viewBox="0 0 24 24" fill="none"><use href="/icons/iconsax-free.svg?v=20261128-keyline5#${name}"/></svg>`;
+  const ICONS = Object.fromEntries(["back", "chev", "chev2", "arrow", "heart", "sparkle", "star", "check", "checkFilled", "dice", "phone", "pencil", "clock", "chat", "profile", "heartCircle", "badgeEdit", "badgeClock", "badgeChat", "badgeProfile", "badgePhone"].map((name) => [name, glyph(name)]));
+  ICONS.sound = glyph("soundOn");
+  ICONS.mute = glyph("soundOff");
   /** 효과음(shared/sound.js의 HereSound). 없으면 아무 일도 하지 않는다. sfx("tick") · sfx("pick", i) · sfx("purr", ms) → 멈추는 함수 */
   const sfx = (name, ...a) => { const S = window.HereSound; try { return S && typeof S[name] === "function" ? S[name](...a) : undefined; } catch { return undefined; } };
   function icon(name, cls) {
@@ -196,6 +175,76 @@
       return b;
     },
 
+    /** 타이틀 오른쪽의 공통 고양이. 모든 반응이 같은 기본 프레임을 공유한다. */
+    titleCat({ cls = "" } = {}) {
+      const actor = el("div", "hp-title-cat" + (cls ? " " + cls : ""));
+      actor.setAttribute("aria-hidden", "true");
+      const still = el("img", "hp-title-cat-default");
+      still.src = "/characters/reactions/default-front-v3.png"; still.alt = "";
+      actor.append(still);
+      return { el: actor, still };
+    },
+
+    pawIcon() {
+      const paw = el("img");
+      paw.src = "/onboarding/assets/gender-paw-24.svg";
+      paw.alt = "";
+      return paw;
+    },
+
+    /** 성별·관심사 화면이 공유하는 단일 선택 카드 목록. */
+    choiceList(ctx, { labels, label, value = -1, onPick }) {
+      const group = el("div", "hp-choice-list");
+      group.setAttribute("role", "radiogroup"); group.setAttribute("aria-label", label);
+      let choice = value;
+      const buttons = labels.map((text, i) => {
+        const tick = el("span", "hp-choice-check", ui.pawIcon()); tick.setAttribute("aria-hidden", "true");
+        const button = el("button", "hp-choice-option", el("span", "hp-choice-label", text), tick);
+        button.type = "button"; button.setAttribute("role", "radio"); button.setAttribute("aria-label", text); button.dataset.sfx = "none";
+        ctx.on(button, "click", () => select(i)); group.append(button); return button;
+      });
+      function select(i, notify = true) {
+        choice = i;
+        buttons.forEach((b, n) => { b.setAttribute("aria-checked", String(n === choice)); b.tabIndex = n === (choice < 0 ? 0 : choice) ? 0 : -1; });
+        if (notify && onPick) onPick(i);
+      }
+      ctx.on(group, "keydown", (event) => {
+        const at = buttons.indexOf(event.target.closest(".hp-choice-option"));
+        if (at < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
+        const step = ["ArrowRight", "ArrowDown"].includes(event.key) ? 1 : ["ArrowLeft", "ArrowUp"].includes(event.key) ? -1 : 0;
+        const to = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : step ? (at + step + buttons.length) % buttons.length : -1;
+        if (to < 0) return; event.preventDefault(); buttons[to].focus({ preventScroll: true }); select(to);
+      });
+      select(value, false);
+      return { el: group, select, buttons };
+    },
+
+    /** 제목 다음 영역을 공통 간격으로 배치한다. 폰트·줄바꿈 변화에도 무대 좌표를 유지한다. */
+    afterTitle(ctx, anchor, apply) {
+      const update = () => {
+        if (!anchor.isConnected) return;
+        const stage = ctx.el.getBoundingClientRect(), scale = stage.width / W;
+        apply((anchor.getBoundingClientRect().bottom - stage.top) / scale + 24);
+      };
+      const observer = new ResizeObserver(update); observer.observe(anchor);
+      ctx.onDestroy(() => observer.disconnect()); ctx.later(update, 0);
+      document.fonts?.ready.then(update);
+    },
+
+    /** 제목의 핵심 단어를 기존 공통 알약으로 감싼다. 문구와 읽기 순서는 그대로다. */
+    badgedHeadline(lineList, { token, ...options } = {}) {
+      let added = false;
+      const rows = lineList.map(row => {
+        if (added || typeof row !== "string" || !token || !row.includes(token)) return row;
+        added = true;
+        const badgeIcons = { "마음": "heartCircle", "성별": "badgeProfile", "사람": "badgeProfile", "시간": "badgeClock", "뭐라고": "badgeEdit", "이름": "badgeEdit", "이야기": "badgeChat", "얘기하러": "badgeChat", "AI": "star" };
+        const badge = ui.pill({ text: token, dot: badgeIcons[token] || "star", headline: true });
+        badge.classList.add("hp-title-badge");
+        return swap(row, token, badge);
+      });
+      return ui.headline(rows, options);
+    },
+
     /** 큰 제목. lineList = 줄 배열(줄은 문자열이거나 [문자열 | 노드] 배열). typed면 한 글자씩 적힌다(.play() / .finish()). */
     headline(lineList, { typed = false, cls = "", tag = "h1", size } = {}) {
       const h = el(tag, "hp-h" + (cls ? " " + cls : ""));
@@ -244,18 +293,26 @@
     },
 
     /** 줄 안의 알약. { text, dot: 아이콘 이름 | { text }, wave, swatch: [색], onPress, label, name } */
-    pill({ text, dot, wave = false, swatch, onPress, label, name = false } = {}) {
+    pill({ text, dot, wave = false, swatch, onPress, label, name = false, headline = !wave && !swatch, content } = {}) {
       const p = el(onPress ? "button" : "span", "hp-pill" + (swatch ? " is-swatch" : ""));
       if (onPress) { p.type = "button"; p.addEventListener("click", onPress); }
+      if (headline || name) p.classList.add("hp-pill-headline");
       if (label) p.setAttribute("aria-label", label);
       p.dataset.say = text || "";
       if (wave) {
-        const w = el("span", "hp-wave"); w.setAttribute("aria-hidden", "true");
-        [5, 9, 15, 22, 26, 20, 12, 17, 24, 18, 10, 14, 8, 4].forEach((hh, n) => { const b = el("i"); b.style.cssText = `--h:${hh};--n:${n}`; w.append(b); });
-        p.append(w);
+        // Figma 500:356: keep the exported waveform and z badge at their native sizes.
+        p.classList.add("hp-pill-sleep");
+        p.setAttribute("role", "img");
+        p.setAttribute("aria-label", label || "자는 중");
+        const w = el("span", "hp-sleep-wave");
+        const waveform = el("img"); waveform.src = "/onboarding/assets/sleep-wave.svg"; waveform.alt = "";
+        const badge = el("img", "hp-sleep-badge"); badge.src = "/onboarding/assets/sleep-badge-v2.svg"; badge.alt = "";
+        w.append(waveform); p.append(w, badge);
+        return p;
       }
       if (swatch) swatch.forEach((c) => { const d = el("i"); d.style.setProperty("--c", c); p.append(d); });
-      if (text) p.append(el("span", name ? "hp-pill-name" : "hp-pill-text", text));
+      if (content) p.append(...[].concat(content));
+      else if (text) p.append(el("span", name ? "hp-pill-name" : "hp-pill-text", text));
       if (dot) {
         const d = el("span", "hp-pill-dot"); d.setAttribute("aria-hidden", "true");
         if (typeof dot === "string") d.innerHTML = ICONS[dot] || ""; else d.append(el("b", "", dot.text));
@@ -265,8 +322,8 @@
     },
 
     /** 큰 검정 알약 버튼. { label, tail(글의 끝. 자리가 모자라면 앞부분만 줄어든다), onPress, hidden, disabled, icon, pages: ctx } → button(.setLabel(글, 바로, tail) / .show / .hide)
-     *  pages에 ctx를 주면 버튼 바로 위에 쪽 표시(짧은 줄 + 점)가 붙는다(참고 이미지의 자리). 버튼과 같이 움직인다. */
-    cta({ label, tail, onPress, hidden = false, disabled = false, icon: ic = "chev2", pages } = {}) {
+     *  진행률은 상단 바에서 표시한다. */
+    cta({ label, tail, onPress, hidden = false, disabled = false, icon: ic = "arrow", pages } = {}) {
       const b = el("button", "hp-cta" + (hidden ? " is-hidden" : ""));
       b.type = "button"; b.disabled = disabled; if (hidden) b.tabIndex = -1;
       /** 글 한 벌. tail(글의 끝, 예: "로 할게요")을 주면 자리가 모자랄 때 앞부분만 말줄임표로 줄고 끝은 그대로 남는다 */
@@ -278,7 +335,7 @@
       };
       const lab = el("span", "hp-cta-label", piece(label, tail));
       b.append(lab, icon(ic));
-      if (pages) b.append(ui.pages(pages));
+      // 진행률은 모든 설정 장면의 상단 바에서 표시한다.
       if (onPress) b.addEventListener("click", (e) => onPress(e, b));
       /** 글이 길면 17 → 15px까지 줄인 뒤에야 말줄임표를 쓴다 */
       const fit = () => {
@@ -320,25 +377,32 @@
       return b;
     },
 
-    /** 위 줄: 테두리 없는 뒤로 화살표 · 글자뿐인 건너뛰기(참고 이미지에는 위 줄이 없어서 진행 막대는 두지 않는다).
-     *  { back: true | false | fn(button), skip: false | true | fn(button), pages: true(쪽 표시를 위 줄 가운데에 둔다) }
-     *  쪽 표시의 자리: 아래 큰 버튼 위가 비어 있는 장면은 ui.cta({ pages: ctx }), 그 자리에 고양이가 있는 장면은 여기(pages: true). 한 장면 안에서는 자리를 바꾸지 않는다. */
-    topbar(ctx, { back = true, skip = false, pages = false } = {}) {
+    questionFooter(ctx, cta, answerId) {
+      const skip = el("button", "hp-skip", "건너뛰기");
+      skip.type = "button";
+      skip.addEventListener("click", () => {
+        ctx.set({ answers: { [answerId]: null } });
+        ctx.next(skip);
+      });
+      const footer = el("div", "hp-question-footer", cta, skip);
+      footer.skip = skip;
+      return footer;
+    },
+
+    /** 위 줄: 뒤로가기 · 설정 진행률 · 사운드. */
+    topbar(ctx, { back = true, pages = false } = {}) {
       const bar = el("div", "hp-top");
-      if (pages) { bar.pages = ui.pages(ctx); bar.append(bar.pages); }
       if (back) {
         const b = el("button", "hp-back hp-drop", icon("back")); b.type = "button"; b.setAttribute("aria-label", "뒤로");
         b.addEventListener("click", () => (typeof back === "function" ? back(b) : ctx.back(b)));
         bar.append(b); bar.back = b;
       }
-      // 화면 읽기 프로그램에는 몇 번째 장면인지 글로 알린다(쪽 표시는 그림일 뿐이다)
-      const ids = sceneIds();
-      bar.append(el("span", "hp-sr", `${ids.length}단계 중 ${ids.indexOf(ctx.id) + 1}단계`));
-      if (skip) {
-        const s = el("button", "hp-skip hp-drop", "건너뛰기"); s.type = "button";
-        s.addEventListener("click", () => (typeof skip === "function" ? skip(s) : ctx.next(s)));
-        bar.append(s); bar.skip = s;
+      if (ctx.id !== "open" && ctx.id !== "promise") {
+        bar.pages = ui.pages(ctx); bar.append(bar.pages);
       }
+      // 화면 읽기 프로그램에는 몇 번째 장면인지 글로 알린다
+      const ids = sceneIds();
+      if (!bar.pages) bar.append(el("span", "hp-sr", `${ids.length}단계 중 ${ids.indexOf(ctx.id) + 1}단계`));
       // 소리 켜고 끄기(앱의 온보딩과 같은 자리·같은 읽기 방식: 이름은 그대로 두고 눌림 상태로 꺼졌는지 알린다)
       if (window.HereSound) {
         const snd = el("button", "hp-sound hp-drop"); snd.type = "button"; snd.setAttribute("aria-label", "소리 끄기"); snd.dataset.sfx = "none";
@@ -349,16 +413,21 @@
       return bar;
     },
 
-    /** 쪽 표시: 짧은 줄 하나(지금 장면) + 점(나머지 장면). 참고 이미지처럼 아래 큰 버튼 바로 위 가운데에 둔다(ui.cta의 pages). 그 자리에 고양이가 있는 장면은 위 줄 가운데(ui.topbar의 pages).
-     *  짧은 줄은 앞 장면의 자리에서 이 장면의 자리로 옮겨 온다. 지금 등록된 장면 수만큼 그린다. */
+    /** 이름 입력부터 마지막 설정까지 페이지마다 한 칸으로 진행률을 표시한다. */
     pages(ctx) {
-      const ids = sceneIds(), at = ids.indexOf(ctx.id);
-      const box = el("span", "hp-pages"); box.setAttribute("aria-hidden", "true");
-      const marks = ids.map(() => box.appendChild(el("i")));
-      const on = (n) => marks.forEach((m, i) => m.classList.toggle("is-on", i === n));
-      const from = ctx.instant || ctx.fromId == null ? at : ids.indexOf(ctx.fromId);
-      on(from < 0 ? at : from);
-      if (from >= 0 && from !== at) ctx.later(() => on(at), 420);
+      const ids = sceneIds().filter((id) => id !== "open" && id !== "promise");
+      const at = ids.indexOf(ctx.id), total = ids.length;
+      const box = el("span", "hp-progress");
+      box.setAttribute("role", "progressbar"); box.setAttribute("aria-label", "설정 진행률");
+      box.setAttribute("aria-valuemin", "0"); box.setAttribute("aria-valuemax", String(total));
+      box.setAttribute("aria-valuenow", String(at + 1));
+      box.setAttribute("aria-valuetext", `${total}단계 중 ${at + 1}단계`);
+      ids.forEach((id, index) => {
+        const segment = el("i", "hp-progress-step" + (index === at ? " is-current" : ""));
+        segment.setAttribute("aria-hidden", "true");
+        segment.dataset.step = id;
+        box.append(segment);
+      });
       return box;
     },
 
@@ -369,12 +438,13 @@
       const C = ctx.copy;
       const input = el("input", "hp-bigin");
       Object.assign(input, { type: "text", placeholder, value, autocomplete: "off", spellcheck: false, enterKeyHint: "done" });
+      input.setAttribute("aria-label", label);
       input.setAttribute("autocapitalize", "off"); input.setAttribute("autocorrect", "off");
       const mirror = el("span", "hp-bigin-mirror"); mirror.setAttribute("aria-hidden", "true");      // 글자 너비를 재는 숨은 글
       const box = el("span", "hp-bigin-box" + (rule ? " has-rule" : ""), input, mirror);
       const tick = caret ? el("i", "hp-caret") : null;
       if (tick) { tick.setAttribute("aria-hidden", "true"); box.append(tick); }
-      const wrap = el("label", "hp-field", el("span", "hp-field-label", label), box);
+      const wrap = el("label", "hp-field", box);
       let composing = false, untouched = true;
       const widthAt = (text, px) => { mirror.style.fontSize = px + "px"; mirror.textContent = text; return mirror.offsetWidth; };
       const api = {
@@ -440,11 +510,11 @@
      *  → { h(적히는 제목), pill, fit()(붙인 뒤 부른다: 긴 이름은 26px에서 min까지 줄인 뒤에야 말줄임표를 쓴다) } */
     nameLine(make, counts, name, onEdit, { max = 236, min = 20 } = {}) {
       const TOKEN = "\u0001";
-      const pill = ui.pill({ text: name, name: true, dot: "pencil", onPress: onEdit, label: `${name}, 이름 고치기` });
+      const pill = ui.pill({ text: name, name: true, dot: "badgeEdit", onPress: onEdit, label: `${name}, 이름 고치기` });
       const h = ui.headline(lines(make(TOKEN), counts).map((p) => (p.includes(TOKEN) ? swap(p, TOKEN, pill) : p)), { typed: true });
       const fit = () => {
         const t = pill.querySelector(".hp-pill-name"); if (!t) return;
-        t.style.maxWidth = max + "px"; t.style.fontSize = ""; let px = 26;
+        t.style.maxWidth = max + "px"; t.style.fontSize = ""; let px = 32;
         while (px > min && t.scrollWidth > t.clientWidth + 0.5) { px -= 1; t.style.fontSize = px + "px"; }
       };
       return { h, pill, fit };
@@ -457,10 +527,19 @@
     },
 
     /** 작은 표시(하트·반짝이). { x, y, s(크기), r(기울기), pop, float, twinkle, d(지연 ms) } */
-    mark(kind, { x, y, s = 28, r = 0, pop = false, float = false, twinkle = false, d = 0 } = {}) {
-      const m = el("span", "hp-mark" + (pop ? " is-pop" : "") + (float ? " is-float" : "") + (twinkle ? " is-twinkle" : ""));
+    mark(kind, { x, y, s = 28, r = 0, pop = false, float = false, twinkle = false, d = 0, asset, color } = {}) {
+      // 라인 아이콘 대신 공통 Figma 채움 별을 사용한다.
+      if (kind === "sparkle") asset = "/onboarding/assets/solid-star.svg";
+      const m = el("span", "hp-mark" + (kind === "sparkle" ? " hp-mark-solid-star" : "") + (pop ? " is-pop" : "") + (float ? " is-float" : "") + (twinkle ? " is-twinkle" : ""));
       m.setAttribute("aria-hidden", "true");
-      const inner = el("span"); inner.innerHTML = ICONS[kind] || ""; m.append(inner);
+      if (color) m.style.color = color;
+      const inner = el("span");
+      if (asset) {
+        m.classList.add("hp-mark-asset");
+        const image = el("img"); image.src = asset; image.alt = "";
+        inner.append(image);
+      } else inner.innerHTML = ICONS[kind] || "";
+      m.append(inner);
       for (const [k, v] of Object.entries({ x, y, s, r, d })) m.style.setProperty("--" + k, v);
       return m;
     },
@@ -468,16 +547,23 @@
     /** 그 자리에서 조각이 튀어나온다. bits = [{ kind, dx, dy, s, r, delay, hold, color }] */
     burst(parent, x, y, bits) {
       if (reduced()) return;
-      bits.forEach((b) => {
-        const n = el("span", "hp-bit"); n.setAttribute("aria-hidden", "true"); n.innerHTML = ICONS[b.kind] || "";
+      bits.filter((b) => b.kind !== "sparkle").forEach((b) => {
+        const n = el("span", "hp-bit"); n.setAttribute("aria-hidden", "true");
+        // Opening effects use the same solid Figma star as the resting decorations.
+        const starAsset = b.kind === "sparkle" && parent.closest('[data-scene="open"]');
+        if (starAsset) {
+          n.classList.add("hp-bit-asset");
+          const image = el("img"); image.src = "/onboarding/assets/sleep-star.svg"; image.alt = "";
+          n.append(image);
+        } else n.innerHTML = ICONS[b.kind] || "";
         n.style.setProperty("--s", b.s || 22);
         if (b.color) n.style.color = b.color;
         parent.append(n);
         const r = b.r || 0;
-        const from = `translate3d(${x}px, ${y}px, 0) scale(0) rotate(${r - 50}deg)`;
+        const from = `translate3d(${x}px, ${y}px, 0) scale(${starAsset ? .85 : 0}) rotate(${r - (starAsset ? 12 : 50)}deg)`;
         const to = `translate3d(${x + b.dx}px, ${y + b.dy}px, 0) scale(1) rotate(${r}deg)`;
         const gone = `translate3d(${x + b.dx * 1.1}px, ${y + b.dy * 1.1 - 14}px, 0) scale(.5) rotate(${r + 30}deg)`;
-        n.animate([{ transform: from, opacity: 0 }, { opacity: 1, offset: 0.25 }, { transform: to, opacity: 1 }], { duration: 640, delay: b.delay || 0, easing: EASE.spring, fill: "both" }).finished
+        n.animate([{ transform: from, opacity: 0 }, { opacity: 1, offset: 0.25 }, { transform: to, opacity: 1 }], { duration: starAsset ? 760 : 640, delay: (b.delay || 0) + (starAsset ? 120 : 0), easing: starAsset ? EASE.out : EASE.spring, fill: "both" }).finished
           .then(() => n.animate([{ opacity: 1, transform: to }, { opacity: 0, transform: gone }], { duration: 420, delay: b.hold == null ? 260 : b.hold, easing: "ease-in", fill: "forwards" }).finished)
           .then(() => n.remove(), () => n.remove());
       });
@@ -513,12 +599,21 @@
       const N = 72, rs = []; let max = 0;
       for (let i = 0; i < N; i++) {
         const a = (i / N) * Math.PI * 2; let r = 1;
-        for (const [n, amp, deg = 0] of shape) r += m * amp * Math.cos(n * (a - turn) - (deg * Math.PI) / 180);
+        for (const [n, amp, deg = 0] of (Array.isArray(shape) ? shape : [])) r += m * amp * Math.cos(n * (a - turn) - (deg * Math.PI) / 180);
         rs.push(r); if (r > max) max = r;
       }
       // 점과 점 사이를 곡선으로 잇는다(크게 그려도 각이 지지 않는다)
       const px = [], py = [];
-      for (let i = 0; i < N; i++) { const a = (i / N) * Math.PI * 2, r = (rs[i] / max) * 100; px.push(Math.cos(a) * r); py.push(Math.sin(a) * r); }
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * Math.PI * 2, r = (rs[i] / max) * 100, x = Math.cos(a), y = Math.sin(a);
+        if (shape === "tilted-square") {
+          const sx = Math.sign(x) * Math.pow(Math.abs(x), .3) * 100;
+          const sy = Math.sign(y) * Math.pow(Math.abs(y), .3) * 100;
+          const mix = clamp(m, 0, 1);
+          px.push(lerp(x * 100, (sx + sy * .04) * .91, mix));
+          py.push(lerp(y * 100, (sy - sx * .07) * .90, mix));
+        } else { px.push(x * r); py.push(y * r); }
+      }
       const mid = (i) => { const j = (i + 1) % N; return ((px[i] + px[j]) / 2).toFixed(1) + " " + ((py[i] + py[j]) / 2).toFixed(1); };
       let d = "M" + mid(N - 1);
       for (let i = 0; i < N; i++) d += "Q" + px[i].toFixed(1) + " " + py[i].toFixed(1) + " " + mid(i);
@@ -598,7 +693,12 @@
       dots.forEach((dt) => {
         const d = el("i", "hp-bub-dot" + (dt.mark ? " is-mark" : "")); d.setAttribute("aria-hidden", "true");
         d.style.cssText = `--c:${dt.color || "none"};--rot:${dt.rot || 0}deg;width:${dt.r * 2}px;height:${dt.r * 2}px`;
-        if (dt.mark) d.innerHTML = ICONS[dt.mark] || "";
+        if (dt.mark === "sparkle") {
+          d.classList.add("hp-bub-solid-star");
+          d.style.setProperty("--s", dt.r * 2);
+          const image = el("img"); image.src = "/onboarding/assets/solid-star.svg"; image.alt = "";
+          d.append(image);
+        } else if (dt.mark) d.innerHTML = ICONS[dt.mark] || "";
         field.append(d);
         bodies.push({ kind: "dot", el: d, x: dt.x, y: dt.y, vx: 0, vy: 0, r: dt.r, r0: dt.r, rv: 0, rt: dt.r, hx: dt.x, hy: dt.y, homeX: dt.x, homeY: dt.y, ...DOT, m: dt.r * dt.r * 1.5, away: false, sq: 0, sqv: 0, sqa: 0, p1: rnd(0, 6.28), p2: rnd(0, 6.28), w1: rnd(0.5, 1.1), w2: rnd(0.5, 1), wa: 40 });
       });
@@ -606,11 +706,18 @@
       const squashOf = (b) => { const d = (b.sqa * 180) / Math.PI; return `rotate(${d.toFixed(1)}deg) scale(${(1 + b.sq).toFixed(4)}, ${(1 - b.sq * 0.7).toFixed(4)}) rotate(${(-d).toFixed(1)}deg)`; };
       function paint(b) {
         const soft = Math.abs(b.sq) > 0.002;
-        b.el.style.transform = `translate3d(${(b.x - b.r0).toFixed(2)}px, ${(b.y - b.r0).toFixed(2)}px, 0) scale(${(b.r / b.r0).toFixed(4)})` + (b.kind === "dot" && soft ? " " + squashOf(b) : "");
-        if (b.kind !== "item") return;
-        if (soft || b.squashed) { b.skin.style.transform = soft ? squashOf(b) : ""; b.squashed = soft; }       // 색 덩어리만 눌린다(글자는 그대로)
-        if (b.morph > 0.001 || b.shaped) { b.path.setAttribute("d", ui.blobPath(b.it.shape, b.morph, b.turn)); b.shaped = b.morph > 0.001; }
-        if (b.it.line) b.path.style.strokeWidth = (lerp(2.5, b.it.stroke || 2.5, clamp(b.morph, 0, 1)) * b.r0 / Math.max(b.r, 1)).toFixed(2) + "px";      // 방울일 때 2.5px, 덩어리가 되면 stroke까지 굵어진다
+        if (b.kind !== "item") {
+          b.el.style.transform = `translate3d(${(b.x - b.r0).toFixed(2)}px, ${(b.y - b.r0).toFixed(2)}px, 0) scale(${(b.r / b.r0).toFixed(4)})` + (soft ? " " + squashOf(b) : "");
+          return;
+        }
+        // 최종 지름에서 SVG와 글자를 다시 그려 확대된 합성 레이어의 흐림을 막는다.
+        const diameter = (b.r * 2).toFixed(2) + "px";
+        b.el.style.width = diameter; b.el.style.height = diameter;
+        b.el.style.transform = `translate(${(b.x - b.r).toFixed(2)}px, ${(b.y - b.r).toFixed(2)}px)`;
+        b.el.querySelector(".hp-bub-label").style.fontSize = (19 * b.r / b.r0).toFixed(2) + "px";
+        if (soft || b.squashed) { b.skin.style.transform = soft ? squashOf(b) : ""; b.squashed = soft; }
+        if (b.morph > 0.001 || b.shaped) { b.path.setAttribute("d", ui.blobPath(b.it.shape, b.morph, 0)); b.shaped = b.morph > 0.001; }
+        if (b.it.line) b.path.style.strokeWidth = lerp(2.5, b.it.stroke || 2.5, clamp(b.morph, 0, 1)).toFixed(2) + "px";
       }
       /** 부딪힌 쪽(nx, ny)으로 말랑하게 눌린다. hit = 0~1 세기 */
       const squish = (b, nx, ny, hit) => { if (hit < 0.1 || b === picked || t - (b.hitAt || -1) < 0.1) return; b.hitAt = t; b.sqa = Math.atan2(ny, nx); b.sqv -= Math.min(hit, 0.8) * 4.2; };      // 세게 부딪힌 순간에만(계속 밀고 있을 때는 아니다)
@@ -846,7 +953,7 @@
       if (typeof initial.companion === "string" && initial.companion) data.companion = initial.companion;
       if (initial.answers) for (const [k, v] of Object.entries(initial.answers)) if (v != null) data.answers[k] = v;
     }
-    let current = null, endWipe = null, kb = 0, fakeKb = null, fakeBy = null, building = null;
+    let current = null, endTransition = null, kb = 0, fakeKb = null, fakeBy = null, building = null;
 
     if (window.HereCat) window.HereCat.preload(assets, ["sleep"]).catch(() => {});
     warmFonts(C);
@@ -955,6 +1062,7 @@
       def.build(ctx);
       // 고양이를 콕 누르면 움찔한다(어느 장면에서든). 골골거릴 때는 하트가, 아니면 반짝이가 튄다.
       ctx.on(sceneEl, "pointerdown", (e) => {
+        if (def.id === "open") return;
         const control = e.target.closest && e.target.closest("button, a, input, label, .hp-hit");
         if (control && !control.disabled) return;
         const p = ui.point(e, root);
@@ -970,15 +1078,11 @@
     }
     function teardown(s) { if (!s) return; s.ctx.destroy(); s.el.remove(); }
 
-    /** 장면 바꾸기. 눌린 버튼(from)에서 그 버튼의 색이 먼저 퍼지고, 바로 뒤따라 새 색면이 퍼진다. */
-    function navigate(id, { state: st, from, wipe = true, back = false } = {}) {
-      if (endWipe) { if (wipe) return; endWipe(); }
+    /** 이전 화면을 먼저 지운 뒤 새 화면을 나타낸다. 두 화면의 콘텐츠는 겹치지 않는다. */
+    function navigate(id, { state: st, wipe = true } = {}) {
+      if (endTransition) { if (wipe) return; endTransition(); }
       if (fakeBy) { fakeKb = null; fakeBy = null; kb = 0; root.classList.remove("has-kb", "has-fake-kb"); }      // 장면이 켠 시험용 키보드는 장면과 함께 내려간다
       const old = current;
-      const o = from && from.isConnected ? ui.center(from, root) : { x: W / 2, y: H - 60 };
-      let inkColor = "";
-      // 불투명한 배경색만 버튼의 색으로 본다(투명하거나 눌리는 동안만 살짝 물드는 뒤로 화살표 · 건너뛰기는 색이 없는 것으로)
-      if (from && from.isConnected) { const bg = getComputedStyle(from).backgroundColor, m = /^rgba?\(([^)]+)\)$/.exec(bg || ""), p = m ? m[1].split(/[,\/\s]+/).filter(Boolean) : null; if (p && (p.length < 4 || parseFloat(p[3]) >= 0.98)) inkColor = bg; }
       building = id;
       try { current = build(id, { state: st, instant: st != null && !wipe, fromId: old ? old.id : null }); } finally { building = null; }
       const settleBg = () => { root.style.background = `var(--hp-${current.def.field})`; };
@@ -986,34 +1090,33 @@
       if (kb) current.ctx.keyboardChanged(kb);
       if (!old || !wipe || reduced() || !current.el.animate) { teardown(old); settleBg(); return; }
       old.el.classList.add("is-frozen");
-      sfx("whoosh");
-      const R = Math.ceil(Math.hypot(Math.max(o.x, W - o.x), Math.max(o.y, H - o.y))) + 12;
-      const circle = (r) => `circle(${Math.max(0, r).toFixed(1)}px at ${o.x}px ${o.y}px)`;
-      const fresh = current, lead = back ? 60 : 80, dur = 620, BAND = 28;
-      const fieldColor = getComputedStyle(fresh.el).backgroundColor;
-      // 버튼이 투명하거나(건너뛰기 · 뒤로) 다음 색면과 같은 색이면(q1의 주황 화살표) 다음 색면의 색이 그대로 번진다. 검정 버튼이면 잉크색 고리가 앞서간다.
-      const flood = !inkColor || inkColor === fieldColor;
-      const ink = el("div", "hp-ink");
-      ink.style.background = flood ? fieldColor : inkColor;
-      settleBg();                                         // 물러나는 옛 장면 둘레로는 새 색면의 색이 보인다
-      stack.insertBefore(ink, current.el);
-      // 새 장면은 색이 퍼지는 첫 순간에는 눌리지 않는다(같은 자리를 두 번 눌러도 다음 장면의 버튼이 눌리지 않게)
-      fresh.el.classList.add("is-entering"); setTimeout(() => fresh.el.classList.remove("is-entering"), 400);
-      old.el.animate([{ transform: "scale(1)" }, { transform: "scale(.94)" }], { duration: 600, easing: EASE.inout, fill: "forwards" });
-      let a;
-      if (flood) {
-        ink.animate([{ clipPath: circle(0) }, { clipPath: circle(R) }], { duration: dur, easing: EASE.inout, fill: "forwards" });
-        a = fresh.el.animate([{ clipPath: circle(0) }, { clipPath: circle(R) }], { duration: dur, delay: lead, easing: EASE.inout, fill: "both" });
-      } else {
-        // 버튼 색의 고리는 처음부터 끝까지 같은 두께(BAND)다: 새 색면이 바로 뒤를 따라가므로 화면이 버튼 색으로 덮이는 순간이 없다
-        const N = 32, ring = [], field = [];
-        for (let i = 0; i <= N; i++) { const r = INOUT(i / N) * (R + BAND); ring.push({ clipPath: circle(r) }); field.push({ clipPath: circle(r - BAND) }); }
-        ink.animate(ring, { duration: dur, easing: "linear", fill: "forwards" });
-        a = fresh.el.animate(field, { duration: dur, easing: "linear", fill: "both" });
-      }
-      endWipe = () => { endWipe = null; teardown(old); ink.remove(); a.cancel(); settleBg(); };
-      if (root.contains(focusedIn(root))) fresh.el.focus({ preventScroll: true });      // 다음 Tab은 새 장면의 맨 위부터
-      a.finished.then(() => { if (endWipe) endWipe(); }, () => {});
+      const fresh = current;
+      const restoreFocus = root.contains(focusedIn(root));
+      old.el.inert = true;
+      fresh.el.inert = true;
+      fresh.el.classList.add("is-entering");
+      settleBg();
+      const easing = "cubic-bezier(.4,0,.2,1)";
+      const outgoing = old.el.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 200, easing, fill: "both",
+      });
+      const incoming = fresh.el.animate([{ opacity: 0 }, { opacity: 1 }], {
+        delay: 200, duration: 360, easing, fill: "both",
+      });
+      const removeOld = () => { teardown(old); outgoing.cancel(); };
+      const finish = () => {
+        if (endTransition !== finish) return;
+        endTransition = null;
+        removeOld();
+        incoming.cancel();
+        fresh.el.inert = false;
+        fresh.el.classList.remove("is-entering");
+        settleBg();
+        if (restoreFocus) fresh.el.focus({ preventScroll: true });
+      };
+      endTransition = finish;
+      outgoing.finished.then(removeOld, () => {});
+      incoming.finished.then(finish, () => {});
     }
 
     // 화면 키보드: 보이는 화면(visualViewport)이 줄어 무대 아래쪽이 가려지면 그 높이를 장면에 알린다(ctx.kb · ctx.onKeyboard).
@@ -1049,7 +1152,7 @@
       root,
       /** 앱: 화면에서 내릴 때(리스너·타이머·고양이를 모두 정리한다) */
       destroy() {
-        if (endWipe) endWipe();
+        if (endTransition) endTransition();
         if (current) { teardown(current); current = null; }
         if (vv) { vv.removeEventListener("resize", watchKeyboard); vv.removeEventListener("scroll", watchKeyboard); }
         root.remove();
@@ -1083,44 +1186,49 @@
     id: "open", field: "yellow", states: ["idle", "awake"],
     build(ctx) {
       const { el: root, copy: C } = ctx;
-      // 자는 영상은 원본이 작아서(493px) 크게 늘리지 않는다(h 200 → 그림 너비 313px, 2배 화면에서 1.27배). 깬 뒤의 앉은 그림은 고해상도라 크게 쓴다.
-      const SLEEP = { x: 195, ground: 596, h: 200 }, SIT = { x: 195, ground: 682, h: 348 };
+      // 잠든 고양이는 발을 고정한 2초 호흡 루프를 재생한다.
+      const SLEEP = { x: 195, ground: 646, h: 280 }, SIT = { x: 195, ground: 682, h: 348 };
       let awake = false, said = false;
       const talk = ui.speech();
 
-      root.append(ui.topbar(ctx, { back: false }));
+      root.append(ui.topbar(ctx, { back: (button) => {
+        if (awake) ctx.go("open", "idle", button);
+        else if (ctx.actions.signOut) ctx.actions.signOut();
+        else ctx.back(button);
+      } }));
 
       // 제목 두 벌: 자는 동안(서비스의 말) → 깬 뒤(고양이의 첫마디)
-      const head = ui.block("hp-head", { top: 92 });
+      const head = ui.block("hp-head", { top: 88 });
       const [a1, a2, a3] = lines(C.open.eyebrow, [2, 1, 2]);
       const hA = ui.headline([a1, [a2 + " ", ui.pill({ wave: true, dot: { text: "z" } })], a3], { size: 46 });
       const [b1, b2, b3] = lines(C.open.line || C.open.catLine, [1, 2, 2]);
       // 첫마디가 두 줄이면 셋째 줄은 없다. 줄에 "AI"가 있을 때만 알약으로 바꾼다
-      const hB = ui.headline([b1, b2 && swap(b2, "AI", ui.pill({ text: "AI", dot: "star" })), b3].filter(Boolean), { typed: true });
+      const hB = ui.badgedHeadline([b1, b2, b3].filter(Boolean), { token: (b2 || "").includes("AI") ? "AI" : "얘기하러", typed: true });
       const desc = el("p", "hp-body", C.open.note || C.open.desc);
       head.append(hA);
       root.append(head);
 
-      // 고양이의 자리: 주황 동그라미(tone-1의 색 덩어리). 깨는 순간 여섯 갈래 꽃 모양으로 통 튄다.
-      const SPOT = { x: 195, y: SLEEP.ground - 58, r: 128, m: 0 }, SPOT_UP = { x: 195, y: 536, r: 208, m: 1 };
-      const spot = ui.shape(ctx, { color: "var(--hp-orange)", shape: [[6, 0.1, 0]], ...SPOT });      // 여섯 갈래: 양옆 갈래는 화면 밖으로 잘리고, 아래는 골이라 쪽 표시 자리가 빈다
+      // 화면 양옆과 아래를 채우는 큰 원의 윗부분만 보여 아치형 배경을 만든다.
+      const SPOT = { x: 195, y: 704, r: 410, m: 0 };
+      const spot = ui.shape(ctx, { color: "#FF6A32", shape: [], ...SPOT });
       root.append(spot.el);
-      // 고양이 + 제목의 알약까지 이어지는 z
+      // 고정된 수면 말풍선 안에서 z 세 글자의 투명도만 차례로 바뀐다.
       const cat = ctx.cat(SLEEP);
       cat.pose(reduced() ? "purr" : "sleep");
       const zz = el("div", "hp-zz"); zz.setAttribute("aria-hidden", "true");
-      [[0, 26, 0, 0], [1, 38, 24, -58], [2, 54, 58, -138]].forEach(([n, s, x, y]) => { const b = el("b", "", "z"); b.style.cssText = `--n:${n};--s:${s};left:${x}px;top:${y}px`; zz.append(b); });
-      zz.style.transform = `translate3d(${SLEEP.x + 26}px, ${SLEEP.ground - SLEEP.h * 0.8}px, 0)`;
+      [0, 1, 2].forEach((n) => { const b = el("b", "", "z"); b.style.setProperty("--n", n); zz.append(b); });
+      zz.style.left = `${SLEEP.x + 31}px`;
+      zz.style.top = `${SLEEP.ground - 263}px`;
       // 자는 동안의 하트·반짝이(참고 이미지의 작은 표시): z 곁에 둔다. 깨면 물러나고 깬 뒤의 표시(decorate)가 대신한다
-      const dozing = [["heart", { x: 58, y: 408, s: 38, r: -12, float: true }], ["sparkle", { x: 340, y: 468, s: 24, r: 12, twinkle: true, d: 500 }]]
+      const dozing = [["heart", { x: 58, y: 448, s: 38, r: -12, float: true, color: "#000" }], ["sparkle", { x: 352, y: 480, s: 24, r: 0, twinkle: true, d: 500, asset: "/onboarding/assets/sleep-star.svg" }]]
         .map(([kind, o], n) => { const m = ui.mark(kind, { ...o, pop: !ctx.instant, d: ctx.instant ? o.d : 760 + n * 120 }); root.append(m); return m; });
       const hit = el("div", "hp-hit");
       hit.style.cssText = `left:${SPOT.x - SPOT.r}px;top:${SPOT.y - SPOT.r}px;width:${SPOT.r * 2}px;height:${SPOT.r * 2}px;border-radius:50%`;      // 동그라미 어디를 눌러도 깬다
-      const cta = ui.cta({ label: C.open.approach || "다가가기", pages: ctx, onPress: () => { if (!awake) wake(reduced()); else if (talk.pass()) ctx.next(cta); } });
+      const cta = ui.cta({ label: C.open.approach || "다가가기", onPress: () => { if (!awake) wake(reduced()); else if (talk.pass()) ctx.next(cta); } });
       root.append(zz, hit, cta);
 
       function decorate(pop) {
-        [["heart", { x: 344, y: 342, s: 44, r: 8, float: true }], ["sparkle", { x: 48, y: 426, s: 30, r: 14, twinkle: true, d: 300 }], ["sparkle", { x: 344, y: 588, s: 20, r: -12, twinkle: true, d: 1200 }]]
+        [["heart", { x: 344, y: 342, s: 44, r: 8, float: true, color: "#000" }], ["sparkle", { x: 48, y: 426, s: 30, r: 14, twinkle: true, d: 300, asset: "/onboarding/assets/sleep-star.svg" }], ["sparkle", { x: 344, y: 588, s: 20, r: -12, twinkle: true, d: 1200, asset: "/onboarding/assets/sleep-star.svg" }]]
           .forEach(([kind, o], i) => root.append(ui.mark(kind, { ...o, pop, d: pop ? i * 110 : o.d })));
       }
       /** 첫마디가 다 보인 상태(끝 상태). 적히는 중에 버튼을 누르면 바로 여기로 온다. */
@@ -1136,31 +1244,23 @@
       function wake(instant) {
         if (awake) return; awake = true;
         root.dataset.state = "awake";
-        zz.remove(); hit.remove();
+        if (instant) zz.remove();
+        else { zz.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 280, fill: "forwards" }).finished.then(() => zz.remove(), () => zz.remove()); }
+        hit.remove();
         dozing.forEach((m) => { if (instant) m.remove(); else { m.classList.add("is-out"); ctx.later(() => m.remove(), 260); } });
         cta.setLabel(C.open.cta || "계속", instant);
         ctx.set({});
-        if (instant) { cat.place(SIT).pose("sit"); spot.set(SPOT_UP); spoken(false); talk.end(ctx.state === "awake"); return; }
+        if (instant) { cat.place(SIT).pose("sit"); spoken(false); talk.end(ctx.state === "awake"); return; }
         talk.begin(() => spoken(true));
         sfx("wake");
-        // 0ms: 깜짝 — 눈이 동그래지고, 자리가 꽃 모양으로 튀고, 반짝이가 튄다
-        cat.pose("round").place(SIT, { ms: 420, easing: EASE.spring }); cat.pop(2.2);
-        spot.to(SPOT_UP, { kick: 14 });
-        const hx = SIT.x, hy = SIT.ground - SIT.h * 0.72;
-        ui.ring(root, hx, hy, { to: 3.6 });
-        ui.burst(root, hx, hy, [
-          { kind: "sparkle", dx: -128, dy: -92, s: 30, r: -12 }, { kind: "sparkle", dx: 124, dy: -116, s: 38, r: 16, delay: 40 },
-          { kind: "sparkle", dx: -150, dy: 18, s: 18, r: 10, delay: 90 }, { kind: "sparkle", dx: 152, dy: 6, s: 20, r: -8, delay: 70 },
-          { kind: "sparkle", dx: -44, dy: -168, s: 22, r: 24, delay: 110 },
-        ]);
-        hA.querySelectorAll(".hp-l").forEach((l, i) => { l.classList.remove("hp-rise"); l.style.setProperty("--i", i); l.classList.add("hp-leave"); });
+        // 잠든 자세를 서서히 겹쳐 지우며 앉은 자세로 이동한다. 배경은 고정한다.
+        cat.pose("sit", { ms: 560 }).place(SIT, { ms: 780, easing: "cubic-bezier(.4,0,.2,1)" });
+        hA.querySelectorAll(".hp-l").forEach((l, i) => { l.classList.remove("hp-rise"); l.style.setProperty("--i", i); l.classList.add("hp-open-leave"); });
         ctx.later(() => {
           if (said) return;
           hA.remove(); head.append(hB);
           hB.play({ speed: 46 }).then(() => { spoken(true); talk.end(); });
-        }, 330);
-        // 첫 줄이 끝날 즈음 평소 얼굴로 돌아온다
-        ctx.later(() => { if (cat.state.pose === "round") { cat.pose("sit"); cat.pop(1); } }, 980);
+        }, 480);
       }
       hit.addEventListener("click", () => wake(reduced()));
       if (ctx.state === "awake") wake(true);
@@ -1181,40 +1281,45 @@
       const { el: root, copy: C } = ctx;
       // 기울어진 무대의 자리(x, y = 발이 닿는 점의 화면 좌표, r = 기울기°). 고양이 크기는 h. 발은 화면 밖에 둔다(머리·어깨·앞발만 보인다).
       const OUT = { x: 700, y: 360, r: -58, h: 400 }, PEEK = { x: 478, y: 438, r: -38, h: 400 };
-      const SPEAK = { x: 268, y: 524, r: 0, h: 256 };             // 대답하는 동안: 별 위에 똑바로 앉아서(입을 벌린 그림은 387px라 크게 늘리지 않는다)
-      const NEAR = { x: 492, y: 596, r: -38, h: 470 };            // 말이 끝나면: 크게 들이민다(앉은 그림은 고해상도)
       const ASK_TOP = 412;
       /** 키보드가 올라왔을 때의 자리: 묻는 글의 윗변(top) 위쪽 귀퉁이에 PEEK와 같은 짜임으로 작게 들어간다.
        *  첫 줄("뭐라고")은 x 150에서 끝나므로 그 오른쪽은 둘째 줄 바로 위(top + 44)까지 쓸 수 있다. 고양이·동그라미는 그 아래로 내려가지 않는다. */
       const typeSpot = (top) => { const floor = top + 44, h = clamp(floor * 0.95, 150, 250); return { x: 386 + 0.23 * h, y: floor - 8 - 0.155 * h, r: -38, h }; };
-      let mode = "ask", calm = 0, hReply = null, deco = [];
+      let mode = "ask", changing = false, panelAnimations = [];
       const talk = ui.speech();
 
       root.append(ui.topbar(ctx, { back: (b) => (mode === "reply" ? edit() : ctx.back(b)) }));
 
-      // 고양이 뒤의 노란 동그라미(라일락 위의 색 덩어리). 자리·크기는 고양이(무대)를 따라가고, 고양이가 대답하는 순간 다섯 갈래 별로 튄다.
-      // k = 반지름 / 고양이 키. 내다볼 때는 왼쪽 귀 끝이 동그라미 안쪽으로 넉넉히 들어오게 조금 크게(0.555), 키보드 위에서는 더 크게(0.6), 별은 0.515
-      const backOf = (p, m = 0, k = 0.515) => ({ x: p.x - 0.37 * p.h, y: p.y - 0.53 * p.h, r: k * p.h, m });
-      const DISC = 0.555, DISC_TYPE = 0.6, STAR_SPEAK = { x: 280, y: 406, r: 176, m: 1 };
-      const back = ui.shape(ctx, { color: "var(--hp-yellow)", shape: [[5, 0.12, -60]], ...backOf(PEEK, 0, DISC) });
-      root.append(back.el);
-      const backAt = (spec, kick = 0) => (ctx.instant ? back.set(spec) : back.to(spec, { kick }));
-      const stage = el("div", "hp-catlayer hp-tilt");
-      root.append(stage);
-      const cat = ctx.cat({ x: 0, ground: 0, h: PEEK.h }, { layer: stage });
-      /** 무대를 옮긴다(스프링). n = 적은 글자 수만큼 더 들이민다. */
+      // 노란 배경과 고양이가 같은 원형 컨테이너를 사용해 경계가 어긋나지 않는다.
+      const circle = el("div", "hp-name-peek-circle");
+      root.append(circle);
+      const stage = el("div", "hp-catlayer hp-name-peek");
+      const peekImage = document.createElement("img");
+      peekImage.src = "/characters/name-peek-left-v4.png";
+      peekImage.alt = ""; peekImage.draggable = false;
+      stage.setAttribute("aria-hidden", "true");
+      stage.append(peekImage); circle.append(stage);
+      // 전용 포즈를 오른쪽 가장자리에서 수평으로 내민다. 이미지 자체는 회전하지 않는다.
       function stageTo(p, n = 0) {
-        stage.style.setProperty("--sx", p.x - n * 6 + "px"); stage.style.setProperty("--sy", p.y + n * 2 + "px"); stage.style.setProperty("--sr", p.r - n * 0.7 + "deg");
-        if (cat.state.h !== p.h) cat.place({ h: p.h }, { ms: ctx.instant ? 0 : 700, easing: EASE.soft });
+        const size = p.h * 0.875;
+        const x = W - size * 0.82 + (p === OUT ? W : 0) - Math.min(n * 2, 12);
+        const y = p.y - size - 24;
+        const radius = size * 0.55;
+        const left = x + size * 0.01, top = y - size * 0.16;
+        circle.style.setProperty("--circle-x", left + "px");
+        circle.style.setProperty("--circle-y", top + "px");
+        circle.style.setProperty("--circle-size", radius * 2 + "px");
+        stage.style.setProperty("--sx", x - left + "px");
+        stage.style.setProperty("--sy", y - top + "px");
+        stage.style.setProperty("--peek-size", size + "px");
       }
 
       // 묻는 쪽
       const field = ui.nameField(ctx, { label: C.name.label, placeholder: C.name.placeholder, value: ctx.data.nickname || "", caret: true, onInput: sync, onEnter: () => submit(false) });
       field.el.classList.add("hp-rise"); field.el.style.setProperty("--i", 2);
-      const note = el("p", "hp-note hp-rise", lines(C.name.desc, [4, 2]).map((t) => el("span", "", t)));
-      note.id = "hp-name-note"; note.style.setProperty("--i", 3); field.input.setAttribute("aria-describedby", note.id);
-      const ask = ui.block("hp-name-ask", { top: ASK_TOP }, ui.headline(lines(C.name.title, [1, 2])), field.el, note);
-      const reply = ui.block("hp-head", { bottom: 136 });
+      const ask = ui.block("hp-name-ask", { top: ASK_TOP }, ui.badgedHeadline(lines(C.name.title, [1, 2]), { token: "뭐라고" }), field.el);
+      const reply = ui.block("hp-head hp-name-reply", { top: ASK_TOP });
+      reply.style.visibility = "hidden"; reply.inert = true;
       const cta = ui.cta({ label: "다음", disabled: true, pages: ctx, onPress: () => { if (mode === "ask") submit(false); else if (talk.pass()) ctx.next(cta); } });
       cta.classList.add("hp-name-cta");
       cta.addEventListener("blur", () => cta.classList.remove("is-quiet"));
@@ -1229,9 +1334,9 @@
         const up = mode === "ask" && ctx.kb > 0;
         root.classList.toggle("is-typing", up);
         const top = up ? askTop() : ASK_TOP;
-        ask.style.transform = top === ASK_TOP ? "" : `translate3d(0, ${top - ASK_TOP}px, 0)`;
+        if (mode === "ask") ask.style.transform = top === ASK_TOP ? "" : `translate3d(0, ${top - ASK_TOP}px, 0)`;
         cta.style.bottom = up ? ctx.kb + 12 + "px" : "";
-        if (mode === "ask") { stageTo(spot(), lean()); backAt(backOf(spot(), 0, up ? DISC_TYPE : DISC)); }
+        stageTo(mode === "ask" ? spot() : PEEK, lean());
       }
       ctx.onKeyboard(layout);
 
@@ -1240,80 +1345,63 @@
         cta.disabled = !field.clean();
         if (mode !== "ask") return;
         stageTo(spot(), lean());
-        if (!typedNow) return;
-        // 적을 때마다 눈이 동그래지고 통 튄다. 멈추면 평소 얼굴로.
-        if (cat.state.pose !== "round") cat.pose("round");
-        cat.pop(0.7);
-        clearTimeout(calm); calm = ctx.later(() => { if (mode === "ask") { cat.pose("sit"); cat.pop(0.5); } }, 1100);
+
       }
 
-      // 하트·반짝이(참고 이미지의 작은 표시): 처음부터 고양이 곁에 떠 있고, 고양이가 대답하면 자리를 옮기며 반짝이가 하나 더 생긴다. [종류, 모양, 묻는 동안의 자리, 대답한 뒤의 자리]
-      const MARKS = [["heart", { s: 40, r: -14, float: true }, [46, 330], [50, 250]], ["sparkle", { s: 28, r: 12, twinkle: true, d: 500 }, [86, 176], [132, 128]]];
-      const marks = MARKS.map(([kind, o, at], n) => { const m = ui.mark(kind, { ...o, x: at[0], y: at[1], pop: !ctx.instant, d: ctx.instant ? o.d : 700 + n * 120 }); m.classList.add("hp-name-mark"); root.append(m); return m; });
-      const marksTo = (near) => marks.forEach((m, n) => { const p = MARKS[n][near ? 3 : 2]; m.style.setProperty("--x", p[0]); m.style.setProperty("--y", p[1]); });
-      function decorate(pop) {
-        marksTo(true);
-        deco = [ui.mark("sparkle", { x: 56, y: 424, s: 18, r: -10, twinkle: true, pop, d: pop ? 160 : 1400 })];
-        deco.forEach((m) => root.append(m));
+      // 제거했던 라인 별 자리에는 채움 별만 되돌린다. 하트는 복구하지 않는다.
+      root.append(ui.mark("sparkle", { x: 86, y: 176, s: 28, r: 12, twinkle: true, d: 500 }));
+
+      // 이름과 확인 문구는 같은 상단 기준선에서 교체한다. 복제한 이름의 비행은 사용하지 않는다.
+      function swapPanels(from, to, instant, done) {
+        changing = true; cta.disabled = true;
+        from.inert = true; to.inert = true;
+        to.style.visibility = "visible";
+        const finish = () => {
+          from.style.visibility = "hidden";
+          panelAnimations.forEach((animation) => animation.cancel()); panelAnimations = [];
+          to.inert = false; changing = false;
+          cta.disabled = mode === "ask" && !field.clean();
+          if (done) done();
+        };
+        if (instant || reduced() || !from.animate) { finish(); return; }
+        const out = from.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: 160, easing: "ease-out", fill: "both",
+        });
+        const incoming = to.animate([{ opacity: 0 }, { opacity: 1 }], {
+          delay: 160, duration: 280, easing: "cubic-bezier(.22,1,.36,1)", fill: "both",
+        });
+        panelAnimations = [out, incoming];
+        incoming.finished.then(finish, () => {});
       }
+      ctx.onDestroy(() => { panelAnimations.forEach((animation) => animation.cancel()); });
 
       function submit(instant) {
         const name = field.clean();
-        if (!name || mode === "reply") return;
+        if (!name || mode === "reply" || changing) return;
         mode = "reply"; root.dataset.state = "filled";
-        clearTimeout(calm);
         field.input.value = name; field.fit();
         ctx.set({ nickname: name });
-        // "[지우]." / "흠, 알았어." — 마침표와 말줄임표가 한 줄에 몰리지 않고, 한 글자만 남는 줄도 없다
-        // 긴 이름은 알약과 마침표가 고양이의 앞발에 닿지 않게 좁은 너비 안에서 16px까지 줄인다
         const made = ui.nameLine(C.name.reply, [1, 3], name, () => edit(), { max: 186, min: 16 });
-        const mine = made.h; hReply = mine; reply.replaceChildren(mine); made.fit();
-        cta.disabled = false;
-        /** 대답이 다 보인 상태(끝 상태): 평소 얼굴로 돌아와 크게 들이민다 */
-        const spoken = (pop) => {
-          if (hReply !== mine || mine.said) return; mine.said = true;
-          ask.classList.add("is-gone");
-          root.querySelectorAll(".hp-ghost").forEach((g) => g.remove()); made.pill.style.visibility = ""; made.pill.classList.add("is-on", "is-set");
-          mine.finish();
-          stage.classList.remove("is-sitting");
-          cat.pose("sit"); if (pop) cat.pop(0.8);
-          stageTo(NEAR); backAt(backOf(NEAR, 1)); decorate(pop);
-        };
-        if (instant) { cta.setLabel("계속", true); layout(); spoken(false); talk.end(ctx.state === "filled"); return; }
-        talk.begin(() => spoken(true));
+        reply.replaceChildren(made.h); made.fit();
+        made.pill.classList.add("is-on", "is-set"); made.h.finish();
         const typing = focusedIn(root) === field.input, soft = ctx.kb > 0;
-        const flight = ui.flyName(field, made.pill, root);      // 자리를 먼저 잰 뒤에 키보드 자리를 푼다
         field.input.blur(); if (ctx.state === "typing") ctx.keyboard(null);
-        // 입력칸에서 Enter로 넘겼다면 포커스는 '계속'으로 간다(화면 키보드였다면 포커스 고리는 그리지 않는다)
-        if (typing) { cta.classList.toggle("is-quiet", soft); cta.focus({ preventScroll: true }); }
         layout();
-        ask.classList.add("is-leaving");
-        // 별 위로 물러나 앉아 한마디 한다
-        cat.pose("grumble"); cat.pop(1.4); stage.classList.add("is-sitting"); stageTo(SPEAK); backAt(STAR_SPEAK, 7);
-        cta.setLabel("계속");
-        flight.then(() => {
-          if (hReply !== mine || mine.said) return;
-          ask.classList.add("is-gone");
-          const c = ctx.center(made.pill), edge = c.x + made.pill.offsetWidth / 2;      // 알약의 오른쪽 끝에서 튄다(긴 이름이어도 알약 위에 겹치지 않는다)
-          ui.burst(root, edge, c.y, [{ kind: "sparkle", dx: 46, dy: -34, s: 24, r: 12 }, { kind: "sparkle", dx: 72, dy: 14, s: 16, r: -10, delay: 60 }]);
-          return mine.play({ speed: 44 }).then(() => { spoken(true); talk.end(); });
+        cta.setLabel("계속", true);
+        swapPanels(ask, reply, instant, () => {
+          talk.end(true);
+          if (typing) { cta.classList.toggle("is-quiet", soft); cta.focus({ preventScroll: true }); }
         });
       }
 
       function edit() {
-        if (mode !== "reply") return;
+        if (mode !== "reply" || changing) return;
         mode = "ask"; root.dataset.state = "empty";
         talk.reset();
-        if (hReply) { hReply.said = true; hReply.finish(); }
-        reply.replaceChildren(); hReply = null;
-        deco.forEach((m) => m.remove()); deco = []; marksTo(false);
-        ask.classList.remove("is-gone", "is-leaving");
-        cta.setLabel("다음", ctx.instant);
-        stage.classList.remove("is-sitting");
-        cat.pose("sit"); cat.pop(0.8);
+        cta.setLabel("다음", true);
         sync(false); if (ctx.state === "typing") ctx.keyboard(336);
         layout();
-        field.input.focus({ preventScroll: true });
+        swapPanels(reply, ask, false, () => { field.input.focus({ preventScroll: true }); });
       }
 
       sync(false);
@@ -1327,182 +1415,96 @@
         if (ctx.state == null) ctx.later(() => { if (mode === "ask" && root.isConnected) field.input.focus({ preventScroll: true }); }, 60);      // 동작 줄이기에서도 바로 적을 수 있게
       } else {
         // 오른쪽 밖에서 고개를 들이밀며 들어온다
-        stage.style.transition = "none"; stageTo(OUT); void stage.offsetWidth; stage.style.transition = "";
-        back.set({ ...backOf(OUT, 0, DISC), r: 110 });
+        circle.style.transition = "none"; stage.style.transition = "none";
+        stageTo(OUT); void circle.offsetWidth;
+        circle.style.transition = ""; stage.style.transition = "";
         ctx.later(() => { if (mode === "ask") layout(); }, 240);
         ctx.later(() => { if (mode === "ask" && root.isConnected) field.input.focus({ preventScroll: true }); }, 1000);
       }
     },
   });
 
-  /* ═════════════════════════ 장면: q1 (노랑) ═════════════════════════
-   * 마음 방울 네 개가 노란 색면 위를 떠다닌다(밀고 끌고 던질 수 있다). 하나를 고르면 자라서 말랑한 덩어리가 되고, 그 위에 고양이가 올라앉아 한마디 한다.
-   * 질문이 있던 자리에는 "요즘 나는 / [고른 말 ✎]"이 들어선다(고른 말은 방울에서 큰 검정 알약으로 날아온다. 누르면 다시 고른다).
-   * 아래 패널은 처음부터 떠 있다: "눌러서 고르기" + 흰 테두리의 화살표 → 고르면 고양이의 대답 + 주황 화살표.
-   * 고르기 전에는 고양이가 그 패널 너머로 얼굴을 내밀고 지켜본다(손가락을 따라 보고, 방울이 머리에 부딪히면 움찔하며 고개를 숙였다 든다).
-   * 참고: interaction-1(방울·덩어리·아래 패널과 화살표·"I'm feeling ___")의 짜임을 tone-1의 색과 모양으로 옮겼다
-   *       — 노란 색면, 흰·주황·라일락·테두리 방울, 캐릭터 뒤의 색 덩어리, 줄 안의 검정 알약, 검정 알약 + 끝의 주황 동그라미.
-   * 방울의 색은 고른 답을 되비추는 표시일 뿐이다(자리 순서대로 줬고, 좋다·나쁘다를 뜻하지 않는다).
-   */
+  /* 요즘 마음: 떠다니는 원형 선택지와 제목 오른쪽의 고양이. */
   addScene({
     id: "q1", field: "yellow", states: ["idle", "chosen", "tough"],
     build(ctx) {
-      const { el: root, copy: C } = ctx;
-      const Q = C.Q.lately;
-      // 방울의 자리·크기·덩어리 모양. 네 가지 모두 검은 고양이가 올라앉을 수 있는 색이다(흰색 · 주황 · 라일락 · 바탕색에 잉크 테두리).
-      const LOOK = [
-        { color: "var(--hp-white)", r: 82, x: 104, y: 296, shape: [[4, 0.075, 45]] },
-        { color: "var(--hp-orange)", r: 76, x: 290, y: 302, shape: [[5, 0.13, -90]] },
-        { color: "var(--hp-lilac)", r: 74, x: 96, y: 464, shape: [[3, 0.1, -90]] },
-        // 테두리 방울: 덩어리가 되면 굵은 선(4px)의 둥근 돔이 되고, 그 뒤에서 주황 별이 내다본다(참고 이미지의 유리 돔과 별). 고양이는 돔 안에 다 들어오게 조금 작게 앉는다
-        { color: "var(--hp-yellow)", line: true, stroke: 4, dome: true, r: 77, x: 296, y: 464, shape: [[2, 0, 0]] },
+      const { el: root, copy: C } = ctx, Q = C.Q.lately;
+      let choice = -1;
+      const bar = ui.topbar(ctx, { back: (button) => choice >= 0 ? field.release() : ctx.back(button), pages: true });
+      const title = ui.badgedHeadline(["요즘", "마음은", "어때요?"], { token: "마음" });
+      root.append(bar, ui.block("hp-head hp-q1-head", { top: 88 }, title));
+      // 네 반응은 같은 기본 프레임에서 시작하고, 재생 뒤에는 각 영상의 마지막 프레임을 유지한다.
+      const { el: cat, still } = ui.titleCat({ cls: "hp-q1-title-cat" });
+      still.classList.add("hp-q1-default");
+      const okay = el("video", "hp-q1-video hp-q1-okay");
+      okay.src = "/characters/reactions/okay-front-4s-v1.webm";
+      okay.muted = true; okay.playsInline = true; okay.preload = "auto";
+      const tired = el("video", "hp-q1-video hp-q1-tired");
+      tired.src = "/characters/reactions/tired-front-2s-v4.webm";
+      tired.muted = true; tired.playsInline = true; tired.preload = "auto";
+      const heavy = el("video", "hp-q1-video hp-q1-heavy");
+      heavy.src = "/characters/reactions/heavy-front-4s-v4.webm";
+      heavy.muted = true; heavy.playsInline = true; heavy.preload = "auto";
+      const unsure = el("video", "hp-q1-video hp-q1-unsure");
+      unsure.src = "/characters/reactions/unsure-front-4s-v2.webm";
+      unsure.muted = true; unsure.playsInline = true; unsure.preload = "auto";
+      const videos = [okay, tired, heavy, unsure];
+      cat.append(still, ...videos); root.querySelector(".hp-q1-head").append(cat);
+      let playId = 0;
+      function resetReaction() {
+        playId++;
+        videos.forEach((video) => { video.pause(); video.currentTime = 0; });
+        delete cat.dataset.playing;
+      }
+      videos.forEach((video) => { ctx.on(video, "ended", () => video.pause()); ctx.on(video, "error", resetReaction); });
+      const looks = [
+        { color: "var(--hp-white)", r: 82, x: 104, y: 360, shape: [[4, .075, 45]] },
+        { color: "var(--hp-orange)", r: 76, x: 290, y: 366, shape: [[5, .13, -90]] },
+        { color: "var(--hp-lilac)", r: 74, x: 96, y: 528, shape: [[3, .1, -90]] },
+        { color: "#BFE6C8", r: 77, x: 296, y: 528, shape: "tilted-square" },
       ];
-      const items = Q.options.map((label, i) => ({ label, ...LOOK[i % LOOK.length] }));
-      // 방울 사이를 떠다니는 작은 것들: 참고 이미지의 통통한 하트 하나와 테두리 반짝이 둘뿐이다(점은 참고 이미지에 없다)
-      const DOTS = [{ mark: "heart", rot: -14, r: 15, x: 200, y: 390 }, { mark: "sparkle", rot: 12, r: 13, x: 356, y: 224 }, { mark: "sparkle", rot: -10, r: 9, x: 30, y: 548 }];
-      const isTough = (i) => Q.options[i] === C.TOUGH;
-      const SAY = "요즘 나는";                                   // 고른 답 앞에 붙는 말(브리프의 "요즘 나는 / 조금 지쳤어요" 틀)
-      const PANEL_TOP = 726;                                     // 아래 패널의 윗변. 고르기 전에는 고양이가 그 너머로 내다본다
-      const HERO = { x: 195, y: 460, r: 180 }, HERO_TOUGH = { x: 195, y: 366, r: 134 }, HERO_DOME = { x: 195, y: 458, r: 170 };
-      const heroOf = (i) => (isTough(i) ? HERO_TOUGH : LOOK[i % LOOK.length].dome ? HERO_DOME : HERO);
-      // 내다보는 고양이: 코와 입 아래(앉은 그림 높이의 48%. 입은 44.7%에서 끝난다)가 패널 윗변에 걸린다. 머리가 그림 가운데보다 조금 왼쪽이라 8px 오른쪽에 세운다.
-      const LURK_H = 352, LURK_TOP = PANEL_TOP - 0.48 * LURK_H;
-      const LURK = { x: 203, ground: LURK_TOP + LURK_H, h: LURK_H }, DUCK = { ...LURK, ground: LURK.ground + 210 };
-      let choice = -1, extras = [], bumped = 0;
-      const talk = ui.speech();
-
-      const bar = ui.topbar(ctx, { back: (b) => (choice >= 0 ? field.release() : ctx.back(b)), skip: true, pages: true });      // 아래 패널 위에는 고양이가 있으므로 쪽 표시는 위 줄에
-      const [q1, q2] = lines(Q.text, [1, 2]);
-      const hAsk = ui.headline([[q1 + " ", ui.pill({ swatch: LOOK.map((l) => l.color) })], q2]);
-      const head = ui.block("hp-head hp-q1-head", { top: 88 }, hAsk);
-      root.append(bar, head);
-
-      // 고른 뒤에 덩어리 위로 올라오는 고양이(덩어리 색이 조금 어두워진 납작한 그림자가 깔린다)
-      const cat = ctx.cat({ x: 195, ground: 520, h: 20 }, { z: 5 });
-      cat.el.style.opacity = "0"; cat.el.parentNode.classList.add("hp-q1-cat");
-
-      // 패널 너머로 내다보는 고양이. 무대(.hp-q1-lurk)는 패널 가운데에서 잘려서 패널 아래로는 보이지 않는다.
-      const lurk = el("div", "hp-catlayer hp-q1-lurk"), look = el("div", "hp-q1-look"), dip = el("div", "hp-q1-look");
-      look.append(dip); lurk.append(look); root.append(lurk);
-      const peek = ctx.cat(ctx.instant ? LURK : DUCK, { layer: dip });
-      peek.hitTest = (p) => p.y < PANEL_TOP;                     // 패널에 가려진 몸은 눌리지 않는다
-      /** 방울이 머리에 부딪혔다: 움찔하며 고개를 살짝 숙였다 든다 */
-      const flinch = () => {
-        const now = performance.now(); if (choice >= 0 || now - bumped < 520) return; bumped = now;
-        peek.pop(0.9);
-        if (!reduced() && dip.animate) dip.animate([{ transform: "translate3d(0,0,0)" }, { transform: "translate3d(0,10px,0)", offset: 0.26 }, { transform: "translate3d(0,-2px,0)", offset: 0.68 }, { transform: "translate3d(0,0,0)" }], { duration: 440, easing: EASE.out });
-      };
-      // 눈길: 손가락(포인터)이 가는 쪽으로 고개를 슬쩍 돌리고, 위쪽이면 조금 더 내다본다
-      const glance = (e) => {
-        if (choice >= 0 || reduced()) return;
-        const p = ctx.point(e), dx = clamp((p.x - 195) / 160, -1, 1), dy = clamp((p.y - PANEL_TOP) / 420, -1, 0.2);
-        look.style.setProperty("--gx", (dx * 9).toFixed(1) + "px"); look.style.setProperty("--gy", (dy * 12).toFixed(1) + "px"); look.style.setProperty("--gr", (dx * 2.2).toFixed(2) + "deg");
-      };
-      ctx.on(root, "pointermove", glance); ctx.on(root, "pointerdown", glance);
-
+      let titleShift = 0;
+      const fieldBounds = { l: 10, t: 280, r: W - 10, b: 718 };
       const field = ui.bubbles(ctx, {
-        items, dots: DOTS, bounds: { l: 10, t: 206, r: W - 10, b: PANEL_TOP - 8 },
-        // 고양이의 머리와 두 귀: 방울이 튕겨 나가고 고양이가 움찔한다
-        solids: [{ x: 195, y: LURK_TOP + 0.42 * LURK_H, r: 0.345 * LURK_H, onHit: flinch }, ...[100, 570].map((ex) => ({ x: LURK.x + (ex - 367) * LURK_H / 1000, y: LURK_TOP + 0.072 * LURK_H, r: 0.072 * LURK_H, onHit: flinch }))],
-        hero: (it, i) => heroOf(i),
-        onPick: picked, onRelease: released,
+        items: Q.options.map((label, i) => ({ label, ...looks[i] })),
+        dots: [{ mark: "heart", rot: -14, r: 15, x: 200, y: 454 }, { mark: "sparkle", rot: 12, r: 13, x: 356, y: 288 }, { mark: "sparkle", rot: -10, r: 9, x: 30, y: 612 }],
+        bounds: fieldBounds,
+        hero: () => ({ x: 195, y: 458 + titleShift, r: 170 }), onPick: pick, onRelease: clear,
       });
-      // 돔 뒤에서 내다보는 주황 별(테두리 방울을 골랐을 때만 나타난다). 방울들보다 뒤에 깔린다
-      const STAR = { x: 74, y: 596, r: 84 };
-      const star = ui.shape(ctx, { color: "var(--hp-orange)", shape: [[5, 0.13, -90]], ...STAR, r: 0, m: 1 });
-      root.append(star.el, field.el);
+      const group = field.el;
+      const go = ui.cta({ label: "다음", disabled: true, pages: ctx, onPress: () => { if (choice >= 0) ctx.next(go); } });
+      const footer = ui.questionFooter(ctx, go, Q.id);
+      root.append(group, footer);
+      ui.afterTitle(ctx, title, top => {
+        const next = top - 278, delta = next - titleShift; titleShift = next;
+        fieldBounds.t = top;
+        field.bodies.forEach(body => { body.homeY += delta; if (field.picked < 0) { body.hy += delta; body.y += delta; } });
+      });
 
-      // 아래 패널: 검정 알약 + 끝의 둥근 화살표. 안내 → 고양이의 대답. 화살표는 고르기 전에는 흰 테두리뿐이다(회색은 쓰지 않는다).
-      const hint = el("p", "hp-panel-line is-hint", "눌러서 고르기");
-      const slot = el("div", "hp-panel-slot", hint);
-      const go = el("button", "hp-round hp-panel-go", icon("arrow")); go.type = "button"; go.disabled = true; go.setAttribute("aria-label", "계속");
-      go.addEventListener("click", () => { if (talk.pass()) ctx.next(go); });
-      const panel = el("div", "hp-panel hp-rise", slot, go); panel.style.setProperty("--i", 5);
-      root.append(panel);
-
-      function picked(i, instant, focused) {
-        choice = i;
-        const it = items[i], tough = isTough(i), T = heroOf(i);
-        root.dataset.state = tough ? "tough" : "chosen";
-        ctx.set({ answers: { lately: it.label } });
-        if (!instant && !tough) sfx("pop");      // 많이 힘들다는 답에는 통통 튀는 소리를 내지 않는다
-        if (bar.skip) bar.skip.classList.add("is-off");
-        hAsk.querySelectorAll(".hp-l").forEach((l, n) => { l.classList.remove("hp-rise"); l.style.setProperty("--i", n); l.classList.add("hp-leave"); });
-        hAsk.style.visibility = instant ? "hidden" : ""; hAsk.setAttribute("aria-hidden", "true");
-        // 내다보던 고양이는 패널 뒤로 쏙 내려간다
-        peek.away = true; peek.place(DUCK, { ms: instant ? 0 : 300, easing: EASE.inout });
-
-        // 큰 문장: 질문이 있던 자리에 "요즘 나는 / [고른 말 ✎]". 고른 말은 방울에서 검정 알약으로 날아온다.
-        const pill = ui.pill({ text: it.label, dot: "pencil", onPress: () => field.release(), label: `${it.label}, 다시 고르기` });
-        pill.classList.add("hp-pill-big");
-        const say = ui.headline([SAY, [pill]], { tag: "p", cls: "hp-q1-say" });
-        say.style.setProperty("--d", "230ms");
-        pill.parentNode.classList.remove("hp-rise");
-        head.append(say);
-        if (!instant) {
-          const b = field.bodies[i], s = 0.6;
-          ui.fly({ x: b.x - (pill.offsetWidth * s) / 2, y: b.y - (pill.offsetHeight * s) / 2, s }, pill, root, { duration: 760, live: true });      // 날아가는 동안에도 눌린다(다시 고르기)
-        }
-
-        // 고양이가 덩어리 위에 통 올라앉는다(덩어리가 천천히 돌아도 발밑이 늘 덩어리 안에 있게 조금 위쪽에). 돔에서는 귀 끝까지 선 안쪽에 들어오게 조금 작게, 조금 아래에
-        const seat = it.dome ? { x: T.x, ground: T.y + T.r * 0.7, h: T.r * 1.42 } : { x: T.x, ground: T.y + T.r * 0.66, h: T.r * 1.52 };
-        if (it.dome) { if (instant) star.set(STAR); else ctx.later(() => { if (choice === i) star.to(STAR, { kick: 5 }); }, 380); }
-        cat.pose("sit");
-        if (instant) { cat.place(seat); cat.el.style.opacity = "1"; }
-        else {
-          cat.place({ ...seat, h: 24 });
-          ctx.later(() => { if (choice !== i) return; cat.el.style.opacity = "1"; cat.place(seat, { ms: 640, easing: EASE.spring }); }, 430);
-        }
-
-        extras = [say];
-        if (tough) {
-          // 109 안내(많이 힘들어요): 고르자마자, 고양이의 말보다 먼저 보인다
-          const call = el("a", "hp-sos-call", el("span", "hp-sos-num", icon("phone"), el("b", "", "109")), el("span", "hp-sos-go", "전화하기", icon("chev")));
-          call.href = "tel:109"; call.setAttribute("aria-label", "109에 전화하기");
-          const sos = el("div", "hp-sos" + (instant ? "" : " hp-popin"), el("strong", "hp-sos-title", C.sos.tough), el("span", "hp-sos-sub", C.sos.sub), call);
-          sos.setAttribute("role", "note");
-          root.append(sos); extras.push(sos);
-        } else {
-          // 덩어리 둘레의 하트·반짝이(참고 이미지의 작은 표시)
-          [["heart", { x: 350, y: 300, s: 40, r: 10, float: true }], ["sparkle", { x: 26, y: 352, s: 26, r: -12, twinkle: true, d: 500 }], ["sparkle", { x: 356, y: 628, s: 18, r: 10, twinkle: true, d: 1300 }]]
-            .forEach(([kind, o], n) => { const m = ui.mark(kind, { ...o, pop: !instant, d: instant ? o.d : 620 + n * 110 }); root.append(m); extras.push(m); });
-        }
-
-        // 아래 패널: 안내가 고양이의 대답으로 바뀌고 화살표가 주황으로 켜진다
-        const line = ui.typed(C.REPLIES.lately[it.label], "hp-panel-line");
-        slot.replaceChildren(line); line.wrap();
-        go.disabled = false;
-        if (focused) go.focus({ preventScroll: true });           // 키보드로 골랐다면 포커스는 화살표로
-        const spoken = () => { if (choice === i) line.finish(); };
-        if (instant) { line.finish(); talk.end(ctx.state != null); }
-        else {
-          talk.begin(spoken);
-          ctx.later(() => { if (choice !== i || !talk.speaking) return; cat.pop(0.9); line.play({ speed: 40 }).then(() => talk.end()); }, 860);
-        }
+      function render() {
+        root.dataset.state = choice < 0 ? "idle" : Q.options[choice] === C.TOUGH ? "tough" : "chosen";
+        go.disabled = choice < 0;
+        footer.skip.classList.toggle("is-off", choice >= 0);
       }
-
-      function released(i) {
-        choice = -1; root.dataset.state = "idle";
-        talk.reset();
-        const refocus = extras.some((n) => n.contains(focusedIn(root))) || focusedIn(root) === go;      // 고른 말(다시 고르기)이나 화살표에 있던 포커스는 그 방울로 돌아간다
-        extras.forEach((n) => n.remove()); extras = [];
-        root.querySelectorAll(".hp-ghost").forEach((g) => g.remove());
-        slot.replaceChildren(hint); go.disabled = true;
-        hAsk.style.visibility = ""; hAsk.removeAttribute("aria-hidden");
-        hAsk.querySelectorAll(".hp-l").forEach((l) => { l.classList.remove("hp-leave"); l.classList.add("hp-rise"); });
-        if (refocus && field.bodies[i]) field.bodies[i].el.focus({ preventScroll: true });
-        cat.el.style.opacity = "0";
-        if (ctx.instant) star.set({ r: 0 }); else star.to({ r: 0 });
-        peek.away = false; peek.place(LURK, { ms: 620, easing: EASE.spring });
-        if (bar.skip) bar.skip.classList.remove("is-off");
-        ctx.set({ answers: { lately: null } });
+      function pick(i, instant = false) {
+        choice = i; ctx.set({ answers: { lately: Q.options[i] } }); render();
+        resetReaction();
+        if (instant || reduced()) return;
+        const id = playId, video = videos[i];
+        video.play().then(() => {
+          if (id === playId) cat.dataset.playing = ["okay", "tired", "heavy", "unsure"][i];
+        }).catch(() => { if (id === playId) resetReaction(); });
       }
-
+      function clear() {
+        choice = -1; resetReaction();
+        ctx.set({ answers: { lately: null } }); render();
+      }
+      ctx.onDestroy(() => { resetReaction(); videos.forEach((video) => { video.removeAttribute("src"); video.load(); }); });
       const before = Q.options.indexOf(ctx.data.answers.lately);
       if (ctx.state === "chosen") field.pick(1, true);
       else if (ctx.state === "tough") field.pick(Q.options.indexOf(C.TOUGH), true);
-      else if (ctx.state == null && before >= 0) field.pick(before, true);      // 돌아왔을 때: 골랐던 답 그대로
-      else if (!ctx.instant) ctx.later(() => { if (choice < 0) peek.place(LURK, { ms: 700, easing: EASE.spring }); }, 760);      // 방울이 다 부푼 뒤에 고개를 내민다
+      else if (ctx.state == null && before >= 0) field.pick(before, true);
+      else render();
     },
   });
 
@@ -1517,51 +1519,48 @@
     build(ctx) {
       const { el: root, copy: C } = ctx;
       const Q = C.Q.want;
-      // NEAR: "계속" 버튼의 윗변(y 756)에 발이 닿게 앉는다. 걷는 그림은 원본이 작아서(493px) h 230까지만 키우고, 앉은 뒤에 고해상도 그림으로 한 번 더 다가온다.
-      const FAR = { x: 195, ground: 750, h: 188 }, NEAR = { x: 195, ground: 756, h: 280 }, WALK_H = 230;
-      let choice = -1, arrived = false, lock = 0;
+      let choice = -1;
 
-      const bar = ui.topbar(ctx, { skip: true, pages: true });      // 고양이가 버튼 위에 앉으므로 쪽 표시는 위 줄에
-      // 질문: 큰 제목 + 그 아래 본문 한 줄(참고 이미지의 본문 자리). 고르고 나면 제목은 조금 작아지고 본문 줄은 물러난다(CSS).
-      const [t1, t2] = lines(Q.text, [3, 2]);
-      const sub = el("p", "hp-body hp-q3-sub hp-rise", C.eyebrows.want); sub.style.setProperty("--i", 2);
-      root.append(bar, ui.block("hp-head hp-q3-head", { top: 88 }, ui.headline([swap(t1, "시간", ui.pill({ text: "시간", dot: "clock" })), t2], { size: 38 }), sub));
+      const bar = ui.topbar(ctx, { pages: true });      // 고양이가 버튼 위에 앉으므로 쪽 표시는 위 줄에
+      // 다른 질문과 같은 기본 제목 크기와 위치를 유지한다.
+      const titleRows = lines(Q.text, [2, 1, 2]);
+      const title = ui.badgedHeadline(titleRows, { token: "시간" });
+      root.append(bar, ui.block("hp-head hp-q3-head", { top: 88 }, title));
 
-      const list = ui.block("hp-opts hp-q3-list", { top: 246 }); list.setAttribute("role", "group"); list.setAttribute("aria-label", Q.text);
+      const list = ui.block("hp-opts hp-q3-list", { top: 304 }); list.setAttribute("role", "group"); list.setAttribute("aria-label", Q.text);
       const opts = Q.options.map((label, i) => {
-        const o = ui.option({ label, reply: C.REPLIES.want[label], onPick: () => pick(i, false) });
+        const o = ui.option({ label, onPick: () => pick(i, false) });
+        o.querySelector(".hp-opt-tick").innerHTML = ICONS.checkFilled;
         o.classList.add("hp-rise"); o.style.setProperty("--i", i + 3);
         list.append(o); return o;
       });
 
-      // 고양이의 자리(노란 동그라미). 고양이를 따라 커지면서 아래로 내려가 언덕이 된다.
+      // 원은 선택 후의 언덕 크기·위치로 고정한다.
       const disc = el("div", "hp-q3-disc"); disc.setAttribute("aria-hidden", "true");
+      disc.style.transform = "translate3d(75px, 680px, 0) scale(1.7833333333)";
       root.append(disc);
-      const cat = ctx.cat(FAR);
-      if (!reduced()) cat.pose("groom");
-      function seat() {
-        const s = cat.state, p = clamp((s.h - FAR.h) / (NEAR.h - FAR.h), 0, 1);
-        const r = lerp(124, 214, p), cy = lerp(s.ground - s.h * 0.46, s.ground + 44, p);
-        disc.style.transform = `translate3d(${(s.x - 120).toFixed(1)}px, ${(cy - 120).toFixed(1)}px, 0) scale(${(r / 120).toFixed(4)})`;
-      }
-      seat();
-      ctx.loop(() => { if (cat.state.walking) seat(); });
 
       const cta = ui.cta({
-        label: "계속", hidden: true,
+        label: "다음", disabled: true,
         onPress: () => {
-          const line = choice >= 0 && opts[choice].line, now = performance.now();
-          if (line && line.typing) { line.finish(); lock = now; return; }      // 적히는 중이면 먼저 대답을 다 보여 준다
-          if (now - lock < 380) return;
-          cat.settle(); cat.place(NEAR); cat.el.style.setProperty("--hc-shadow-o", "0"); seat(); ctx.next(cta);
+          if (choice < 0) return;
+          ctx.next(cta);
         },
       });
-      root.append(list, cta);
+      const footer = ui.questionFooter(ctx, cta, Q.id);
+      root.append(list, footer);
+      const catOffsetY = 20;
+      const cat = ctx.cat({ x: 195, ground: footer.offsetTop + catOffsetY, h: 230 });
+      cat.el.style.setProperty("--hc-shadow-o", "0");
+      ui.afterTitle(ctx, title, top => {
+        list.style.top = top + "px";
+        const ground = footer.offsetTop;
+        cat.place({ x: 195, ground: ground + catOffsetY, h: Math.min(230, ground - top - list.offsetHeight) });
+      });
 
-      // 하트·반짝이(참고 이미지의 작은 표시): 처음부터 멀리 있는 고양이 곁에 떠 있고, 고양이가 다가오면 같이 자리를 옮긴다. [종류, 모양, 먼 자리, 가까운 자리]
-      const MARKS = [["heart", { s: 40, r: 10, float: true }, [336, 566], [346, 500]], ["sparkle", { s: 26, r: -12, twinkle: true, d: 400 }, [48, 590], [44, 536]], ["sparkle", { s: 16, r: 8, twinkle: true, d: 1200 }, [348, 712], [356, 626]]];
-      const marks = MARKS.map(([kind, o, far], n) => { const m = ui.mark(kind, { ...o, x: far[0], y: far[1], pop: !ctx.instant, d: ctx.instant ? o.d : 760 + n * 110 }); m.classList.add("hp-q3-mark"); root.append(m); return m; });
-      const marksTo = (near) => marks.forEach((m, n) => { const p = MARKS[n][near ? 3 : 2]; m.style.setProperty("--x", p[0]); m.style.setProperty("--y", p[1]); });
+      // 장식도 선택 전후 같은 자리에 둔다.
+      [["heart", { s: 40, r: 10, x: 346, y: 500 }], ["sparkle", { s: 26, r: -12, x: 44, y: 536 }], ["sparkle", { s: 16, r: 8, x: 356, y: 626 }]]
+        .forEach(([kind, options]) => root.append(ui.mark(kind, options)));
 
       function pick(i, instant) {
         if (choice === i) return;
@@ -1570,85 +1569,66 @@
         choice = i; opts[i].select(instant);
         root.dataset.state = "chosen";
         ctx.set({ answers: { want: Q.options[i] } });
-        cta.show(); bar.skip.classList.add("is-off");
-        // 버튼 위에 앉으면 발밑의 납작한 그림자는 거둔다(검정 버튼이 바닥이다)
-        const sit = () => { arrived = true; cat.el.style.setProperty("--hc-shadow-o", "0"); };
-        if (instant) { cat.place(NEAR).pose("sit"); sit(); seat(); marksTo(true); return; }
-        if (first) {
-          cat.pop(0.7); ctx.later(() => marksTo(true), 420);
-          // 걸어오는 동안은 작게(걷는 그림이 흐려지지 않고, 세운 꼬리가 알약에 닿지 않게), 앉으면서 마지막으로 한 번 더 크게 다가온다
-          for (let k = 0; k < 9; k++) ctx.later(() => { if (!arrived && root.isConnected) sfx("step"); }, 220 + k * 250);
-          cat.walkTo({ ...NEAR, h: WALK_H }, { duration: 2500 }).then(() => {
-            if (arrived) return; sit();
-            if (!root.isConnected) return;
-            disc.classList.add("is-settling");
-            cat.place(NEAR, { ms: 520, easing: EASE.spring }); seat();
-            cat.pop(1.3); sfx("pop");
-            ui.burst(root, NEAR.x, NEAR.ground - NEAR.h * 0.9, [{ kind: "sparkle", dx: -122, dy: -18, s: 22, r: -10 }, { kind: "sparkle", dx: 118, dy: -40, s: 16, r: 8, delay: 60 }, { kind: "sparkle", dx: -96, dy: 56, s: 14, r: 0, delay: 110 }]);
-          });
-        } else if (arrived) cat.pop(1);
+        cta.disabled = false;
+        // 선택은 카드 상태만 바꾸고 고양이 위치와 자세는 유지한다.
       }
 
       const before = Q.options.indexOf(ctx.data.answers.want);
       if (ctx.state === "chosen") pick(0, true);
-      else if (ctx.state == null && before >= 0) pick(before, true);            // 돌아왔을 때: 골랐던 답 그대로
+      else if (ctx.state == null && before >= 0) pick(before, ctx.instant || reduced());            // 돌아왔을 때: 골랐던 답 그대로
     },
   });
 
   /* ═════════════════════════ 장면: naming (라일락) ═════════════════════════
    * 고양이 이름 짓기. 아주 큰 이름(깜박이는 커서·밑줄, 누르면 통째로 선택) + 주사위(이름이 슬롯처럼 구른다). 고양이는 주황 언덕 앞에서 크게 올려다본다.
-   * 정하면 언덕이 다섯 갈래 별로 모이고 그 위에서 식빵 자세로 골골거린다. 하트 하나와 반짝이 둘이 튀고, 버튼 위에 "준비됐어요" 한 줄이 켜진다.
-   * 참고: tone-1(라일락 색면 + 주황 별 덩어리 — 참고 이미지의 라일락 화면, 하트·반짝이·검정 알약).
-   *       짜임은 layout-4(이름 화면: 작은 이름표·아주 큰 이름과 커서·주사위·알약 버튼), interaction-2(마지막 줄이 체크로 바뀐다)
+   * 하단에서 이름을 확정하면 기본 자세의 고양이와 대화 시작 버튼을 보여 준다.
    */
   addScene({
     id: "naming", field: "lilac", states: ["idle", "done"],
     build(ctx) {
       const { el: root, copy: C } = ctx;
       const N = C.naming;
-      // 식빵 그림은 원본이 작아서(428px) h 240까지만 쓴다(너비 230px, 2배 화면에서 1.08배)
-      const PEEK = { x: 195, ground: 1012, h: 476 }, LOAF = { x: 195, ground: 610, h: 240 };
-      const FORM_TOP = 198;
+      const PEEK = { x: 195, ground: 1012, h: 476 }, SEATED = { x: 195, ground: 610, h: 240 };
+      let FORM_TOP = 198;
       let mode = "ask", rolling = false, calm = 0, hLine = null, extras = [];
-      const talk = ui.speech(), intro = ui.speech();      // intro = 처음의 한마디("내 이름? 없어. 네가 지어 봐.")를 지키는 문지기
+      const talk = ui.speech(), intro = ui.speech();      // intro는 이름을 묻는 첫 대사의 재생 상태를 관리한다.
 
       root.append(ui.topbar(ctx, { back: (b) => (mode === "done" ? edit() : ctx.back(b)), pages: true }));      // 아래에는 고양이 얼굴이 있으므로 쪽 표시는 위 줄에
-      // 고양이 뒤의 주황 덩어리(참고 이미지의 라일락 화면): 올려다보는 얼굴 뒤에 둥근 언덕으로 솟아 있다가, 이름을 정하면 위로 모여 다섯 갈래 별이 되어 식빵 굽는 자리가 된다
-      const BACK = { x: 195, y: 862, r: 302, m: 0 }, SPOT = { x: 195, y: LOAF.ground - 80, r: 168, m: 1 };
+      // 고양이 뒤의 주황 덩어리(참고 이미지의 라일락 화면): 올려다보는 얼굴 뒤에 둥근 언덕으로 솟아 있다가, 이름을 정하면 위로 모여 다섯 갈래 별이 되어 앉는 자리가 된다
+      const BACK = { x: 195, y: 838, r: 302, m: 0 }, SPOT = { x: 195, y: SEATED.ground - 80, r: 168, m: 1 };
       const spot = ui.shape(ctx, { color: "var(--hp-orange)", shape: [[5, 0.12, -90]], ...BACK });
       root.append(spot.el);
       const cat = ctx.cat(PEEK, { z: 3 });
-      // 올려다보는 얼굴 곁의 하트·반짝이(이름을 정하면 celebrate의 것들이 대신한다)
+      // 올려다보는 얼굴 곁의 하트·반짝이(이름을 정하면 완료 화면의 장식으로 바뀐다)
       [["heart", { x: 352, y: 488, s: 34, r: 12, float: true }], ["sparkle", { x: 34, y: 506, s: 24, r: -12, twinkle: true, d: 600 }]]
         .forEach(([kind, o], n) => { const m = ui.mark(kind, { ...o, pop: !ctx.instant, d: ctx.instant ? o.d : 1000 + n * 120 }); m.classList.add("hp-naming-mark"); root.append(m); });
 
       // 이름이 없을 때 고양이가 하는 말
-      const hAsk = ui.headline(lines(N.line(""), [2, 3]), { typed: true, size: 34 });
-      const head = ui.block("hp-head hp-naming-head", { top: 90 }, hAsk);
+      const hAsk = ui.badgedHeadline(lines(N.line(""), [2, 3]), { token: "이름", typed: true, size: 34 });
+      const head = ui.block("hp-head hp-naming-head", { top: 88 }, hAsk);
 
       // 이름을 정하는 버튼·Enter: 고양이의 첫 한마디가 적히는 중이면 그 줄부터 다 보여 준다(두 번 빠르게 눌러도 건너뛰지 않는다)
       const decide = () => { if (intro.pass()) confirm(false); };
-      const field = ui.nameField(ctx, { label: N.label, placeholder: N.placeholder, value: ctx.data.companion || N.defaultName, size: 96, selectOnFocus: true, caret: true, rule: true, onInput: sync, onEnter: decide });
+      const field = ui.nameField(ctx, { label: N.label, placeholder: N.placeholder, value: ctx.data.companion || N.defaultName, selectOnFocus: true, caret: true, rule: true, onInput: sync, onEnter: decide });
       const dice = el("button", "hp-round hp-dice", icon("dice")); dice.type = "button"; dice.setAttribute("aria-label", "이름 굴리기");
       // 버튼의 글("○○로 할게요"): 이름이 길면 이름만 말줄임표로 줄고 "로 할게요"는 남는다
       const tailOf = (name) => { const full = N.cta(name); return name && full.startsWith(name) ? full.slice(name.length) : ""; };
       const setOk = (name, instant) => ok.setLabel(N.cta(name), instant, tailOf(name));
       const ok = ui.cta({ label: N.cta(field.clean()), tail: tailOf(field.clean()), onPress: decide });
-      const row = el("div", "hp-row", dice, ok);
-      const form = ui.block("hp-naming-form hp-rise", { top: FORM_TOP }, field.el, row);
+      ok.classList.add("hp-naming-confirm");
+      const form = ui.block("hp-naming-form hp-rise", { top: FORM_TOP }, field.el, dice);
       form.style.setProperty("--i", 3);
-      const start = ui.cta({ label: C.done.cta, hidden: true, onPress: () => { if (talk.pass()) ctx.next(start); } });
+      const start = ui.cta({ label: C.done.cta, onPress: () => { if (talk.pass()) ctx.next(start); } });
       start.addEventListener("blur", () => start.classList.remove("is-quiet"));
-      // "준비됐어요": 고양이의 말이 끝나면 동그라미가 체크로 바뀌며 글자가 펼쳐진다
-      const ready = el("p", "hp-ready", el("span", "hp-ready-dot", icon("check")), el("span", "hp-ready-text", C.done.title));
-      ready.setAttribute("aria-hidden", "true");      // 켜지기 전에는 읽히지 않는다
-      root.append(head, form, ready, start);
+      root.append(head, form, ok);
+      ui.afterTitle(ctx, hAsk, top => { FORM_TOP = top; form.style.top = top + "px"; });
 
       /** 키보드가 올라오면: 고양이의 말은 물러나고 이름·버튼이 위로 붙고, 고양이는 키보드 너머로 눈만 내민다. */
       function layout() {
         const up = mode === "ask" && ctx.kb > 0;
         root.classList.toggle("is-typing", up);
         if (mode !== "ask") return;
+        ok.style.bottom = up ? ctx.kb + 12 + "px" : "";
         const rise = up ? 96 : 0, vb = H - ctx.kb;
         form.style.transform = rise ? `translate3d(0, ${-rise}px, 0)` : "";
         cat.place(up ? { x: 195, h: 300, ground: Math.max(vb + 150, FORM_TOP - rise + 228 + 300) } : PEEK, { ms: ctx.instant ? 0 : 560, easing: EASE.soft });
@@ -1660,7 +1640,7 @@
       function sync(typedNow) {
         field.fit();
         const name = field.clean();
-        setOk(name, !typedNow); ok.disabled = !name;
+        setOk(name, !typedNow); ok.disabled = !name || rolling;
         if (typedNow) curious();
       }
       function curious() {
@@ -1675,68 +1655,69 @@
         const cur = field.clean(), pool = N.names.filter((n) => n !== cur);
         const last = pool[Math.floor(Math.random() * pool.length)];
         const mid = pool.filter((n) => n !== last).sort(() => Math.random() - 0.5).slice(0, 5);
-        rolling = true; curious();
+        rolling = true; ok.disabled = true;
+        ok.setAttribute("aria-busy", "true"); curious();
         if (dice.animate && !reduced()) dice.animate([{ transform: "rotate(0) scale(1)" }, { transform: "rotate(-200deg) scale(.84)", offset: 0.35 }, { transform: "rotate(-360deg) scale(1)" }], { duration: 760, easing: EASE.soft });
         // 버튼의 글은 새 이름이 자리에 들어설 때 같이 바뀐다
-        field.roll([cur || " ", ...mid, last], (name) => { if (mode === "ask") { setOk(name); ok.disabled = false; } }).then(() => {
-          rolling = false; setOk(field.clean()); ok.disabled = false;
+        field.roll([cur || " ", ...mid, last], (name) => { if (mode === "ask") setOk(name); }).then(() => {
+          rolling = false; ok.removeAttribute("aria-busy"); sync(false);
           if (mode === "ask") { cat.pop(0.9); clearTimeout(calm); calm = ctx.later(() => { if (mode === "ask") cat.pose("sit"); }, 700); }
         });
       });
 
-      function celebrate(pop) {
-        // 참고 이미지처럼 하트 하나와 반짝이 둘, 그리고 "골골" 한 번
-        const marks = [["heart", { x: 46, y: 412, s: 42, r: -10, float: true }], ["sparkle", { x: 344, y: 424, s: 26, r: 12, twinkle: true, d: 400 }], ["sparkle", { x: 34, y: 628, s: 18, r: -10, twinkle: true, d: 1300 }]]
-          .map(([kind, o], i) => ui.mark(kind, { ...o, pop, d: pop ? 200 + i * 90 : o.d }));
-        const purrs = [[272, 356, 10, 0]].map(([x, y, r, n]) => { const p = el("span", "hp-purr" + (pop ? " hp-popin" : ""), N.purr); p.setAttribute("aria-hidden", "true"); p.style.cssText = `left:${x}px;top:${y}px;--r:${r}deg;--n:${n};--i:${n + 4}`; return p; });
-        extras = [...marks, ...purrs]; extras.forEach((m) => root.append(m));
+      function showIdleMarks() {
+        if (extras.length) return;
+        extras = [
+          ui.mark("heart", { x: 46, y: 412, s: 42, r: -10, float: true }),
+          ui.mark("sparkle", { x: 344, y: 424, s: 26, r: 12, float: true, d: 300 }),
+          ui.mark("sparkle", { x: 34, y: 628, s: 18, r: -4, float: true, d: 900 }),
+        ];
+        root.append(...extras);
       }
 
       function confirm(instant) {
         const name = field.clean();
         if (!name || mode === "done" || rolling) return;
         mode = "done"; root.dataset.state = "done";
+        const active = focusedIn(root);
+        const focusStart = active === ok || form.contains(active);
+        ok.replaceWith(start);
         clearTimeout(calm);
         field.input.value = name; field.fit();
         ctx.set({ companion: name });
         const made = ui.nameLine(N.line, [1, 1, 4], name, () => edit());
         const mine = made.h; hLine = mine;
         /** 고양이의 말이 다 보인 상태(끝 상태) */
-        const spoken = (pop) => {
+        const spoken = () => {
           if (hLine !== mine || mine.said) return; mine.said = true;
           hAsk.remove(); form.classList.add("is-gone");
           root.querySelectorAll(".hp-ghost").forEach((g) => g.remove()); made.pill.style.visibility = ""; made.pill.classList.add("is-on", "is-set");
-          if (!extras.length) celebrate(pop);
-          mine.finish(); ready.classList.add("is-on"); ready.removeAttribute("aria-hidden");
+          showIdleMarks();
+          mine.finish();
         };
         if (instant) {
           head.replaceChildren(mine); made.fit(); form.style.transform = "";
-          cat.place(LOAF).pose("purr"); spot.set(SPOT); start.show(); ready.classList.add("is-shown"); spoken(false); talk.end(ctx.state === "done");
+          cat.place(SEATED).pose("sit"); spot.set(SPOT); spoken(); talk.end(ctx.state === "done");
           return;
         }
-        talk.begin(() => spoken(true));
+        talk.begin(spoken);
         hAsk.finish(); hAsk.classList.add("is-leaving");
         head.append(mine); made.fit();
-        const inForm = form.contains(focusedIn(root)), soft = ctx.kb > 0;
+        const soft = ctx.kb > 0;
         const flight = ui.flyName(field, made.pill, root);
         field.input.blur(); root.classList.remove("is-typing");
         form.classList.add("is-leaving");
-        start.show(); ready.classList.add("is-shown");
         // 이름 칸이나 버튼에 있던 포커스는 '대화 시작하기'로 옮긴다(화면 키보드였다면 포커스 고리는 그리지 않는다)
-        if (inForm) { start.classList.toggle("is-quiet", soft); start.focus({ preventScroll: true }); }
-        // 고양이가 훌쩍 올라와 식빵을 굽는다
-        cat.pose("purr").place(LOAF, { ms: 760, easing: EASE.spring }); cat.pop(1.6);
-        sfx("pop"); ctx.later(() => { if (root.isConnected) sfx("purr", 2600); }, 700);
+        if (focusStart) { start.classList.toggle("is-quiet", soft); start.focus({ preventScroll: true }); }
+        // 고양이가 가까이 앉는다
+        cat.pose("sit").place(SEATED, { ms: 760, easing: EASE.spring }); cat.pop(1.6);
+        sfx("pop");
         spot.to(SPOT, { kick: 5 });
         flight.then(() => {
           if (hLine !== mine || mine.said) return;
           hAsk.remove(); form.classList.add("is-gone"); form.style.transform = "";
-          ui.burst(root, LOAF.x, LOAF.ground - 96, [
-            { kind: "heart", dx: -108, dy: -120, s: 30, r: -18 }, { kind: "heart", dx: 104, dy: -140, s: 24, r: 14, delay: 70 },
-            { kind: "sparkle", dx: -34, dy: -176, s: 24, r: 10, delay: 40 }, { kind: "sparkle", dx: 166, dy: -50, s: 26, r: -12, delay: 100 }, { kind: "sparkle", dx: -168, dy: -30, s: 18, r: 0, delay: 150 },
-          ]);
-          celebrate(true);
-          return mine.play({ speed: 44 }).then(() => { spoken(true); talk.end(); });
+          showIdleMarks();
+          return mine.play({ speed: 44 }).then(() => { spoken(); talk.end(); });
         });
       }
 
@@ -1748,7 +1729,7 @@
         hLine = null; extras.forEach((m) => m.remove()); extras = [];
         hAsk.classList.remove("is-leaving"); head.replaceChildren(hAsk); hAsk.finish(); intro.end(true);
         form.classList.remove("is-gone", "is-leaving");
-        start.hide(); ready.classList.remove("is-on", "is-shown"); ready.setAttribute("aria-hidden", "true");
+        start.replaceWith(ok);
         cat.pose("sit").place(PEEK, { ms: ctx.instant ? 0 : 620, easing: EASE.soft }); cat.pop(0.8);
         sync(false); layout();
       }
@@ -1760,6 +1741,7 @@
         // 아래에서 쑥 올라오며 한마디(뒤의 덩어리도 같이 솟는다)
         cat.place({ ...PEEK, ground: PEEK.ground + 300 }).place(PEEK, { ms: 900, easing: EASE.soft });
         spot.set({ ...BACK, y: BACK.y + 320 }).to(BACK);
+        if (!reduced()) spot.el.animate([{ filter: "blur(1.5px)" }, { filter: "blur(0)" }], { duration: 420, easing: EASE.out });
         intro.begin(() => hAsk.finish());
         hAsk.play({ speed: 44, delay: 620 }).then(() => intro.end());
       }

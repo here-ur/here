@@ -33,26 +33,19 @@
   transition: width var(--seed-duration-d6) var(--seed-timing-function-enter), opacity var(--seed-duration-d3) ease;
 }
 .home-voice-pill[data-expanded="true"] .home-voice-end { width: 73px; opacity: 1; }
-.home-listening-wave {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  height: 16px;
-  display: flex;
-  justify-content: space-around;
-  align-items: end;
-  overflow: hidden;
-  pointer-events: none;
-  opacity: .45;
-}
-.home-listening-wave i { width: 3px; height: 15px; border-radius: 3px; transform-origin: bottom; transform: scaleY(.35); }
+/* 듣는 동안 마이크 그림 자리에 놓이는 막대 넷(HomeScreen의 MicBars). 높이는 실제 마이크 소리 크기로 정한다. */
+.home-mic-bars { display: flex; height: 22px; align-items: center; gap: 3px; }
+.home-mic-bars i { width: 3.5px; height: 100%; border-radius: 4px; background: currentColor; transform: scaleY(.22); }
+.home-mic-bars i:nth-child(1) { transform: scaleY(.55); }
+.home-mic-bars i:nth-child(2) { transform: scaleY(.9); }
+.home-mic-bars i:nth-child(3) { transform: scaleY(.7); }
+.home-mic-bars i:nth-child(4) { transform: scaleY(.4); }
 @media (prefers-reduced-motion: no-preference) {
-  .home-listening-wave i { animation: home-listening-wave 1200ms ease-in-out infinite alternate; }
+  /* 실제 소리로 움직일 때는 낮게 깔린 데서 시작해 프레임마다 받은 높이를 부드럽게 잇는다. */
+  .home-mic-bars[data-live] i { transform: scaleY(.22); transition: transform 70ms linear; }
+  .home-mic-bars { animation: home-mic-bars-in 220ms ease both; }
 }
-@keyframes home-listening-wave {
-  from { transform: scaleY(.2); }
-  to { transform: scaleY(1); }
-}
+@keyframes home-mic-bars-in { from { opacity: 0; scale: .7; } }
 .home-header { top: calc(env(safe-area-inset-top) + 12px); }
 /* Header controls share the same circular hit area. */
 .home-chrome-button {
