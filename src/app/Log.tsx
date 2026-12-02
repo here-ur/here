@@ -7,6 +7,7 @@ import { clearLog, loadLog } from "@/lib/log";
 import { COLORS, josa } from "@/lib/onboarding";
 import { clearSeeds } from "@/lib/garden";
 import { clearReport } from "@/lib/report";
+import { clearLetter } from "@/lib/report-letter";
 import { Icon } from "./art";
 import Buddy from "./Buddy";
 import { Bubbles, Shell, type Who } from "./Conversation";
@@ -25,6 +26,7 @@ export default function Log({ who, onBack, title = "대화 기록", back = "리�
     setConfirmClear(false);
     clearLog();
     clearReport();
+    clearLetter();
     clearSeeds();
     setSessions([]);
     onCleared?.();

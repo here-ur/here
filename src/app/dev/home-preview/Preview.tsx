@@ -145,7 +145,7 @@ export default function Preview() {
       {QUOTA_CASES.map(c => <button key={c.key} aria-pressed={quotaCase === c.key} onClick={() => setQuotaCase(c.key)} className="rounded px-1.5 py-1 aria-pressed:bg-slate-200">{c.label}</button>)}
     </div>}
     {/* 실제 앱(page.tsx)과 같이 리포트·설정·캐릭터 꾸미기를 메뉴 위에 같은 전환으로 연다. */}
-    {screen !== "home" && <PageReveal key={screen} label="리포트" onClosed={() => setScreen("home")} covered={customize} className="bg-cat-paper">
+    {screen !== "home" && <PageReveal key={screen} label="리포트" onClosed={() => setScreen("home")} covered={customize} className="report-reveal">
       {(close) => <ReportPreview initialMode={screen} onBack={close} onDecorate={() => setCustomize(true)} />}
     </PageReveal>}
     {settings && <Settings profile={profile} covered={customize} onClose={() => setSettings(false)} onCustomize={() => setCustomize(true)} onSignOut={() => setSettings(false)} onReset={() => setSettings(false)}

@@ -623,8 +623,10 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
           />
         )}
         {reportMode && (
-          <PageReveal key={reportMode} label="리포트" onClosed={() => setReportMode(null)} covered={customizing} className="bg-cat-paper">
-            {(close) => <Report syncError={activity.error} mode={reportMode} who={who} accessToken={accessToken} onBack={close} onSeed={startSeed}
+          <PageReveal key={reportMode} label="리포트" onClosed={() => setReportMode(null)} covered={customizing} className="report-reveal">
+            {(close) => <Report syncError={activity.error} mode={reportMode} who={who} nickname={profile?.nickname || undefined} accessToken={accessToken} onBack={close} onSeed={startSeed}
+              // '이야기하러 가기': 밑에 열려 있던 메뉴도 닫고 홈으로 간다.
+              onTalk={() => { setShowMenu(false); close(); }}
               onDecorate={() => { account.clearSaveError(); setCustomizing(true); }} />}
           </PageReveal>
         )}

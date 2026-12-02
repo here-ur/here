@@ -27,6 +27,7 @@ import {
   talkStreak,
   weekCells,
   weekdaySkies,
+  topWords,
 } from "./report.ts";
 
 const store = new Map<string, string>();
@@ -334,4 +335,17 @@ test("인사이트의 많았던 표정·자주 한 말은 최근 30일에서 세
 test("인사이트의 자주 한 말은 사흘 넘게 이야기했을 때만 보여 준다", () => {
   const view = insights([day("2026-11-04", { words: { 산책: 5 } }), day("2026-11-05", { words: { 산책: 5 } })], at(11, 5, 21));
   assert.deepEqual(view.words, []);
+});
+
+test("요즘 내 머릿속은 정한 기간(양끝 포함)에 두 번 넘게 나온 말만 많은 순으로 네 개까지 센다", () => {
+  const days = [
+    day("2026-10-29", { words: { 기간밖: 9 } }),
+    day("2026-10-30", { words: { 회의: 2, 산책: 1 } }),
+    day("2026-11-03", { words: { 회의: 1, 산책: 1, 주말: 1, 팀장님: 3, 기획안: 2, 잠: 2 } }),
+    day("2026-11-05", { words: { 주말: 1, 한번만: 1 } }),
+    day("2026-11-06", { words: { 기간밖: 9 } }),
+  ];
+  assert.deepEqual(topWords(days, "2026-10-30", "2026-11-05"), [{ word: "회의", count: 3 }, { word: "팀장님", count: 3 }, { word: "산책", count: 2 }, { word: "주말", count: 2 }]);
+  assert.deepEqual(topWords(days, "2026-11-04", "2026-11-05"), []);
+  assert.deepEqual(topWords(days, "2026-10-30", "2026-11-05", 1), [{ word: "회의", count: 3 }]);
 });
