@@ -3,6 +3,7 @@ import { chatResponse } from "@/lib/chat-server";
 import { requireMember } from "@/lib/member-auth";
 import { requireMemoryConsent } from "@/lib/memory-access";
 import { requireApiQuota } from "@/lib/api-quota";
+import { memberWebSearch } from "@/lib/web-search";
 import { contextConfig, contextStore, createConversationContext } from '@/lib/conversation-context';
 import { memoryEnabled } from '@/lib/memory';
 import { requireCipher } from '@/lib/conversation-cipher';
@@ -27,13 +28,15 @@ export async function POST(request: Request) {
     prepareContext = reportingFailures(createConversationContext(contextStore(access.supabase, guard.cipher), contextConfig(process.env), 4500, true),
       e => after(() => reportError(access.supabase, 'live.context', e)));
   }
+  const apiKey = process.env.RUNYOUR_API_KEY;
   const response = await chatResponse(request, {
     onboardingAnswers: access.onboardingAnswers,
     hereName: access.hereName,
     prepareContext,
     contextRequired: Boolean(prepareContext),
     mode: "voice",
-    apiKey: process.env.RUNYOUR_API_KEY,
+    search: memberWebSearch(access.supabase, apiKey),
+    apiKey,
     baseUrl: process.env.RUNYOUR_BASE_URL,
     model: process.env.CHAT_MODEL,
   });
