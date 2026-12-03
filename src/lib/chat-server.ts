@@ -2,7 +2,7 @@
 // 요청 읽기·주소·오류 변환은 리포트 하늘 고르기(report-sky-server.ts)도 함께 쓴다.
 import { hasCrisisSignal } from "./crisis.ts";
 import { cleanName, cleanNickname, isStyleId, type Answers } from "./onboarding.ts";
-import { companionPrompt } from "./companion-prompt.ts";
+import { companionPrompt, type PromptUser } from "./companion-prompt.ts";
 import { operationMetric, usageMetric } from "./ai-operations.ts";
 import type { ConversationContext } from './conversation-context.ts';
 
@@ -20,6 +20,8 @@ type Flags = { crisis: boolean; suggest: boolean };
 export type ChatServerConfig = {
   hereName?: string;
   onboardingAnswers?: Answers;
+  /** 계정에 저장된 내 이름·대화 방식(요청 본문이 아니라 서버가 계정에서 읽은 값). */
+  user?: PromptUser;
   mode?: "chat" | "voice";
   apiKey?: string;
   baseUrl?: string;
@@ -193,7 +195,7 @@ export async function chatResponse(request: Request, config: ChatServerConfig): 
         // 음성 위임은 추론 대기를 줄이고, 글 대화는 기존 추론 수준을 유지한다.
         body: JSON.stringify({
           model,
-          instructions: companionPrompt(config.onboardingAnswers, context, { hereName: config.hereName, recentMessages: messages, mode: config.mode ?? 'chat' }),
+          instructions: companionPrompt(config.onboardingAnswers, context, { hereName: config.hereName, user: config.user, recentMessages: messages, mode: config.mode ?? 'chat' }),
           input: messages,
           stream: false,
           store: false,

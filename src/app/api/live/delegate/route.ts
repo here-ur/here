@@ -30,6 +30,7 @@ export async function POST(request: Request) {
   const response = await chatResponse(request, {
     onboardingAnswers: access.onboardingAnswers,
     hereName: access.hereName,
+    user: access.user,
     prepareContext,
     contextRequired: Boolean(prepareContext),
     mode: "voice",

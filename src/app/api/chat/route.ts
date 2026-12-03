@@ -57,6 +57,7 @@ export async function POST(request: Request) {
   return chatResponse(request, {
     onboardingAnswers: access.onboardingAnswers,
     hereName: access.hereName,
+    user: access.user,
     prepareContext,
     contextRequired: Boolean(prepareContext),
     onExchange: history ? async (messages, reply) => {
