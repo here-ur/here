@@ -136,3 +136,4 @@ here-prod의 SQL Editor에서 [`scripts/prod-migration-check.sql`](../scripts/pr
 - DB: `0041_memory_worker_endpoint.sql` — 0019·0022의 고정 주소 대신 `memory_worker_config.base_url`을 읽는다. dev는 기존 here-dev 주소로 자동 설정되고, 운영은 비어 있다가 켤 때 `https://here-prod.vercel.app`을 넣는다. 비어 있으면 작업을 보내지 않는다. 크론 두 개(`here-conversation-worker`, `here-context-maintenance`)도 함께 등록한다.
 - 켜는 순서: ① 이 PR이 dev → main으로 운영 배포 ② 운영 DB에 0041 적용 + `base_url` 설정 ③ Vercel Production에 `MEMORY_ENABLED=true` 추가 후 재배포 ④ 운영에서 동의 → 글 대화 → 기억 저장·회상 확인. here-dev에도 0041을 적용해야 한다(이번 토큰으로는 dev에 접근할 수 없음).
 - 주의: 동의 문구(`2026-11-28-dev-v3`)와 개인정보 처리방침이 초안인 채로 실제 사람의 대화 요약을 저장하게 된다.
+- 2026-12-03: 운영 DB에 0041 적용함. `memory_worker_config.base_url`은 비워 둠(작업을 보내지 않음), 크론 `here-conversation-worker`·`here-context-maintenance` 등록됨. `base_url`과 `MEMORY_ENABLED`는 이 코드가 main에 배포된 뒤 넣는다.
