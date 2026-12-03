@@ -9,6 +9,7 @@ import { createMemoryService, memoryEnabled } from "@/lib/memory";
 import { supabaseMemoryStore } from "@/lib/memory-store";
 import { requireMemoryConsent } from "@/lib/memory-access";
 import { requireApiQuota } from "@/lib/api-quota";
+import { memberWebSearch } from "@/lib/web-search";
 import { contextStore, createConversationContext } from '@/lib/conversation-context';
 import { processContextMaintenance } from '@/lib/context-maintenance';
 import { requireCipher } from '@/lib/conversation-cipher';
@@ -59,6 +60,7 @@ export async function POST(request: Request) {
     hereName: access.hereName,
     prepareContext,
     contextRequired: Boolean(prepareContext),
+    search: memberWebSearch(access.supabase, memoryConfig.summaryKey),
     onExchange: history ? async (messages, reply) => {
       const h=history!;
       const assistantAt = historyVersion === "v2" ? Math.max(Date.now(), h.userAt + 1) : h.assistantAt;
