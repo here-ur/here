@@ -28,12 +28,15 @@ function fixture() {
   return { store, events };
 }
 
-test("기억 기능은 명시한 개발 DB·플래그에서만 활성화한다", () => {
-  const env = { MEMORY_ENABLED: "true", NEXT_PUBLIC_SUPABASE_URL: "https://mwjwfumpxdlllikcdvkh.supabase.co" };
-  assert.equal(memoryEnabled(env), true);
-  assert.equal(memoryEnabled({ ...env, VERCEL_ENV: "production" }), false);
-  assert.equal(memoryEnabled({ ...env, NEXT_PUBLIC_SUPABASE_URL: "https://jtgdmuenwsvjhnugytfa.supabase.co" }), false);
-  assert.equal(memoryEnabled({ ...env, MEMORY_ENABLED: undefined }), false);
+test("기억 기능은 here-dev·here-prod DB에서 플래그가 켜졌을 때만 활성화한다", () => {
+  const dev = { MEMORY_ENABLED: "true", NEXT_PUBLIC_SUPABASE_URL: "https://mwjwfumpxdlllikcdvkh.supabase.co" };
+  const prod = { MEMORY_ENABLED: "true", NEXT_PUBLIC_SUPABASE_URL: "https://jtgdmuenwsvjhnugytfa.supabase.co", VERCEL_ENV: "production" };
+  assert.equal(memoryEnabled(dev), true);
+  assert.equal(memoryEnabled(prod), true);
+  assert.equal(memoryEnabled({ ...prod, MEMORY_ENABLED: undefined }), false);
+  assert.equal(memoryEnabled({ ...dev, MEMORY_ENABLED: "1" }), false);
+  assert.equal(memoryEnabled({ ...dev, NEXT_PUBLIC_SUPABASE_URL: "https://someone-else.supabase.co" }), false);
+  assert.equal(memoryEnabled({ MEMORY_ENABLED: "true" }), false);
 });
 test("현재 버전의 두 필수 동의를 모두 명시해야 한다", () => {
   for (const body of [null, {}, { version: MEMORY_CONSENT_VERSION, privacy: true }, { version: "old", privacy: true, sensitive: true }, { version: MEMORY_CONSENT_VERSION, privacy: "true", sensitive: true }]) assert.equal(validMemoryConsent(body), false);

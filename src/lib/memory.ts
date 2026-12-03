@@ -26,10 +26,15 @@ export type MemoryConfig = {
   fetch?: typeof fetch;
 };
 
+// 기억 기능을 켤 수 있는 DB: here-dev와 here-prod(2026-12-02 사용자 결정으로 운영 활성화).
+// 둘 다 MEMORY_ENABLED=true일 때만 켜진다. 다른 DB는 값이 있어도 켜지지 않는다.
+const MEMORY_DATABASES = new Set([
+  "https://mwjwfumpxdlllikcdvkh.supabase.co", // here-dev
+  "https://jtgdmuenwsvjhnugytfa.supabase.co", // here-prod
+]);
+
 export function memoryEnabled(env: Record<string, string | undefined>): boolean {
-  // Production rollout requires an explicit code/config review, not just an env toggle.
-  return env.MEMORY_ENABLED === "true" && env.VERCEL_ENV !== "production"
-    && env.NEXT_PUBLIC_SUPABASE_URL === "https://mwjwfumpxdlllikcdvkh.supabase.co";
+  return env.MEMORY_ENABLED === "true" && MEMORY_DATABASES.has(env.NEXT_PUBLIC_SUPABASE_URL ?? "");
 }
 
 export function memoryKey(messages: MemoryMessage[]): string {
