@@ -2,7 +2,7 @@
 
 import { TextArea } from "./ui/Controls";
 import { Button } from "./ui/Button";
-import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import Image from "next/image";
 import type { Msg } from "@/lib/log";
@@ -134,6 +134,8 @@ function historyDate(at: string | number) {
   return day.toLocaleDateString("ko-KR", { ...(day.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }), month: "long", day: "numeric", weekday: "long" });
 }
 
+const noSubscribe = () => () => {};
+
 export default function HomeScreen({
   profile,
   greet,
@@ -195,6 +197,9 @@ export default function HomeScreen({
   // 처음 들어갈 때는 하품을 마친 뒤 커진다. 이미 커진 뒤(오류 뒤 다시 시도)의 하품은 그 크기 그대로 한다.
   const [grown, setGrown] = useState(false);
   const expanded = Boolean(voice) && (!yawning || grown);
+  // Calm tone draft: ?tone=calm or ?tone=calm-b switches the home styles in home-scene.css. No parameter keeps today's home.
+  const toneParam = useSyncExternalStore(noSubscribe, () => new URLSearchParams(window.location.search).get("tone"), () => null);
+  const tone = toneParam === "calm" || toneParam === "calm-b" ? toneParam : undefined;
   if (expanded !== grown) setGrown(expanded);
   const resting = !chat.open && !voice; // 기본 홈: 글 없이 몽글이와 배경 움직임으로 대화를 권한다
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -461,7 +466,7 @@ export default function HomeScreen({
   }
 
   return (
-    <main ref={frameRef} className="app-frame home-screen home-scene text-cat-ink motion-safe:animate-fade" data-text-open={chat.open} data-has-messages={hasMessages}>
+    <main ref={frameRef} className="app-frame home-screen home-scene text-cat-ink motion-safe:animate-fade" data-text-open={chat.open} data-has-messages={hasMessages} data-tone={tone} data-voice={Boolean(voice)}>
       <div className="home-scene-artwork" aria-hidden="true">
         <div className="home-scene-background">
           <Image src="/home/yellow-landscape.png" alt="" fill sizes="(max-width: 430px) 100vw, 430px" preload />
@@ -519,6 +524,8 @@ export default function HomeScreen({
         <div className={`home-buddy ${expanded ? "home-buddy-expanded" : ""}`}>
           <div ref={catTapRef} className="home-cat-tap" data-touchable={resting || undefined}
             {...catHandlers}>
+            {/* TODO(calm tone): every face today keeps the half-closed lids of the original art. A relaxed listening face
+                (eyes comfortably open, a faint smile) needs new artwork; see public/home/README.md. */}
             <PoseCat
               pose={resting ? homeCat.pose : "base"}
               fx={resting ? homeCat.fx : undefined}

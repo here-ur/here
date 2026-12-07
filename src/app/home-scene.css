@@ -1,5 +1,5 @@
 /* User-provided yellow landscape artwork. Keep its colors and cover the home frame. */
-.home-screen.home-scene { background: #ffde86; }
+.home-screen.home-scene { --home-bg: #ffde86; background: var(--home-bg); }
 .home-scene-artwork { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .home-scene-background { position: absolute; inset: 0; }
 .home-scene-background img {
@@ -21,3 +21,25 @@
   bottom: calc(max(18%, var(--home-cat-clearance), var(--home-bottom-space, 96px) + 24px) - var(--home-cat-size) * .146);
 }
 .home-scene .home-buddy { transform-origin: 50% 85.4%; }
+
+/* Calm tone draft (UT 2026-12-07: "too bouncy for deep worries"). Only with ?tone=calm or ?tone=calm-b.
+   The yellow, mountains and bushes are one painted image, so a cream veil and lower saturation soften it.
+   True tone-on-tone hills and bushes need a repainted image (see public/home/README.md). */
+.home-scene[data-tone] { --home-bg: #fcefc9; --home-veil: .45; }
+.home-scene[data-tone="calm-b"] { --home-bg: #fff5dc; }
+.home-scene[data-tone] .home-scene-background img { filter: saturate(.65); transition: filter 700ms ease; }
+.home-scene[data-tone][data-text-open="true"] .home-scene-background img { filter: saturate(.65) blur(10px); }
+.home-scene[data-tone] .home-scene-background::after {
+  content: ""; position: absolute; inset: 0;
+  background: var(--home-bg); opacity: var(--home-veil);
+  transition: opacity 700ms ease;
+}
+/* Voice call: blur only the world and thicken the veil (about 35% more cream); the cat stays sharp and settles smaller. */
+.home-scene[data-tone][data-voice="true"] { --home-veil: .65; }
+.home-scene[data-tone][data-voice="true"] .home-scene-background img { filter: saturate(.65) blur(7px); }
+.home-scene[data-tone] .home-buddy { transition: transform 700ms ease; }
+.home-scene[data-tone] .home-buddy-expanded { transform: scale(.9); }
+@media (prefers-reduced-motion: reduce) {
+  .home-scene[data-tone] .home-scene-background img, .home-scene[data-tone] .home-buddy { transition: none; }
+  .home-scene[data-tone] .home-scene-background::after { transition: none; }
+}
