@@ -193,6 +193,71 @@ test("허용하지 않은 도구 응답은 실행하거나 후속 요청하지 �
   }
 });
 
+test("글 대화와 음성 위임 모두 검색 결과를 이어받고 각 화면에 출처를 전달한다", async () => {
+  const query = "국립중앙박물관 월요일 관람 시간";
+  const messages = [{ role: "user", content: query + " 검색해줘" }];
+  const reasoning = { type: "reasoning", encrypted_content: "encrypted-test" };
+  const call = { ...tool("search_web"), arguments: JSON.stringify({ query }) };
+  const source = { title: "공식 관람 안내", url: "https://www.museum.go.kr/" };
+  const found = { available: true, text: "공식 관람 정보", sources: [source] };
+  for (const mode of ["chat", "voice"] as const) {
+    const { config, calls } = provider([answer(null, [reasoning, call]), answer("공식 안내를 확인했어.")]);
+    const search = async (requested: string, signal: AbortSignal) => {
+      assert.equal(requested, query);
+      assert.equal(signal.aborted, false);
+      return found;
+    };
+    const response = await chatResponse(request({ messages }), { ...config, mode, search });
+    assert.equal(response.status, 200);
+    assert.equal(calls[0].body.tool_choice, "auto");
+    assert.equal((calls[0].body.tools as { name: string }[])[0].name, "search_web");
+    assert.equal(calls[1].body.tool_choice, "none");
+    assert.deepEqual(calls[1].body.input, [
+      ...messages, reasoning, call,
+      { type: "function_call_output", call_id: call.call_id, output: JSON.stringify(found) },
+    ]);
+    const body = await response.json();
+    if (mode === "voice") {
+      assert.equal(body.reply, "공식 안내를 확인했어.");
+      assert.deepEqual(body.sources, [source]);
+    } else {
+      assert.match(body.reply, /\[공식 관람 안내\]\(<https:\/\/www\.museum\.go\.kr\/>\)/);
+    }
+  }
+});
+
+test("검색어를 검증하고 한 응답에서 검색을 한 번만 시도한다", async () => {
+  const toolCalls = [
+    { ...tool("search_web", "invalid"), arguments: '{"query":"user@example.com"}' },
+    { ...tool("search_web", "valid"), arguments: '{"query":"공개 정보"}' },
+    { ...tool("search_web", "extra"), arguments: '{"query":"추가 검색"}' },
+  ];
+  const { config, calls } = provider([answer(null, toolCalls), answer("이번에는 검색 결과를 확인하지 못했어.")]);
+  const queries: string[] = [];
+  const response = await chatResponse(request(), { ...config, search: async query => {
+    queries.push(query);
+    throw new Error("provider failure");
+  } });
+  assert.equal(response.status, 200);
+  assert.deepEqual(queries, ["공개 정보"]);
+  const followUp = calls[1].body.input as { type?: string; output?: string }[];
+  const outputs = followUp.filter(item => item.type === "function_call_output");
+  assert.equal(outputs.length, 3);
+  assert.ok(outputs.every(item => JSON.parse(item.output!).available === false));
+  assert.equal((await response.json()).reply, "이번에는 검색 결과를 확인하지 못했어.");
+});
+
+test("일상 대화는 검색 없이 답하고 위기 발화에는 검색 도구를 제공하지 않는다", async () => {
+  for (const content of ["오늘 좀 지쳤어", "죽고 싶어"]) {
+    const { config, calls } = provider();
+    const search = async () => { throw new Error("unexpected search"); };
+    const response = await chatResponse(request({ messages: [{ role: "user", content }] }), { ...config, search });
+    assert.equal(response.status, 200);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].body.tool_choice, content === "죽고 싶어" ? "none" : "auto");
+  }
+});
+
 test("모델이 빈 본문·잘린 답변·잘못된 도구를 보내면 성공으로 표시하지 않는다", async () => {
   const results = [
     { status: "completed", output: [] },

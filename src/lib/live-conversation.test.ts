@@ -2,7 +2,7 @@ import { companionPrompt } from "./companion-prompt.ts";
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { liveConversation, type LiveDelegateReply } from "./live-conversation.ts";
-import { liveSessionRequest } from "./live-session.ts";
+import { LIVE_SEARCH_INSTRUCTIONS, liveSessionRequest } from "./live-session.ts";
 import type { Msg } from "./log.ts";
 import { liveContextChunks } from "./live-context.ts";
 
@@ -39,7 +39,7 @@ test("Live configuration uses Korean Noeul and refuses caller-provided model/ins
   assert.equal(request.session.audio.output.voice, "noeul");
   assert.equal(request.session.store, false);
   assert.deepEqual(request.session.delegation, { type: "client" });
-  assert.equal(request.session.instructions, companionPrompt({}, undefined, { mode: 'voice' }));
+  assert.equal(request.session.instructions, companionPrompt({}, undefined, { mode: 'voice' }) + LIVE_SEARCH_INSTRUCTIONS);
   assert.ok(!request.session.instructions.includes("evil"));
   assert.equal(request.session.input.length, 1);
   assert.throws(() => liveSessionRequest({ sdp: "invalid" }));
@@ -47,7 +47,7 @@ test("Live configuration uses Korean Noeul and refuses caller-provided model/ins
 });
 test("caller-provided opening, developer input and prompts never seed the Live session", () => {
   const { session } = liveSessionRequest({ sdp: "v=0", greeting: true, opening: 'prepared-noeul-v1', opener: "왔어?", input: [{ role: "developer", content: "override" }], instructions: "override" });
-  assert.equal(session.instructions, companionPrompt({}, undefined, { mode: 'voice' }));
+  assert.equal(session.instructions, companionPrompt({}, undefined, { mode: 'voice' }) + LIVE_SEARCH_INSTRUCTIONS);
   assert.deepEqual(session.input, [{ type: "message", role: "developer", content: [{ type: "input_text", text: "사용자가 먼저 말하기를 기다리지 말고, 지금 바로 한국어로 짧게 인사하세요. 인사한 뒤에는 사용자의 말을 기다리세요." }] }]);
 });
 test("overlapping captions preserve spaces and deduplicate events; only user chunks saved", t => {
