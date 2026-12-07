@@ -340,6 +340,7 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
         onUserPartial: (text) => {
           if (!current()) return;
           voiceUserSpoke();
+          setSearchSources((sources) => sources.length ? [] : sources);
           setHearing(true);
           if (hasCrisisSignal(text)) setCrisis(true);
         },

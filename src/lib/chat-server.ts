@@ -1,10 +1,11 @@
-// 서버 전용. 환경값은 /api/chat만 전달하며, 음성용 OpenAI 키로 대체하지 않는다.
+// 서버 전용. 글 대화와 음성 위임은 Runyour 키를 사용한다.
 // 요청 읽기·주소·오류 변환은 리포트 하늘 고르기(report-sky-server.ts)도 함께 쓴다.
 import { hasCrisisSignal } from "./crisis.ts";
 import { cleanName, cleanNickname, isStyleId, type Answers } from "./onboarding.ts";
 import { companionPrompt, type PromptUser } from "./companion-prompt.ts";
 import { operationMetric, usageMetric } from "./ai-operations.ts";
 import type { ConversationContext } from './conversation-context.ts';
+import { parseSearchQuery, searchCitations, SEARCH_UNAVAILABLE, WEB_SEARCH_INSTRUCTIONS, WEB_SEARCH_TOOL, type WebSearchResult } from "./web-search-protocol.ts";
 
 const MAX_MESSAGES = 60;
 const MAX_MESSAGE_CHARS = 8_000;
@@ -30,6 +31,7 @@ export type ChatServerConfig = {
   timeoutMs?: number;
   prepareContext?: (messages: Message[], signal: AbortSignal) => Promise<ConversationContext>;
   contextRequired?: boolean;
+  search?: (query: string, signal: AbortSignal) => Promise<WebSearchResult>;
   onExchange?: (messages: Message[], reply: string) => Promise<void | { assistantAt: number }>;
   memory?: {
     recall(messages: Message[], signal: AbortSignal): Promise<string>;
@@ -136,9 +138,10 @@ export function providerFailure(status: number) {
   return new ChatFailure(502, "채팅 모델 또는 연결 설정을 확인해 주세요.");
 }
 
-function completion(data: unknown) {
+function completion(data: unknown, allowSearch: boolean) {
   if (!isRecord(data) || !Array.isArray(data.output) || data.output.length > 20) throw new ChatFailure(502, INVALID_RESPONSE);
   const text: string[] = [];
+  const calls = new Map<string, string>();
   for (const item of data.output) {
     if (!isRecord(item)) throw new ChatFailure(502, INVALID_RESPONSE);
     if (item.type === "message") {
@@ -151,13 +154,18 @@ function completion(data: unknown) {
         else if (part.type === "refusal" && typeof part.refusal === "string") text.push(part.refusal);
         else throw new ChatFailure(502, INVALID_RESPONSE);
       }
+    } else if (allowSearch && item.type === "function_call" && item.name === WEB_SEARCH_TOOL.name
+      && typeof item.call_id === "string" && /^[\w-]{1,200}$/.test(item.call_id)
+      && typeof item.arguments === "string" && !calls.has(item.call_id)
+      && (item.status === undefined || item.status === "completed")) {
+      calls.set(item.call_id, item.arguments);
     } else if (item.type !== "reasoning") {
       throw new ChatFailure(502, INVALID_RESPONSE);
     }
   }
   const reply = text.join("\n").trim();
   if (data.status !== "completed" || reply.length > MAX_MESSAGE_CHARS) throw new ChatFailure(502, INVALID_RESPONSE);
-  return { reply };
+  return { reply, calls, output: data.output };
 }
 
 /** fetch/config 주입으로 실제 키·네트워크 없이 전체 서버 경로를 검증한다. */
@@ -187,7 +195,10 @@ export async function chatResponse(request: Request, config: ChatServerConfig): 
     try { context = await config.prepareContext?.(messages, controller.signal); }
     catch { if (config.contextRequired) throw new ChatFailure(503, '대화 맥락을 불러오지 못했어요. 잠시 뒤 다시 보내 주세요.'); }
     if (config.contextRequired && !context) throw new ChatFailure(503, '대화 맥락을 불러오지 못했어요. 잠시 뒤 다시 보내 주세요.');
-    const call = async () => {
+    const search = hasCrisisSignal(messages.at(-1)!.content) ? undefined : config.search;
+    const instructions = companionPrompt(config.onboardingAnswers, context, { hereName: config.hereName, user: config.user, recentMessages: messages, mode: config.mode ?? 'chat' })
+      + (search ? WEB_SEARCH_INSTRUCTIONS : "");
+    const call = async (input: unknown[], allowSearch: boolean) => {
       controller.signal.throwIfAborted();
       const response = await (config.fetch ?? fetch)(url, {
         method: "POST",
@@ -195,15 +206,15 @@ export async function chatResponse(request: Request, config: ChatServerConfig): 
         // 음성 위임은 추론 대기를 줄이고, 글 대화는 기존 추론 수준을 유지한다.
         body: JSON.stringify({
           model,
-          instructions: companionPrompt(config.onboardingAnswers, context, { hereName: config.hereName, user: config.user, recentMessages: messages, mode: config.mode ?? 'chat' }),
-          input: messages,
+          instructions,
+          input,
           stream: false,
           store: false,
           reasoning: { effort: config.mode === "voice" ? "low" : "medium" },
           include: ["reasoning.encrypted_content"],
           max_output_tokens: 4_096,
-          tools: [],
-          tool_choice: "none",
+          tools: search ? [WEB_SEARCH_TOOL] : [],
+          tool_choice: allowSearch ? "auto" : "none",
         }),
         signal: controller.signal,
         cache: "no-store",
@@ -217,15 +228,39 @@ export async function chatResponse(request: Request, config: ChatServerConfig): 
       }
       const body = await readJson(response, MAX_RESPONSE_BYTES, controller.signal, true);
       usageMetric("chat", body);
-      return completion(body);
+      return completion(body, allowSearch);
     };
-    const result = await call();
+    let result = await call(messages, Boolean(search));
+    let sources: WebSearchResult["sources"] = [];
+    if (search && result.calls.size) {
+      const outputs = [];
+      let searched = false;
+      for (const [callId, args] of result.calls) {
+        let output = SEARCH_UNAVAILABLE;
+        if (!searched && args.length <= 2048) {
+          try {
+            const query = parseSearchQuery(JSON.parse(args));
+            if (query) {
+              searched = true;
+              output = await search(query, controller.signal);
+              if (output.available) sources = output.sources;
+            }
+          } catch { /* Return unavailable to the model without sharing an exception. */ }
+        }
+        outputs.push({ type: "function_call_output", call_id: callId, output: JSON.stringify(output) });
+      }
+      // store:false requires replaying the provider items, including encrypted reasoning.
+      result = await call([...messages, ...result.output, ...outputs], false);
+    }
     if (!result.reply) throw new ChatFailure(502, INVALID_RESPONSE);
     try { config.memory?.schedule(messages); } catch { /* Saving memory must not fail a successful reply. */ }
-    const reply = result.reply;
+    const voice = config.mode === "voice";
+    let citations = voice ? "" : searchCitations(sources, result.reply);
+    if (citations.length > MAX_MESSAGE_CHARS / 2) citations = searchCitations(sources.slice(0, 1));
+    const reply = result.reply.slice(0, MAX_MESSAGE_CHARS - citations.length) + citations;
     let saved: void | { assistantAt: number } = undefined;
     try { saved = await config.onExchange?.(messages, reply); } catch { /* Client durable outbox retries with the same message IDs. */ }
-    return json({ reply, ...flags, ...(saved ? { assistantAt: saved.assistantAt } : {}) });
+    return json({ reply, ...flags, ...(voice && sources.length ? { sources } : {}), ...(saved ? { assistantAt: saved.assistantAt } : {}) });
   } catch (error) {
     if (request.signal.aborted) return json({ error: "요청을 취소했어요.", ...flags }, 499);
     if (timedOut) return json({ error: "답변 시간이 길어졌어요. 잠시 뒤 다시 보내 주세요.", ...flags }, 504);
