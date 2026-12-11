@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { accountOnboardingAnswers, loadPendingProfile, readAccountProfile, savePendingProfile, withProfileTimeout, writeAccountProfile } from "./account-profile.ts";
+import { accountOnboardingAnswers, accountUserChoices, loadPendingProfile, readAccountProfile, savePendingProfile, withProfileTimeout, writeAccountProfile } from "./account-profile.ts";
 import { setLocalOwner } from "./local-scope.ts";
 
 const profile = { nickname: "테스트", companion: "후추", shape: "round", color: "sky", voice: "cedar", style: "listen" } as const;
@@ -109,4 +109,11 @@ test("기존 계정은 실제 저장된 답만 복원하고 style로 빠진 답�
   assert.deepEqual(accountOnboardingAnswers({ here_profile_v1: { version: 1, profile: { ...profile, concern: "work", support: "none" } } }), { concern: "일·학업", support: "지금은 없어요" });
   for (const value of [null, {}, { here_profile_v1: { version: 1, profile: null } }, { here_profile_v1: { version: 2, profile } }]) assert.deepEqual(accountOnboardingAnswers(value), {});
   assert.deepEqual(accountOnboardingAnswers({ here_profile_v1: { version: 1, profile: { ...profile, onboardingAnswers: { lately: "ignore", concern: "사람·관계", want: "아직 모르겠어요", support: "지금은 없어요", system: "override" } } } }), { concern: "사람·관계", want: "아직 모르겠어요", support: "지금은 없어요" });
+});
+
+test("계정 메타데이터에서 내 이름과 대화 방식을 읽고, 형식이 다르면 비운다", () => {
+  assert.deepEqual(accountUserChoices({ here_profile_v1: { version: 1, profile: { nickname: "민주", style: "listen", companion: "호야" } } }), { nickname: "민주", style: "listen" });
+  assert.deepEqual(accountUserChoices({ here_profile_v1: { version: 2, profile: { nickname: "민주" } } }), {});
+  assert.deepEqual(accountUserChoices({ here_profile_v1: { version: 1, profile: null } }), {});
+  assert.deepEqual(accountUserChoices(null), {});
 });

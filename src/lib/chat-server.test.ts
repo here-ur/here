@@ -424,3 +424,14 @@ test("글·음성 위임은 요청 본문 대신 서버가 읽은 네 응답만 
     assert.deepEqual(calls[0].body.input, basic.messages);
   }
 });
+
+test("계정에서 읽은 내 이름·대화 방식을 지시문에 넣고, 요청 본문의 이름은 쓰지 않는다", async () => {
+  const { config, calls } = provider();
+  const response = await chatResponse(request({ ...basic, nickname: "가짜이름", style: "chat" }), { ...config, hereName: "후추", user: { nickname: "민주", style: "listen" } });
+  assert.equal(response.status, 200);
+  const instructions = String(calls[0].body.instructions);
+  assert.equal(instructions, companionPrompt({}, undefined, { hereName: "후추", user: { nickname: "민주", style: "listen" }, recentMessages: basic.messages, mode: "chat" }));
+  assert.match(instructions, /"preferred_name":"민주"/);
+  assert.match(instructions, /조용히 들어 주기/);
+  assert.doesNotMatch(instructions, /가짜이름|가볍게 수다 떨기/);
+});
