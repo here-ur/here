@@ -4,7 +4,7 @@
 - 추가 기준: [11/4 주간 미팅](https://app.notion.com/p/1104-40fd23ad25db80bc8148e49cfcd82b66), 회의록에 연결된 [상담자 기본 원칙](https://app.notion.com/p/HERE-2026-11-01-40b414bf9138815ea40fff7203dfb4ca)
 - 상담 요소 원문: [시스템 프롬프트 설정을 위한 리서치](https://app.notion.com/p/406d23ad25db81a6b72cfd42ab5d837d)
 - 반영일: 2026-11-05
-- 공통 프롬프트: `src/lib/companion-prompt.ts`
+- 공통 프롬프트: `src/features/chat/companion-prompt.ts`
 - 적용 경로: 텍스트 채팅, 음성 세션, 홈 음성 인사의 캐릭터 정체성
 - 이름: 사용자가 지정한 이름 유지
 
