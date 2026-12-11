@@ -3,9 +3,9 @@ import AudioPreview from "./AudioPreview";
 import MeowPreview from "./MeowPreview";
 import YawnPreview from "./YawnPreview";
 import { useState } from "react";
-import { catExpression } from "@/lib/cat-expression";
-import Buddy, { type BuddyState } from "../../Buddy";
-import "../../home-voice.css";
+import { catExpression } from "@/features/cat/cat-expression";
+import Buddy, { type BuddyState } from "../../../features/cat/Buddy";
+import "../../../features/voice/home-voice.css";
 
 // 몽글이 상태 전환·작은 반응을 직접 눌러 보는 개발용 화면. 실제 연결·AI 호출은 없다.
 const STATES: { id: BuddyState; label: string }[] = [

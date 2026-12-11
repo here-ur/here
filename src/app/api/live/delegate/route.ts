@@ -1,11 +1,11 @@
-import { requireActiveVoice } from '@/lib/voice-quota';
-import { chatResponse } from "@/lib/chat-server";
-import { requireMember } from "@/lib/member-auth";
-import { requireMemoryConsent } from "@/lib/memory-access";
+import { requireActiveVoice } from '@/features/voice/voice-quota';
+import { chatResponse } from "@/features/chat/chat-server";
+import { requireMember } from "@/features/auth/member-auth";
+import { requireMemoryConsent } from "@/features/memory/memory-access";
 import { requireApiQuota } from "@/lib/api-quota";
-import { memberWebSearch } from "@/lib/web-search";
-import { contextConfig, contextStore, createConversationContext } from '@/lib/conversation-context';
-import { memoryEnabled } from '@/lib/memory';
+import { memberWebSearch } from "@/features/chat/web-search";
+import { contextConfig, contextStore, createConversationContext } from '@/features/memory/conversation-context';
+import { memoryEnabled } from '@/features/memory/memory';
 import { requireCipher } from '@/lib/conversation-cipher';
 import { reportError, isServerFailure, reportingFailures } from '@/lib/error-report';
 import { after } from 'next/server';

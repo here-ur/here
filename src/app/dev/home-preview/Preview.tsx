@@ -1,19 +1,19 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { waitForCatYawn } from "@/lib/cat-yawn";
-import HomeScreen from "../../HomeScreen";
-import Drawer from "../../Drawer";
-import Settings from "../../Settings";
+import { waitForCatYawn } from "@/features/cat/cat-yawn";
+import HomeScreen from "../../../features/home/HomeScreen";
+import Drawer from "../../../features/home/Drawer";
+import Settings from "../../../features/home/Settings";
 import { PageReveal } from "../../ui/PageReveal";
-import Customize from "../../Customize";
-import Friends from "../../Friends";
-import ComingSoon, { type SoonFeature } from "../../ComingSoon";
+import Customize from "../../../features/cat/Customize";
+import Friends from "../../../features/help/Friends";
+import ComingSoon, { type SoonFeature } from "../../../features/help/ComingSoon";
 import ReportPreview from "../report-preview/Preview";
-import HomeHint from "../../HomeHint";
+import HomeHint from "../../../features/onboarding/HomeHint";
 import { DEFAULT_COMPANION, type Profile } from "@/lib/onboarding";
 import type { QuotaStatus } from "@/lib/quota-status";
 import type { Msg } from "@/lib/log";
-import { INPUT_BANDS, createInputAudioMeter } from "@/lib/input-audio-meter";
+import { INPUT_BANDS, createInputAudioMeter } from "@/features/cat/input-audio-meter";
 
 // 글 무제한·음성 잔여 시간의 여러 상태를 확인한다. 실제 앱은 /api/quota에서 받아 온다.
 const SAMPLE_RESET = Math.floor((Date.now() + 9 * 3600000) / 86400000 + 1) * 86400 - 9 * 3600;

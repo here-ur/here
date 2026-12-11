@@ -1,6 +1,6 @@
-import { reportSkyResponse } from "@/lib/report-sky-server";
-import { requireMember } from "@/lib/member-auth";
-import { requireMemoryConsent } from "@/lib/memory-access";
+import { reportSkyResponse } from "@/features/report/report-sky-server";
+import { requireMember } from "@/features/auth/member-auth";
+import { requireMemoryConsent } from "@/features/memory/memory-access";
 import { requireApiQuota } from "@/lib/api-quota";
 import { reportError, isServerFailure } from "@/lib/error-report";
 

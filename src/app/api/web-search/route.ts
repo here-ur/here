@@ -1,10 +1,10 @@
-import { requireMember } from "@/lib/member-auth";
-import { requireMemoryConsent } from "@/lib/memory-access";
-import { memoryEnabled } from "@/lib/memory";
+import { requireMember } from "@/features/auth/member-auth";
+import { requireMemoryConsent } from "@/features/memory/memory-access";
+import { memoryEnabled } from "@/features/memory/memory";
 import { requireApiQuota } from "@/lib/api-quota";
 import { readSmallJson, JsonRequestError } from "@/lib/request-json";
-import { parseSearchQuery } from "@/lib/web-search-protocol";
-import { searchWeb } from "@/lib/web-search";
+import { parseSearchQuery } from "@/features/chat/web-search-protocol";
+import { searchWeb } from "@/features/chat/web-search";
 import { reportError } from "@/lib/error-report";
 import { after } from "next/server";
 

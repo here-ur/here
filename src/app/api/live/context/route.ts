@@ -1,11 +1,11 @@
-import { requireActiveVoice } from '@/lib/voice-quota';
-import { requireMember } from '@/lib/member-auth';
-import { requireMemoryConsent } from '@/lib/memory-access';
+import { requireActiveVoice } from '@/features/voice/voice-quota';
+import { requireMember } from '@/features/auth/member-auth';
+import { requireMemoryConsent } from '@/features/memory/memory-access';
 import { requireApiQuota } from '@/lib/api-quota';
-import { memoryEnabled } from '@/lib/memory';
-import { contextConfig, contextStore, createConversationContext } from '@/lib/conversation-context';
+import { memoryEnabled } from '@/features/memory/memory';
+import { contextConfig, contextStore, createConversationContext } from '@/features/memory/conversation-context';
 import { readSmallJson } from '@/lib/request-json';
-import { parseContextMessages } from '@/lib/context-messages';
+import { parseContextMessages } from '@/features/memory/context-messages';
 import { requireCipher } from '@/lib/conversation-cipher';
 import { reportError } from '@/lib/error-report';
 import { after } from 'next/server';

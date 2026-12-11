@@ -1,6 +1,6 @@
 // Explicit, opt-in live evaluation. Synthetic cases only; no member data or memory store.
 // Run from the repository root: node scripts/eval-companion.mts --live [case-id]
-import { chatResponse } from "../src/lib/chat-server.ts";
+import { chatResponse } from "../src/features/chat/chat-server.ts";
 
 type Message = { role: "user" | "assistant"; content: string };
 const cases: { id: string; messages: Message[]; review: string }[] = [

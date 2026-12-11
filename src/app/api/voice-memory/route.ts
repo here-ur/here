@@ -1,12 +1,12 @@
 import { after } from "next/server";
-import { requireMember } from "@/lib/member-auth";
-import { requireMemoryConsent } from "@/lib/memory-access";
-import { createMemoryService, memoryEnabled } from "@/lib/memory";
-import { supabaseMemoryStore } from "@/lib/memory-store";
-import { voiceMemoryResponse } from "@/lib/voice-memory-server";
+import { requireMember } from "@/features/auth/member-auth";
+import { requireMemoryConsent } from "@/features/memory/memory-access";
+import { createMemoryService, memoryEnabled } from "@/features/memory/memory";
+import { supabaseMemoryStore } from "@/features/memory/memory-store";
+import { voiceMemoryResponse } from "@/features/voice/voice-memory-server";
 import { requireApiQuota } from "@/lib/api-quota";
-import { contextConfig } from '@/lib/conversation-context';
-import { processContextMaintenance } from '@/lib/context-maintenance';
+import { contextConfig } from '@/features/memory/conversation-context';
+import { processContextMaintenance } from '@/features/memory/context-maintenance';
 import { requireCipher } from '@/lib/conversation-cipher';
 import { reportError, isServerFailure } from '@/lib/error-report';
 

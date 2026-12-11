@@ -1,4 +1,4 @@
-import { requireMember } from "@/lib/member-auth";
+import { requireMember } from "@/features/auth/member-auth";
 import { parseQuotaStatus, UNLIMITED_CHAT_QUOTA } from "@/lib/quota-status";
 import { reportError } from "@/lib/error-report";
 import { after } from "next/server";

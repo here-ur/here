@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import WithdrawalPending from "../../WithdrawalPending";
+import WithdrawalPending from "../../../features/auth/WithdrawalPending";
 
 // 미리보기용 고정 마감(지금 시각을 읽으면 Next가 미리 그리기 경고를 낸다).
 const UNTIL = "2026-12-03T06:30:00.000Z";
