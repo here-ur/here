@@ -9,7 +9,7 @@ test("관측 로그는 허용된 수치만 남기고 원문·키·ID·오류를 
     ...{ secret: "sk-secret", summary: "private", userId: "private" } }, line => output.push(line));
   assert.deepEqual(JSON.parse(output[0]), { event: "here_ai_operation", operation: "chat", outcome: "ok", durationMs: 12, inputTokens: 3 });
   assert.doesNotThrow(() => operationMetric({ operation: "chat", outcome: "ok" }, () => { throw new Error(); }));
-  const source = readFileSync(new URL("./openai.ts", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../features/voice/openai.ts", import.meta.url), "utf8");
   assert.doesNotMatch(source, /await res.text\(|console.error\(/);
 });
 test("명시적 일시 HTTP 실패만 최대 3회 재시도하고 응답을 정리한다", async () => {

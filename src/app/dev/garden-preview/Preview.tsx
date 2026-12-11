@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { DayStat, SkyId } from "@/lib/report";
 import { DEFAULT_COMPANION } from "@/lib/onboarding";
-import Garden from "../../Garden";
+import Garden from "../../../features/cat/Garden";
 
 // 구름 정원 확인용 개발 화면. 디자이너가 내보낸 Spline 주소를 ?spline=주소 로 붙이면 3D 장면에 변수가 들어가는지 볼 수 있다.
 // ?level=1~5 로 식물 수를 바꿔 레벨별 모습을, ?accessory=hat 처럼 꾸미기를 확인한다.

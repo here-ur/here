@@ -1,7 +1,7 @@
 "use client";
 
-import Onboarding, { ONBOARDING_STEPS, type OnboardingStep } from "../../Onboarding";
-import OnboardingStage from "../../OnboardingStage";
+import Onboarding, { ONBOARDING_STEPS, type OnboardingStep } from "../../../features/onboarding/Onboarding";
+import OnboardingStage from "../../../features/onboarding/OnboardingStage";
 import "./overview.css";
 
 // 단계마다 따로 시작한 캐릭터 만나기 화면. 각 칸은 그 자리에서 눌러 볼 수 있고, 다음 단계로도 넘어간다.

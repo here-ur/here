@@ -1,5 +1,5 @@
 import { type DayStat, localDate } from "./report.ts";
-import { queueActivityPractice } from "./activity-outbox.ts";
+import { queueActivityPractice } from "../features/memory/activity-outbox.ts";
 import { accountKey } from "./local-scope.ts";
 
 // 대화 뒤 "해 볼 만한 작은 것" 시안. 팀이 아직 정하지 않은 기능이라 목록·문구·시점은 모두 임시값이다.

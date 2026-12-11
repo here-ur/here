@@ -1,5 +1,5 @@
-import { requireMember } from "@/lib/member-auth";
-import { memoryEnabled } from "@/lib/memory";
+import { requireMember } from "@/features/auth/member-auth";
+import { memoryEnabled } from "@/features/memory/memory";
 import { JsonRequestError, readSmallJson } from "@/lib/request-json";
 import { requireCipher } from "@/lib/conversation-cipher";
 import { reportError } from "@/lib/error-report";

@@ -46,7 +46,7 @@ Spline의 Variables 패널에서 **아래 이름 그대로** 만든다. 이름�
 
 ## 5. 앱 쪽 구현
 
-- 연결 코드: `src/app/SplineGarden.tsx`(장면 불러오기·변수 넣기·실패 시 2D 그림), 변수 계산: `splineVariables()` in `src/lib/garden.ts`.
+- 연결 코드: `src/features/cat/SplineGarden.tsx`(장면 불러오기·변수 넣기·실패 시 2D 그림), 변수 계산: `splineVariables()` in `src/lib/garden.ts`.
 - Spline 런타임(`@splinetool/runtime` 2.0.95)은 정원이 화면에 나올 때만 따로 불러온다. 첫 화면 무게에는 들어가지 않는다.
 - 런타임은 처리용 WASM 파일을 Spline CDN에서 받는다. 나중에 보안 정책(CSP)을 켜면 `prod.spline.design`과 런타임 CDN을 허용해야 한다.
 - 정원 데이터는 여전히 이 기기에서만 계산한다. 변수는 브라우저 안의 장면에만 넣고, 앱 코드가 서버로 보내는 것은 없다. 장면 파일과 런타임 파일만 Spline 쪽에서 받는다.

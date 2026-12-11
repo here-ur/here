@@ -8,6 +8,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## 폴더 구조
+
+- `src/app`: 경로 파일만 둔다 (`page.tsx`, `layout.tsx`, `api/*/route.ts`, `auth/callback`, `dev/*`). 공통 UI는 `src/app/ui`, 아이콘은 `src/app/art.tsx`, 전역 스타일(`globals.css`, `app-frame.css`, `seed-foundation.css` 등 `layout.tsx`가 불러오는 CSS)도 여기 둔다.
+- `src/features/<기능>`: 기능별 화면 부품·훅·로직. `voice`(음성) · `chat`(글 대화·위기 감지) · `memory`(기억·대화 저장·맥락) · `report`(리포트) · `onboarding`(캐릭터 만나기) · `auth`(로그인·회원·탈퇴) · `cat`(고양이·정원·꾸미기·효과음) · `home`(홈·메뉴·설정) · `help`(도움받기·친구). 새 기능 코드는 해당 폴더에 만들고, 기능 폴더 안에 하위 폴더는 만들지 않는다.
+- `src/lib`: 여러 기능이 같이 쓰는 공통 기반만 둔다 (supabase, 암호화, 에러 기록, 요청 처리, 이용량, 분석 등). 화면 파일과 이름이 대소문자만 다른 로직(`report.ts`·`log.ts`·`onboarding.ts`·`garden.ts`·`friends.ts`·`practice.ts`)도 여기 둔다. 같은 폴더에 `report.ts`와 `Report.tsx`가 함께 있으면 Mac과 Linux에서 import가 다르게 풀린다.
+- 테스트(`*.test.ts`)는 대상 파일 옆에 둔다. 여러 기능에 걸친 DB·흐름 테스트(`*-db.test.ts` 등)는 `src/lib`에 둔다.
+- 경로 파일(page·layout·route)과 `public/`은 옮기지 않는다. 옮기면 URL이 바뀐다.
+
 ## Here UI
 
 - 새 화면과 기존 화면의 공통 UI에는 **Framework7 React의 iOS 테마**를 기본으로 사용한다. 먼저 `src/app/ui/`의 공통 컴포넌트를 확인하고, 새 공통 요소는 그 폴더에 추가한다.

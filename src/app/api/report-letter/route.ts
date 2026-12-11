@@ -1,7 +1,7 @@
-import { reportLetterResponse } from "@/lib/report-letter-server";
-import { LETTER_READY } from "@/lib/report-letter";
-import { requireMember } from "@/lib/member-auth";
-import { requireMemoryConsent } from "@/lib/memory-access";
+import { reportLetterResponse } from "@/features/report/report-letter-server";
+import { LETTER_READY } from "@/features/report/report-letter";
+import { requireMember } from "@/features/auth/member-auth";
+import { requireMemoryConsent } from "@/features/memory/memory-access";
 import { requireApiQuota } from "@/lib/api-quota";
 import { reportError, isServerFailure } from "@/lib/error-report";
 

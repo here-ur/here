@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
-import HomeScreen from "../../HomeScreen";
-import { MicrophonePermissionSheet } from "../../MicrophoneAsk";
+import HomeScreen from "../../../features/home/HomeScreen";
+import { MicrophonePermissionSheet } from "../../../features/voice/MicrophoneAsk";
 import { DEFAULT_COMPANION, type Profile } from "@/lib/onboarding";
 
 // 홈에서 마이크를 처음 눌렀을 때 올라오는 마이크 안내 시트. 실제 권한은 요청하지 않는다.

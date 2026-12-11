@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { createOutputAudioMeter } from "@/lib/output-audio-meter";
-import Buddy from "../../Buddy";
+import { createOutputAudioMeter } from "@/features/voice/output-audio-meter";
+import Buddy from "../../../features/cat/Buddy";
 
 /** A real speech waveform -> MediaStream -> the same meter as WebRTC, including audible pauses. */
 export default function AudioPreview() {
@@ -9,7 +9,7 @@ export default function AudioPreview() {
   const [muted, setMuted] = useState(false);
   const [error, setError] = useState("");
   const level = useRef(0);
-  const shape = useRef<import("@/lib/mouth-shape").MouthShape>("rest");
+  const shape = useRef<import("@/features/cat/mouth-shape").MouthShape>("rest");
   const stop = useRef<() => void>(() => {});
   const output = useRef<HTMLAudioElement | null>(null);
   const metrics = useRef<HTMLOutputElement>(null);

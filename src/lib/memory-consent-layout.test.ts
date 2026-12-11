@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 test("동의 화면은 바텀시트 본문 스크롤을 써서 긴 내용이 프레임 clip에 잘리지 않는다", () => {
-  const component = readFileSync(new URL("../app/MemoryConsentGate.tsx", import.meta.url), "utf8");
-  const sheet = readFileSync(new URL("../app/Sheet.tsx", import.meta.url), "utf8");
+  const component = readFileSync(new URL("../features/memory/MemoryConsentGate.tsx", import.meta.url), "utf8");
+  const sheet = readFileSync(new URL("../features/home/Sheet.tsx", import.meta.url), "utf8");
   const css = readFileSync(new URL("../app/auth-screen.css", import.meta.url), "utf8");
   // 동의 내용은 공통 Sheet 안에 있고, Sheet 본문은 세로로 스크롤된다.
   assert.match(component, /<Sheet[\s\S]{0,200}?className="auth-sheet consent-sheet"/);
@@ -16,9 +16,9 @@ test("동의 화면은 바텀시트 본문 스크롤을 써서 긴 내용이 프
 });
 
 test("동의는 약속 장면에서 받고, 항목별 전문은 체크 칸 바깥의 '보기'로 열며, 저장한 뒤에만 넘어간다", () => {
-  const component = readFileSync(new URL("../app/MemoryConsentGate.tsx", import.meta.url), "utf8");
+  const component = readFileSync(new URL("../features/memory/MemoryConsentGate.tsx", import.meta.url), "utf8");
   const scene = readFileSync(new URL("../../public/onboarding/scenes/promise.js", import.meta.url), "utf8");
-  const text = readFileSync(new URL("./memory-consent.ts", import.meta.url), "utf8");
+  const text = readFileSync(new URL("../features/memory/memory-consent.ts", import.meta.url), "utf8");
   assert.match(component, /<OnboardingStage consent /);
   assert.match(component, /beforeNext=\{\(snapshot\) => \(snapshot\.scene === "promise" \? accept\(\) : null\)\}/);
   assert.match(scene, /wrapper\.append\(more\)/);
@@ -28,8 +28,8 @@ test("동의는 약속 장면에서 받고, 항목별 전문은 체크 칸 바�
 });
 
 test("로그인 시트에서 이어 가기: 이미 동의한 기기면 바로 넘어가고, 다시 확인할 때 이미 홈이면 전환을 반복하지 않는다", () => {
-  const gate = readFileSync(new URL("../app/AuthGate.tsx", import.meta.url), "utf8");
-  const consent = readFileSync(new URL("../app/MemoryConsentGate.tsx", import.meta.url), "utf8");
+  const gate = readFileSync(new URL("../features/auth/AuthGate.tsx", import.meta.url), "utf8");
+  const consent = readFileSync(new URL("../features/memory/MemoryConsentGate.tsx", import.meta.url), "utf8");
   // 이 기기에 동의 기록이 있으면 시트를 이어 가지 않고 전환으로 바로 넘어간다.
   const finish = gate.slice(gate.indexOf("function finishInSheet"), gate.indexOf("function finishPasswordSetup"));
   // 성별·생년월일 확인까지 이 기기에서 끝났어야 바로 넘어간다(새 회원은 그 시트가 이어진다).
@@ -64,7 +64,7 @@ test("동의 체크 상자는 키보드로 갈 수 있고 화면 낭독기에 �
 });
 
 test("다시 확인이 잠깐 실패해도 동의 화면을 오류 화면으로 바꾸지 않는다", () => {
-  const consent = readFileSync(new URL("../app/MemoryConsentGate.tsx", import.meta.url), "utf8");
+  const consent = readFileSync(new URL("../features/memory/MemoryConsentGate.tsx", import.meta.url), "utf8");
   const check = consent.slice(consent.indexOf("const check = () =>"), consent.indexOf("const onStorage"));
   const [, failure] = check.split(".catch(");
   assert.match(failure, /setStatus\(current => current === "required" \|\| current === "ready" \? current : "error"\)/);
@@ -73,7 +73,7 @@ test("다시 확인이 잠깐 실패해도 동의 화면을 오류 화면으로 
 });
 
 test("동의 화면 뒤의 환영 영상은 동작 줄이기에서 정지 그림으로 바뀐다", () => {
-  const auth = readFileSync(new URL("../app/AuthScreen.tsx", import.meta.url), "utf8");
+  const auth = readFileSync(new URL("../features/auth/AuthScreen.tsx", import.meta.url), "utf8");
   assert.match(auth, /useSyncExternalStore\(subscribeReduce, \(\) => matchMedia\(REDUCE\)\.matches, \(\) => false\)/);
   assert.match(auth, /welcome && !reduced \? <WelcomeVideo \/>/);
 });

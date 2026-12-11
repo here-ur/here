@@ -1,6 +1,6 @@
-import { requireMember } from "@/lib/member-auth";
-import { memoryEnabled } from "@/lib/memory";
-import { MEMORY_CONSENT_VERSION, validMemoryConsent } from "@/lib/memory-consent";
+import { requireMember } from "@/features/auth/member-auth";
+import { memoryEnabled } from "@/features/memory/memory";
+import { MEMORY_CONSENT_VERSION, validMemoryConsent } from "@/features/memory/memory-consent";
 import { JsonRequestError, readSmallJson } from "@/lib/request-json";
 import { reportError } from "@/lib/error-report";
 import { after } from "next/server";
