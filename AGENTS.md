@@ -15,6 +15,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - `src/lib`: 여러 기능이 같이 쓰는 공통 기반만 둔다 (supabase, 암호화, 에러 기록, 요청 처리, 이용량, 분석 등). 화면 파일과 이름이 대소문자만 다른 로직(`report.ts`·`log.ts`·`onboarding.ts`·`garden.ts`·`friends.ts`·`practice.ts`)도 여기 둔다. 같은 폴더에 `report.ts`와 `Report.tsx`가 함께 있으면 Mac과 Linux에서 import가 다르게 풀린다.
 - 테스트(`*.test.ts`)는 대상 파일 옆에 둔다. 여러 기능에 걸친 DB·흐름 테스트(`*-db.test.ts` 등)는 `src/lib`에 둔다.
 - 경로 파일(page·layout·route)과 `public/`은 옮기지 않는다. 옮기면 URL이 바뀐다.
+- `server/`: Spring 백엔드. Next API를 하나씩 옮겨 오는 중이며 규칙은 [server/CLAUDE.md](server/CLAUDE.md)를 따른다.
 
 ## Here UI
 
