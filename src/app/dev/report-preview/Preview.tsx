@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import type { Session } from "@/lib/log";
 import { type DayStat, type SkyId, setMySky } from "@/lib/report";
 import { DEFAULT_COMPANION } from "@/lib/onboarding";
-import { type LetterView, type ReportMode, ReportView } from "../../Report";
+import { type LetterView, type ReportMode, ReportView } from "../../../features/report/Report";
 
 // API·저장소 없이 리포트 화면을 확인하는 개발용 미리보기. 시안과 같은 2026년 10월·11월 예시다.
 // 오늘은 11월 5일 목요일: 이번 주(11월 1~7일)에 표정이 있는 날·아직 없는 날·오늘·오지 않은 날이 모두 보인다.

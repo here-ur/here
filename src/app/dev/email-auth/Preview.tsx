@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import EmailAuthScreen from "../../EmailAuthScreen";
+import EmailAuthScreen from "../../../features/auth/EmailAuthScreen";
 import { EmailCodeField } from "../../ui/EmailCodeField";
 import { TextField } from "../../ui/TextField";
 import { Button } from "../../ui/Button";

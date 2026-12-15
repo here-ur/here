@@ -1,4 +1,4 @@
-import { requireMember } from '@/lib/member-auth';
+import { requireMember } from '@/features/auth/member-auth';
 import { readSmallJson, JsonRequestError } from '@/lib/request-json';
 import { reportError } from '@/lib/error-report';
 import { after } from 'next/server';

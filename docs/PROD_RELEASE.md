@@ -32,7 +32,7 @@ here-prod의 SQL Editor에서 [`scripts/prod-migration-check.sql`](../scripts/pr
 | 파일 | 운영에서 할 일 |
 |---|---|
 | 0013·0026·0028·0033·0040 | **pg_cron**이 필요하다. 0019·0033·0035는 **pg_net**, 0035는 **Vault**를 쓴다. 적용 전에 운영 대시보드에서 확장을 켠다. |
-| **0019 `conversation_worker_cron`** | **그대로 적용하면 안 된다.** 작업 주소가 `https://here-dev.vercel.app/...`로 고정돼 있어 운영 DB의 대화 요약 작업이 개발 서버로 간다. 운영은 기억 기능이 코드에서 꺼져 있으므로(`lib/memory.ts`: `VERCEL_ENV === "production"`이면 항상 꺼짐) **운영에는 적용하지 않고 건너뛰는 것을 제안**한다. 나중에 운영에서 기억을 켤 때 운영 주소로 바꾼 별도 파일을 만든다. |
+| **0019 `conversation_worker_cron`** | **그대로 적용하면 안 된다.** 작업 주소가 `https://here-dev.vercel.app/...`로 고정돼 있어 운영 DB의 대화 요약 작업이 개발 서버로 간다. 운영은 기억 기능이 코드에서 꺼져 있으므로(`features/memory/memory.ts`: `VERCEL_ENV === "production"`이면 항상 꺼짐) **운영에는 적용하지 않고 건너뛰는 것을 제안**한다. 나중에 운영에서 기억을 켤 때 운영 주소로 바꾼 별도 파일을 만든다. |
 | **0022 `context_worker_cron`** | 0019와 같은 문제(`here-dev` 주소). 같은 이유로 운영에서는 건너뛴다. |
 | 0031 두 파일 | 번호가 겹친다. 이름순(`0031_consent_copy_revision` → `0031_voice_usage_ledger`)으로 적용한다. consent 파일은 0024의 `consent_versions`가 있어야 한다. 버전 이름에 `dev`가 들어 있지만(`2026-11-28-dev-v3`) 운영에서는 기억이 꺼져 있어 동의를 묻지 않으므로 화면 영향은 없다. |
 | 0030 `field_encryption` | 암호화 코드보다 **먼저** 적용한다. 운영은 이 테이블들이 이번에 처음 생기므로 기존 평문 변환(`encrypt-existing-data.mts`)은 필요 없다. |
@@ -40,7 +40,7 @@ here-prod의 SQL Editor에서 [`scripts/prod-migration-check.sql`](../scripts/pr
 
 ## 3. 음성 한도를 운영에서 켜는 데 필요한 설정
 
-`VOICE_QUOTA_ENABLED`가 `true`가 아니거나 `VOICE_CONTROL_SECRET`이 없으면 음성 연결 자체가 막힌다(`lib/voice-quota.ts`의 `voiceQuotaUnavailable`). 지금 main은 옛 `/api/realtime` 임시 키 방식이고(dev에서는 410으로 막음), dev를 병합하면 아래 설정 전까지 **운영 음성이 꺼진다.**
+`VOICE_QUOTA_ENABLED`가 `true`가 아니거나 `VOICE_CONTROL_SECRET`이 없으면 음성 연결 자체가 막힌다(`features/voice/voice-quota.ts`의 `voiceQuotaUnavailable`). 지금 main은 옛 `/api/realtime` 임시 키 방식이고(dev에서는 410으로 막음), dev를 병합하면 아래 설정 전까지 **운영 음성이 꺼진다.**
 
 1. 운영용 새 `VOICE_CONTROL_SECRET`(64자리 16진수, dev와 다른 값)을 만든다.
 2. 운영 DB `public.voice_control_authority.token_hash`에 그 값의 sha256(hex)을 넣는다.

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { clearPasswordReset, isPasswordResetPending, markPasswordReset, shouldRecheckAuth, smsError } from "./session-entry.ts";
+import { clearPasswordReset, isPasswordResetPending, markPasswordReset, shouldRecheckAuth, smsError } from "../features/auth/session-entry.ts";
 
 function storage() {
   const data = new Map<string, string>();

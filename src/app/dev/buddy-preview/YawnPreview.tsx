@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { waitForCatYawn } from "@/lib/cat-yawn";
-import CatArtwork from "../../CatArtwork";
+import { waitForCatYawn } from "@/features/cat/cat-yawn";
+import CatArtwork from "../../../features/cat/CatArtwork";
 import { Button } from "../../ui/Button";
 import "./yawn-preview.css";
 

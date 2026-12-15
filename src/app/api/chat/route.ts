@@ -1,17 +1,17 @@
-import { refreshActivityDays } from '@/lib/account-activity-server';
-import { isUuid } from "@/lib/conversation-history";
-import { processConversationMemories } from "@/lib/conversation-memory";
+import { refreshActivityDays } from '@/features/memory/account-activity-server';
+import { isUuid } from "@/features/memory/conversation-history";
+import { processConversationMemories } from "@/features/memory/conversation-memory";
 import { readSmallJson } from "@/lib/request-json";
-import { chatResponse } from "@/lib/chat-server";
-import { requireMember } from "@/lib/member-auth";
+import { chatResponse } from "@/features/chat/chat-server";
+import { requireMember } from "@/features/auth/member-auth";
 import { after } from "next/server";
-import { createMemoryService, memoryEnabled } from "@/lib/memory";
-import { supabaseMemoryStore } from "@/lib/memory-store";
-import { requireMemoryConsent } from "@/lib/memory-access";
+import { createMemoryService, memoryEnabled } from "@/features/memory/memory";
+import { supabaseMemoryStore } from "@/features/memory/memory-store";
+import { requireMemoryConsent } from "@/features/memory/memory-access";
 import { requireApiQuota } from "@/lib/api-quota";
-import { memberWebSearch } from "@/lib/web-search";
-import { contextStore, createConversationContext } from '@/lib/conversation-context';
-import { processContextMaintenance } from '@/lib/context-maintenance';
+import { memberWebSearch } from "@/features/chat/web-search";
+import { contextStore, createConversationContext } from '@/features/memory/conversation-context';
+import { processContextMaintenance } from '@/features/memory/context-maintenance';
 import { requireCipher } from '@/lib/conversation-cipher';
 import { reportError, isServerFailure, reportingFailures } from '@/lib/error-report';
 

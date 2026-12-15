@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { errorCode, isServerFailure, reportError, reportingFailures, type ErrorDetail } from "./error-report.ts";
-import { ContextUnavailableError } from "./conversation-context.ts";
-import { VoiceProviderError } from "./openai.ts";
+import { ContextUnavailableError } from "../features/memory/conversation-context.ts";
+import { VoiceProviderError } from "../features/voice/openai.ts";
 import { FieldCipherError } from "./field-cipher.ts";
 
 function fakeClient(result: () => Promise<unknown> = async () => ({ data: null, error: null })) {

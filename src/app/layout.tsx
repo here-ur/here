@@ -7,7 +7,7 @@ import "./app-frame.css";
 import "./auth-screen.css";
 import "./chat-markdown.css";
 import { FrameworkShell } from "./ui/FrameworkShell";
-import SoundEffects from "./SoundEffects";
+import SoundEffects from "../features/cat/SoundEffects";
 
 const display = Bagel_Fat_One({
   weight: "400",

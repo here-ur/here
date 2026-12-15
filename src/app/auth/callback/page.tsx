@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { browserSupabase } from "@/lib/supabase";
-import { createOAuthCompletion, type OAuthCompletion } from "@/lib/oauth-callback";
-import { WITHDRAWN_MESSAGE } from "@/lib/social-auth";
-import AuthScreen from "../../AuthScreen";
+import { createOAuthCompletion, type OAuthCompletion } from "@/features/auth/oauth-callback";
+import { WITHDRAWN_MESSAGE } from "@/features/auth/social-auth";
+import AuthScreen from "../../../features/auth/AuthScreen";
 import { Button } from "../../ui/Button";
 
 // Strict Mode에서도 동일한 클라이언트의 일회용 code를 다시 교환하지 않는다.

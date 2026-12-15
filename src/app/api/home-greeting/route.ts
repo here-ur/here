@@ -1,7 +1,7 @@
-import { requireMember } from "@/lib/member-auth";
-import { memoryEnabled } from "@/lib/memory";
-import { requireMemoryConsent } from "@/lib/memory-access";
-import { createGreetingCache, homeGreetingPlan } from "@/lib/home-greeting";
+import { requireMember } from "@/features/auth/member-auth";
+import { memoryEnabled } from "@/features/memory/memory";
+import { requireMemoryConsent } from "@/features/memory/memory-access";
+import { createGreetingCache, homeGreetingPlan } from "@/features/home/home-greeting";
 import { requireApiQuota } from "@/lib/api-quota";
 import { requireCipher } from "@/lib/conversation-cipher";
 import { reportError } from "@/lib/error-report";

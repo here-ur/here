@@ -1,4 +1,4 @@
-import { requireMember } from '@/lib/member-auth';
+import { requireMember } from '@/features/auth/member-auth';
 import { reportError } from '@/lib/error-report';
 import { after } from 'next/server';
 export async function GET(request: Request) {

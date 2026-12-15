@@ -1,10 +1,10 @@
-import { refreshActivityDays } from '@/lib/account-activity-server';
+import { refreshActivityDays } from '@/features/memory/account-activity-server';
 import { after } from 'next/server';
-import { requireMember } from '@/lib/member-auth';
-import { memoryEnabled } from '@/lib/memory';
+import { requireMember } from '@/features/auth/member-auth';
+import { memoryEnabled } from '@/features/memory/memory';
 import { readSmallJson, JsonRequestError } from '@/lib/request-json';
-import { HISTORY_DISABLED_CODE, HISTORY_PAGE_SIZE, isUuid, parseHistoryBatch, type HistoryBatch } from '@/lib/conversation-history';
-import { processConversationMemories } from '@/lib/conversation-memory';
+import { HISTORY_DISABLED_CODE, HISTORY_PAGE_SIZE, isUuid, parseHistoryBatch, type HistoryBatch } from '@/features/memory/conversation-history';
+import { processConversationMemories } from '@/features/memory/conversation-memory';
 import { requireApiQuota } from '@/lib/api-quota';
 import { requireCipher, type UserCipher } from '@/lib/conversation-cipher';
 import { reportError } from '@/lib/error-report';

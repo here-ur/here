@@ -1,8 +1,8 @@
-import { memoryEnabled } from '@/lib/memory';
-import { requireMember } from '@/lib/member-auth';
+import { memoryEnabled } from '@/features/memory/memory';
+import { requireMember } from '@/features/auth/member-auth';
 import { JsonRequestError, readSmallJson } from '@/lib/request-json';
-import { emptyActivity, parseActivity } from '@/lib/activity-types';
-import { refreshActivityDays, syncAccountActivity } from '@/lib/account-activity-server';
+import { emptyActivity, parseActivity } from '@/features/memory/activity-types';
+import { refreshActivityDays, syncAccountActivity } from '@/features/memory/account-activity-server';
 import { requireCipher } from '@/lib/conversation-cipher';
 import { reportError } from '@/lib/error-report';
 import { after } from 'next/server';

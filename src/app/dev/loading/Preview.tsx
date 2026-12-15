@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import AuthScreen from "../../AuthScreen";
-import CatLoading from "../../CatLoading";
-import LoadingPeek from "../../LoadingPeek";
+import AuthScreen from "../../../features/auth/AuthScreen";
+import CatLoading from "../../../features/cat/CatLoading";
+import LoadingPeek from "../../../features/home/LoadingPeek";
 import { Button } from "../../ui/Button";
 import { PawLoader } from "../../ui/PawLoader";
 

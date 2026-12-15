@@ -25,7 +25,7 @@
 | 사전 연결 | 연결 시간과의 관계 미정 | 홈 진입 시 유료 Live 세션을 미리 생성 |
 | 모델 | 비용 가정에 gpt-5.6-luna 표기 | 코드 기본값 gpt-5.6-sol, 배포 환경변수 미확인 |
 
-현재 구현 근거: `supabase/migrations/0006_api_quota_status.sql`, `src/lib/api-quota.ts`, `src/app/api/{chat,report-sky,web-search,live,live/delegate,realtime}/route.ts`, `src/lib/live.ts`, `src/app/page.tsx`, `src/app/Drawer.tsx`.
+현재 구현 근거: `supabase/migrations/0006_api_quota_status.sql`, `src/lib/api-quota.ts`, `src/app/api/{chat,report-sky,web-search,live,live/delegate,realtime}/route.ts`, `src/features/voice/live.ts`, `src/app/page.tsx`, `src/features/home/Drawer.tsx`.
 이 문서의 숫자는 정책값 또는 코드 설정값이며 실측 결과가 아님. 이 표는 착수 시점 코드 기준이다. 개발 DB는 아래 현재 산출물 상태를 따른다.
 
 ## 확정된 사용자 결정 (2026-11-28)

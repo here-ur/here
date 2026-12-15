@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { MemoryConsentPreview } from "../../MemoryConsentGate";
-import Onboarding from "../../Onboarding";
-import AppSplash from "../../AppSplash";
+import { MemoryConsentPreview } from "../../../features/memory/MemoryConsentGate";
+import Onboarding from "../../../features/onboarding/Onboarding";
+import AppSplash from "../../../features/onboarding/AppSplash";
 import { Icon } from "../../art";
 import { Button } from "../../ui/Button";
 

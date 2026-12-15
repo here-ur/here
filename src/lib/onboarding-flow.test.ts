@@ -6,10 +6,10 @@ import { ONBOARDING_STEPS, PROMISE_REPLY, STAGE_NOTICE, STAGE_OPEN, STAGE_SCENES
 // 캐릭터 만나기는 1번 톤 무대가 그린다: 값은 app/Onboarding.tsx, 무대를 세우는 일은 app/OnboardingStage.tsx,
 // 장면·동작은 public/onboarding의 스크립트가 맡는다. 여기서는 그 셋이 지켜야 할 약속을 글자로 확인한다.
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
-const component = read("../app/Onboarding.tsx");
-const stage = read("../app/OnboardingStage.tsx");
-const frame = read("../app/FirstRun.tsx");
-const css = read("../app/first-run.css");
+const component = read("../features/onboarding/Onboarding.tsx");
+const stage = read("../features/onboarding/OnboardingStage.tsx");
+const frame = read("../features/onboarding/FirstRun.tsx");
+const css = read("../features/onboarding/first-run.css");
 const engine = (name: string) => read(`../../public/onboarding/${name}`);
 const block = (source: string, from: string, to?: string) => source.slice(source.indexOf(from), to ? source.indexOf(to) : undefined);
 const loaded = (list: string) => [...(stage.match(new RegExp(`const ${list} = \\[([^\\]]*)\\]`))?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1]);

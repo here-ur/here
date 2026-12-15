@@ -1,6 +1,6 @@
 "use client";
 import { SKIES, type SkyId } from "@/lib/report";
-import { SKY_LOOK, SkyIcon, SkyLineIcon } from "../../sky";
+import { SKY_LOOK, SkyIcon, SkyLineIcon } from "../../../features/report/sky";
 
 // 하늘 아이콘 스타일 비교 시안. A는 Microsoft Fluent Emoji 3D(MIT)를 GitHub에서 바로 불러와 보기만 한다(저장소에 넣지 않음).
 const FLUENT: Record<SkyId, string> = {

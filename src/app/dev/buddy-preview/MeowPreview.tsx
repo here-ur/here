@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { estimateMouthShape, type MouthShape } from "@/lib/mouth-shape";
-import Buddy from "../../Buddy";
+import { estimateMouthShape, type MouthShape } from "@/features/cat/mouth-shape";
+import Buddy from "../../../features/cat/Buddy";
 import { MEOWS, playMeow, type MeowKind } from "./meow";
 
 // 처음 홈 진입 '냐옹' 시안을 들어 보는 칸. 팀 결정 전이라 실제 홈에는 없다.

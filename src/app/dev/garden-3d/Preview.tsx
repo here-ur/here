@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ACCESSORIES, LEVELS, type SeasonId, buildGarden } from "@/lib/garden";
 import { COLORS, type ColorId } from "@/lib/onboarding";
 import { type DayStat, type SkyId, SKIES } from "@/lib/report";
-import Garden3D from "../../Garden3D";
+import Garden3D from "../../../features/cat/Garden3D";
 
 // three.js 3D 정원 시제품 확인 화면. 레벨·날씨·계절·색·꾸미기를 바꿔 보며 품질을 판단한다.
 const NOW = new Date(2026, 10, 10, 12).getTime();

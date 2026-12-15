@@ -45,7 +45,7 @@
 ## 4. 코드 위치
 
 - 데이터·규칙: `src/lib/practice.ts`(목록, 날짜 돌리기, 기기 기록, 요일 체크, 누적 수), 테스트 `src/lib/practice.test.ts`
-- 화면: `src/app/Practice.tsx`(`PracticeMini`, `PracticeCard`, `PracticeSheet`, `WeekChecks`), `src/app/practice.css`
+- 화면: `src/features/help/Practice.tsx`(`PracticeMini`, `PracticeCard`, `PracticeSheet`, `WeekChecks`), `src/features/help/practice.css`
 - 홈에 꽂는 자리: `HomeScreen`의 `spotlight`(위쪽 작은 형태)·`nudge`(하단 카드) 슬롯. 기본 홈에서만 보이고 대화 중·위기 안내가 있을 때는 감춘다. 실제 `page.tsx`에는 아직 연결하지 않았다.
 - 몽글이 반응: `Buddy`의 `cheer` 값(기존 `pop` 동작 재사용)
 - 미리보기: `src/app/dev/practice-preview/`

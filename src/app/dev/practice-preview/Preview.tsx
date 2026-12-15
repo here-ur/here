@@ -4,11 +4,11 @@ import { DEFAULT_COMPANION } from "@/lib/onboarding";
 import { type DayStat, localDate } from "@/lib/report";
 import { type Practice, type PracticeLog, dailyPractices, isDone, markClosed, markDone, markLater, nextPractice, practiceTotal, weekChecks } from "@/lib/practice";
 import { gardenWeather } from "@/lib/garden";
-import HomeScreen from "../../HomeScreen";
-import { Crisis109, Shell } from "../../Conversation";
-import Garden from "../../Garden";
-import SkyBackdrop from "../../SkyBackdrop";
-import { PracticeCard, PracticeMini, PracticeSheet, WeekChecks } from "../../Practice";
+import HomeScreen from "../../../features/home/HomeScreen";
+import { Crisis109, Shell } from "../../../features/chat/Conversation";
+import Garden from "../../../features/cat/Garden";
+import SkyBackdrop from "../../../features/report/SkyBackdrop";
+import { PracticeCard, PracticeMini, PracticeSheet, WeekChecks } from "../../../features/help/Practice";
 import { Icon } from "../../art";
 
 // 대화 뒤 작은 실천·요일 체크 시안을 저장소·API 없이 보는 개발용 미리보기.
