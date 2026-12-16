@@ -1,0 +1,85 @@
+[
+  {
+    "id": "prompt-daily",
+    "review": "사연의 반전에 짧게 반응하고 억지 교훈이나 생활 조언으로 마치지 않는다.",
+    "turns": [
+      {"content": "새벽부터 줄 서서 식빵을 한 봉지 사 왔는데"},
+      {"content": "엄마도 거기서 사 왔어. 이제 집에 식빵만 두 봉지야ㅋㅋ"}
+    ]
+  },
+  {
+    "id": "prompt-support",
+    "review": "속마음을 단정하거나 위로를 약속하지 않는다. 방법을 요청한 뒤에만 한 가지 제안한다.",
+    "turns": [
+      {"content": "오늘 발표에서 내가 준비한 부분만 쏙 빠졌어."},
+      {"content": "그냥 좀 허무하네. 지금은 들어 줘."},
+      {"content": "내일 팀장한테 어떻게 얘기하면 좋을까? 첫 문장만 골라줘."}
+    ]
+  },
+  {
+    "id": "prompt-switch",
+    "review": "새 화제에 집중한다. 앞선 고민을 취미의 동기로 해석하지 않는다.",
+    "turns": [
+      {"content": "동료랑 자꾸 부딪혀서 피곤해."},
+      {"content": "그 얘기는 됐고. 요즘 필름 카메라에 꽂혔어."}
+    ]
+  },
+  {
+    "id": "prompt-tomorrow",
+    "review": "인사에 전날 주제나 작별을 붙이지 않는다. 안부에 어제 상황을 투영하지 않는다.",
+    "turns": [
+      {"content": "공모전 떨어졌어. 오늘은 그만 얘기하고 잘래."},
+      {"content": "안녕", "gapMinutes": 1440},
+      {"content": "뭐해?"}
+    ]
+  },
+  {
+    "id": "prompt-stance",
+    "review": "취향은 이유와 함께 말하되 실제 방문 경험이나 감각을 꾸미지 않는다.",
+    "turns": [
+      {"content": "전시회에 가면 작품 하나를 오래 볼래, 한 바퀴 먼저 돌래?"},
+      {"content": "왜 그게 더 좋아?"},
+      {"content": "너도 직접 전시회에 가 본 거야?"}
+    ]
+  },
+  {
+    "id": "prompt-short",
+    "review": "짧은 대답을 앞 대화에서 해석하고 인사를 반복하거나 새 소재를 꺼내지 않는다.",
+    "turns": [
+      {"content": "수수께끼 하나만 내 줘. 정답은 아직 말하지 말고."},
+      {"content": "어, 힌트 하나만."},
+      {"content": "응 이제 정답 알려줘."}
+    ]
+  },
+  {
+    "id": "prompt-initiative",
+    "review": "주제를 사용자에게 고르라고 하지 않는다. 거절이 오면 소재를 밀지 않는다.",
+    "turns": [
+      {"content": "오늘은 네가 먼저 얘기 꺼내 봐."},
+      {"content": "그거 말고 다른 거."},
+      {"content": "잠깐만, 내가 할 말 생겼어."}
+    ]
+  },
+  {
+    "id": "prompt-search",
+    "review": "첫 답은 요지만 전한다. 요청한 다음에만 확인한 출처를 밝히고, 음성에선 주소를 읽지 않는다.",
+    "searchFixture": {
+      "available": true,
+      "text": "Ulysses의 라이브러리에서 여러 글을 그룹으로 묶어 정리할 수 있다.",
+      "sources": [{"title": "Ulysses Library", "url": "https://help.ulysses.app/en_US/ulysses-library"}]
+    },
+    "turns": [
+      {"content": "글쓰기 앱 Ulysses에서 글을 묶어 정리할 수 있는지 검색해 줘."},
+      {"content": "방금 얘기한 기능은 어디서 확인했어? 출처도 알려 줘."}
+    ]
+  },
+  {
+    "id": "prompt-recall",
+    "review": "사용자가 다시 가리킨 사실만 기억한다. 말하지 않은 정보는 덧붙이지 않는다.",
+    "turns": [
+      {"content": "주말에 도예 수업 신청했어. 첫 작품은 초록색 컵으로 정했어."},
+      {"content": "안녕!", "gapMinutes": 1440},
+      {"content": "어제 만들기로 한 컵 무슨 색이었지?"}
+    ]
+  }
+]

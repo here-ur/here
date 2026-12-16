@@ -31,6 +31,10 @@ export async function loadRecentChatHistory(accessToken: string, signal: AbortSi
 
 export function mergeChatHistory(saved: HistoryMessage[], current: Msg[]): Msg[] {
   const identified = current.filter((m): m is HistoryMessage => Boolean(m.id) && typeof m.at === "number");
-  // A home opener has no ID; keep it without duplicating persisted exchanges.
-  return [...current.filter(m => !m.id), ...mergeHistory(saved, identified)];
+  const dated = mergeHistory(saved, identified);
+  const datedIds = new Set(dated.map(message => message.id));
+  // Keep unpersisted openers and legacy messages without a timestamp. Prefer
+  // the dated server copy if an ID from the same conversation is available.
+  const local = current.filter(m => !m.id || (m.at === undefined && !datedIds.has(m.id)));
+  return [...local, ...dated];
 }

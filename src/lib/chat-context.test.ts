@@ -89,3 +89,33 @@ test("30일 지난 원문은 요청 맥락에서 제외한다", async t => {
   t.mock.method(globalThis,'fetch',async()=>Response.json({messages:[old]}));
   assert.deepEqual(await loadRecentChatHistory('token',new AbortController().signal),[]);
 });
+
+
+test("재진입 후 지난 음성 대화는 명시적인 회상에 쓸 기록으로 보내고 오늘 대화는 이어 보낸다", async t => {
+  const yesterday = new Date(2026, 11, 9, 23, 45).getTime();
+  const today = new Date(2026, 11, 10, 0, 35).getTime();
+  const old = message("user", "팀 발표가 금요일이야", yesterday);
+  const noise = message("user", "[lip smack", today - 1000);
+  const hi = message("user", "ㅎㅇ", today);
+  const reply = message("assistant", "안녕!", today + 1000);
+  const follow = message("user", "뭐해?", today + 2000);
+  const recall = message("user", "어제 내가 발표 언제라고 했지?", today + 3000);
+  const requests: {messages: {role:string;content:string}[]; previousMessages: {role:string;content:string}[]; gapMinutes: number; history: {userAt:number}}[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: unknown, init: RequestInit) => {
+    requests.push(JSON.parse(String(init.body)));
+    return Response.json({reply:"응", crisis:false, suggest:false});
+  });
+  for (const [index, turn] of [hi, follow, recall].entries()) {
+    const saved = [[old, noise], [old, noise, hi, reply], [old, noise, hi, reply, follow]][index];
+    const timeline = mergeChatHistory(saved, [turn]);
+    await requestChat(queuedChatContext(timeline, [turn]), {name:"호야"}, undefined, "token", {
+      batchId:crypto.randomUUID(), userMessageId:turn.id, assistantMessageId:crypto.randomUUID(),
+      userAt:turn.at, assistantAt:turn.at + 1
+    });
+    assert.deepEqual(requests[index].previousMessages, [{role:"user",content:old.content}]);
+    assert.deepEqual(requests[index].messages, [...saved.slice(2),turn].map(({role,content})=>({role,content})));
+    assert.equal(requests[index].history.userAt, turn.at);
+    assert.ok(timeline.includes(noise));
+  }
+  assert.deepEqual(requests.map(request => request.gapMinutes), [50, 0, 0]);
+});
