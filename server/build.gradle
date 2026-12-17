@@ -34,6 +34,9 @@ dependencies {
 	runtimeOnly 'org.postgresql:postgresql'
 	// 테스트용 실제 Postgres (Docker 없이 실행, 지금 DB와 같은 17)
 	testImplementation 'io.zonky.test:embedded-postgres:2.1.0'
+	// 테스트에서 실제 마이그레이션(V1…)을 적용해 본다. 앱 실행에는 넣지 않는다(마이그레이션은 배포 때 따로)
+	testImplementation 'org.flywaydb:flyway-core'
+	testImplementation 'org.flywaydb:flyway-database-postgresql'
 	testImplementation enforcedPlatform('io.zonky.test.postgres:embedded-postgres-binaries-bom:17.5.0')
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }

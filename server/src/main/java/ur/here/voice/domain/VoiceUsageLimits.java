@@ -1,0 +1,65 @@
+package ur.here.voice.domain;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.Duration;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.Immutable;
+
+/**
+ * 음성 사용 한도(통화 한 번, 하루, 한 달). 한 줄짜리 설정 테이블(voice_usage_limits)이며,
+ * 관리 화면에서만 바꾼다(앱은 읽기만 해서 @Immutable).
+ */
+@Entity
+@Table(name = "voice_usage_limits")
+@Immutable
+@NoArgsConstructor(access = AccessLevel.PROTECTED) // JPA 전용
+public class VoiceUsageLimits {
+
+    private static final short SINGLE_ROW_ID = 1;
+
+    @Id
+    private short id;
+
+    @Column(name = "per_call_seconds")
+    private int perCallSeconds;
+
+    @Column(name = "per_day_seconds")
+    private int perDaySeconds;
+
+    @Column(name = "per_month_seconds")
+    private int perMonthSeconds;
+
+    private VoiceUsageLimits(int perCall, int perDay, int perMonth) {
+        if (perCall <= 0 || perDay < perCall || perMonth < perDay) {
+            throw new IllegalArgumentException("invalid voice usage limits");
+        }
+        this.id = SINGLE_ROW_ID;
+        this.perCallSeconds = perCall;
+        this.perDaySeconds = perDay;
+        this.perMonthSeconds = perMonth;
+    }
+
+    /** 초 단위 한도로 만든다(테스트용. 실제 값은 DB에서 읽음) */
+    public static VoiceUsageLimits ofSeconds(int perCall, int perDay, int perMonth) {
+        return new VoiceUsageLimits(perCall, perDay, perMonth);
+    }
+
+    /** 통화 한 번 한도 */
+    public Duration getPerCall() {
+        return Duration.ofSeconds(perCallSeconds);
+    }
+
+    /** 하루 한도 */
+    public Duration getPerDay() {
+        return Duration.ofSeconds(perDaySeconds);
+    }
+
+    /** 한 달 한도 */
+    public Duration getPerMonth() {
+        return Duration.ofSeconds(perMonthSeconds);
+    }
+}

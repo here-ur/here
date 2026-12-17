@@ -7,7 +7,7 @@ spring:
     # 배포는 /run/secrets/, 로컬은 HERE_SECRETS_DIR로 다른 폴더를 가리킨다.
     import: optional:configtree:${HERE_SECRETS_DIR:/run/secrets}/
   datasource:
-    # Postgres 직접 연결. 계정은 here_api(스스로는 권한 없음, 요청마다 authenticated로 전환 → RLS 적용).
+    # Postgres 직접 연결. 계정은 here_api(테이블 읽기·쓰기만, 권한은 마이그레이션 V1). 누구의 데이터인지는 Java가 확인한다.
     # 트랜잭션 풀러(6543)를 쓰면 URL에 prepareThreshold=0 을 붙인다(풀러는 서버 쪽 prepared statement를 못 씀).
     url: ${HERE_DB_URL}
     username: ${HERE_DB_USER:here_api}
@@ -16,7 +16,7 @@ spring:
       minimum-idle: 1
       connection-timeout: 3000
   jpa:
-    open-in-view: false # 요청 내내 DB 연결을 붙잡지 않게. 트랜잭션은 서비스(MemberScope)에서만 연다
+    open-in-view: false # 요청 내내 DB 연결을 붙잡지 않게. 트랜잭션은 서비스의 @Transactional에서만 연다
     hibernate:
       ddl-auto: none # 스키마는 SQL 마이그레이션으로만 바꾼다. Hibernate가 테이블을 만들거나 고치지 않는다
     # 켜질 때 DB에 붙어 보지 않는다(DB 장애 때도 서버는 뜨고, 헬스 체크의 readiness로 알린다)
@@ -43,6 +43,14 @@ server:
       enabled: false
 
 here:
+  voice-watch:
+    # 음성 감시 스케줄러. 실제 OpenAI에 붙으므로 켜는 환경에서만 true(기본 꺼짐)
+    enabled: ${HERE_VOICE_WATCH_ENABLED:false}
+    # 이 서버에서 동시에 도는 감시자 최대 수(메모리 보호, 감시자 하나는 넉넉히 200KB)
+    max-watchers: 200
+  openai:
+    # 음성 감시용 OpenAI 키. 비밀값 파일(here.openai.api-key)로만 받는다
+    api-key: ""
   auth:
     # 로그인 토큰 발급자. 지금은 Supabase Auth(https://<프로젝트>.supabase.co/auth/v1), 로그인을 옮기면 Spring 주소로 바꾼다.
     issuer: ${HERE_AUTH_ISSUER}

@@ -1,0 +1,54 @@
+# 구조와 계층
+
+## 폴더
+
+```
+src/main/java/ur/here/
+  <도메인>/              member · voice · chat · memory · report · onboarding · cat · home · help
+                        (프론트 src/features/<기능>과 같은 이름)
+    controller/         컨트롤러(요청·응답)
+      port/             서비스 인터페이스 (VoiceWatchService)
+      response/         HTTP 응답 JSON 전용 `…Response` (컨트롤러가 서비스 결과를 바꿔 만든다)
+    service/            서비스 구현 (VoiceWatchServiceImpl) + 서비스 안의 흐름 (VoiceWatcher)
+      port/             서비스가 쓰는 바깥 연결 인터페이스: 저장소, 외부 API (VoiceCallRepository, LiveSessionObserver)
+    scheduler/          시간으로 깨어나는 진입점 (VoiceWatchScheduler)
+    domain/             엔티티, 값 객체 (VoiceCall, VoiceUsage)
+      dto/              서비스가 받는 값 `…Request`, 돌려주는 값 `…Result` (CallCheckResult)
+      enums/            상태 값 (VoiceCallState)
+    infrastructure/     service/port 구현 (VoiceCallRepositoryImpl, OpenAiLiveSessionObserver)
+      jpa/              Spring Data JPA 저장소
+  common/               모든 도메인이 같이 쓰는 기반
+    security/           로그인 토큰 검증, 회원·탈퇴 확인, AuthenticatedMember
+    exception/          ErrorCode, BusinessException, GlobalExceptionHandler
+    config/             Clock, 스케줄러 설정
+    service/port/       공통 포트 (SerialScheduler: 타이머)
+    infrastructure/     타이머 구현
+```
+
+의존 방향: `controller(진입점) → controller/port(서비스 인터페이스) ← service → service/port ← infrastructure`, 그리고 모두 `domain`을 쓴다.
+- `domain`은 다른 계층을 import하지 않는다(JPA 매핑 어노테이션만 예외).
+- 컨트롤러·스케줄러는 서비스 **인터페이스**만 안다. 테스트에서 Fake 서비스로 바꿔 끼울 수 있다.
+- 이름: 구현은 `…Impl`(서비스, 저장소), 외부 API 구현은 무엇에 붙는지 이름에 쓴다(`OpenAi…`).
+- 도메인과 JPA 엔티티는 나누지 않는다(엔티티가 곧 도메인 모델, [ENTITY.md](ENTITY.md)).
+
+## 로직을 어디에 둘까
+
+| 규칙의 성격 | 둘 곳 | 예 |
+|---|---|---|
+| 자기 필드만 보고 판단하거나 바꿈 | 엔티티 메서드 | `VoiceCall.closeDue()`, `confirmStart()`, `Member.withdraw()` |
+| 여러 엔티티를 모아 하는 계산 | 값 객체(일급 컬렉션) | `VoiceUsage.of(통화들, 한도, 지금).remainingSeconds()` |
+| 트랜잭션·저장·외부 호출·순서 | 서비스(`service/`) | `VoiceWatchServiceImpl`, `VoiceWatcher` |
+
+- 업무 규칙을 DB 함수(SQL)에 새로 만들지 않는다. `supabase/migrations`의 DB 함수에 있는 규칙은 Supabase 구조 때문에 거기 있던 것이라, 그 영역을 옮길 때 위 표대로 Java로 옮긴다.
+- 시간은 `java.time.Clock`을 주입받는다(`Instant.now()` 직접 호출 금지).
+
+## 새 도메인(또는 API)을 옮길 때 순서
+
+1. `domain`: 엔티티·값 객체 ([ENTITY.md](ENTITY.md))
+2. `service/port`: 저장소·외부 연결 인터페이스, `controller/port`: 서비스 인터페이스
+3. `service`: 서비스 구현
+4. `infrastructure`: JPA 저장소 + 포트 구현 ([DATABASE.md](DATABASE.md))
+5. `controller`: 컨트롤러 ([API.md](API.md))
+6. 테스트 ([TESTING.md](TESTING.md))
+
+참고 구현: `voice/`(음성 감시)가 이 구조를 모두 갖춘 예다.
