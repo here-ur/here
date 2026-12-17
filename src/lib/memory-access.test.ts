@@ -33,9 +33,9 @@ test("동의 확인은 승인된 회원만 통과시키고 실패 시 닫힌 상
       assert.ok(!(await result!.text()).includes("private_database_detail"));
     }
     const before = calls;
-    process.env.VERCEL_ENV = "production";
+    process.env.MEMORY_ENABLED = "false";
     assert.equal(await requireMemoryConsent(client(false)), null);
-    assert.equal(calls, before); // Production is unchanged while the pilot is disabled.
+    assert.equal(calls, before); // 플래그가 꺼진 배포는 동의를 묻지 않고 DB도 부르지 않는다.
   } finally {
     names.forEach((name, i) => {
       if (saved[i] === undefined) delete process.env[name]; else process.env[name] = saved[i];

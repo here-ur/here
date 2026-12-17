@@ -1,3 +1,4 @@
+import type { PendingPreferenceTurn } from './live-preference-turns.ts';
 import type { Handlers, Realtime } from "./realtime.ts";
 import type { StyleId } from "./onboarding.ts";
 import { createOutputAudioMeter } from "./output-audio-meter.ts";
@@ -25,7 +26,8 @@ export async function connectLive(
   signal?: AbortSignal,
   accessToken?: string,
   options: { microphone?: boolean; startedAt?: number;
-    historyManaged?: boolean; inputStream?: MediaStream; onDiagnostic?: (event: string) => void } = {},
+    historyManaged?: boolean; pendingPreferenceTurns?: (latestText: string) => PendingPreferenceTurn[];
+    inputStream?: MediaStream; onDiagnostic?: (event: string) => void } = {},
 ): Promise<Realtime> {
   const controller = new AbortController();
   const timing = voiceTiming(undefined, undefined, options.startedAt);
@@ -86,6 +88,10 @@ export async function connectLive(
     instruction: content => send({ type: 'session.instructions.append', delegation_id: null, content }),
     append: appendContext,
   });
+  function pendingPreferences(latestText?: string) {
+    const turns = memory && accessToken && latestText ? options.pendingPreferenceTurns?.(latestText) : undefined;
+    return turns?.length ? {pendingPreferenceTurns: turns} : {};
+  }
   const conversation = liveConversation({
     contextEnabled: () => memory && Boolean(accessToken),
     contextPending: () => { if (memory && accessToken) playback.begin(); },
@@ -96,13 +102,13 @@ export async function connectLive(
       const response = await fetch('/api/live/context', {
         method: 'POST', credentials: 'same-origin', cache: 'no-store',
         headers: { 'Content-Type': 'application/json', ...(callId ? { 'x-here-voice-call': callId } : {}), Authorization: `Bearer ${accessToken}` },
-        body: JSON.stringify({ messages }), signal: AbortSignal.any([workSignal, controller.signal, AbortSignal.timeout(8000)]),
+        body: JSON.stringify({ messages, ...pendingPreferences(messages.at(-1)?.content) }), signal: AbortSignal.any([workSignal, controller.signal, AbortSignal.timeout(8000)]),
       });
       if (response.status === 401 || response.status === 403) fail('회원·이용 동의를 다시 확인하려면 새로고침해 주세요.');
       if (!response.ok) throw Error('context_unavailable');
       const { context } = await response.json();
       if (!context || typeof context.tone_guidance !== 'string' || typeof context.chat_summary !== 'string' || !Array.isArray(context.retrieved_memories)) throw Error('invalid_context');
-      return { ...context, recent_messages: messages.slice(-8).map(m => ({ role: m.role, content: m.content.slice(-1000) })), app_signals: { conversation_mode: 'voice' } };
+      return context;
     },
     partial: (role, text) => {
       if (closing || closed) return;
@@ -128,7 +134,7 @@ export async function connectLive(
       const response = await fetch("/api/live/delegate", {
         method: "POST", credentials: "same-origin", cache: "no-store",
         headers: { "Content-Type": "application/json", ...(callId ? { "x-here-voice-call": callId } : {}), ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
-        body: JSON.stringify({ messages, name: persona.name, nickname: persona.nickname, style: persona.style }),
+        body: JSON.stringify({ messages, ...pendingPreferences(messages.at(-1)?.content), name: persona.name, nickname: persona.nickname, style: persona.style }),
         signal: AbortSignal.any([workSignal, controller.signal, AbortSignal.timeout(110_000)]),
       });
       if (response.status === 401 || response.status === 403) fail("회원·이용 동의를 다시 확인하려면 새로고침해 주세요.");
@@ -141,7 +147,7 @@ export async function connectLive(
     result: reply => {
       if (reply.crisis) h.onTool("show_crisis_help");
       if (reply.suggest) h.onTool("show_get_help");
-      if (Array.isArray(reply.sources)) h.onSearchSources?.(reply.sources);
+      h.onSearchSources?.(Array.isArray(reply.sources) ? reply.sources : []);
     }, send,
   }, crypto.randomUUID());
 
@@ -247,6 +253,7 @@ export async function connectLive(
     } else if (event.type === "error") {
       fail("음성 요청을 처리하지 못했어요. 마이크를 다시 눌러 주세요.");
     }
+    else if (event.type === 'session.output_transcript.delta' && contextMuted) return;
     else conversation.accept(event);
   };
   channel.onerror = () => fail(CONNECTION_ERROR);

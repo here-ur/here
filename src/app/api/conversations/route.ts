@@ -1,4 +1,5 @@
 import { refreshActivityDays } from '@/lib/account-activity-server';
+import { saveConversationWithPreferences } from '@/lib/learned-preference-store';
 import { after } from 'next/server';
 import { requireMember } from '@/lib/member-auth';
 import { memoryEnabled } from '@/lib/memory';
@@ -44,8 +45,7 @@ export async function POST(request:Request) {
     client=access.supabase;
     const quota=await requireApiQuota(access.supabase,'voice_memory'); if(quota) return quota;
     let batch: HistoryBatch; try {batch=parseHistoryBatch(await readSmallJson(request,5000,100000));} catch(e) {if(e instanceof JsonRequestError) throw e; return json({error:'대화 기록 형식을 확인해 주세요.'},400);}
-    const stored=access.cipher.encryptBatch(batch.messages.map(m=>({id:m.id,role:m.role,content:m.content,at:new Date(m.at).toISOString()})));
-    const {data,error}=await access.supabase.rpc('save_conversation_batch',{p_id:batch.id,p_messages:stored.messages,p_fingerprint:stored.fingerprint}).abortSignal(AbortSignal.timeout(8000));
+    const {data,error}=await saveConversationWithPreferences(access, batch.id, batch.messages, access.cipher);
     if(error || data!==true) {after(()=>reportError(access.supabase,'conversations.save',error??{code:'rejected'},{messages:batch.messages.length})); return json({error:'대화 기록을 저장하지 못했어요.'},503);}
     schedule(access.supabase,access.cipher); return json({saved:true});
   } catch(e) {if(e instanceof JsonRequestError) return json({error:e.message},e.status); after(()=>reportError(client,'conversations.save',e)); return json({error:'대화 기록을 저장하지 못했어요.'},503);}

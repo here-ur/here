@@ -1,7 +1,18 @@
 import { operationMetric, usageMetric } from "./ai-operations.ts";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { requireApiQuota } from "./api-quota.ts";
 import { parseSearchQuery, safeSearchSource, SEARCH_UNAVAILABLE, type WebSearchResult } from "./web-search-protocol.ts";
 
 type Config = { apiKey?: string; fetch?: typeof fetch; timeoutMs?: number };
+
+export function memberWebSearch(client: SupabaseClient, apiKey?: string) {
+  return async (query: string, signal: AbortSignal): Promise<WebSearchResult> => {
+    signal.throwIfAborted();
+    if (!apiKey || await requireApiQuota(client, "chat")) return SEARCH_UNAVAILABLE;
+    signal.throwIfAborted();
+    return searchWeb(query, { apiKey }, signal);
+  };
+}
 // A separate, query-only call: conversation history and personal memories are never attached.
 export async function searchWeb(query: string, config: Config, parent?: AbortSignal): Promise<WebSearchResult> {
   if (!config.apiKey || !parseSearchQuery({ query })) return SEARCH_UNAVAILABLE;

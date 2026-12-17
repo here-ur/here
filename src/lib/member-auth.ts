@@ -1,10 +1,10 @@
-import { accountOnboardingAnswers, accountCompanionName } from "./account-profile.ts";
+import { accountOnboardingAnswers, accountCompanionName, accountUserChoices } from "./account-profile.ts";
 import type { Answers } from "./onboarding.ts";
 import { requestSupabase } from "./supabase.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { reportError } from "./error-report.ts";
 
-type Allowed = { hereName?: string; onboardingAnswers: Answers; userId: string; supabase: SupabaseClient; response?: never };
+type Allowed = { hereName?: string; onboardingAnswers: Answers; user: { nickname?: unknown; style?: unknown }; userId: string; supabase: SupabaseClient; response?: never };
 type Denied = { userId?: never; response: Response };
 
 export async function requireMember(request: Request, clientForToken = requestSupabase): Promise<Allowed | Denied> {
@@ -33,6 +33,6 @@ export async function requireMember(request: Request, clientForToken = requestSu
     if (!member || member.user_id !== auth.user.id) return deny("회원가입을 완료한 뒤 이용해 주세요.", 403);
     // 탈퇴하면 세션을 모두 지우지만, 이미 발급된 접근 토큰이 남아 있어도 쓰지 못하게 한다.
     if (member.withdrawn_at) return deny("탈퇴한 계정이에요.", 403);
-    return { userId: auth.user.id, supabase, onboardingAnswers: accountOnboardingAnswers(auth.user.user_metadata), hereName: accountCompanionName(auth.user.user_metadata) };
+    return { userId: auth.user.id, supabase, onboardingAnswers: accountOnboardingAnswers(auth.user.user_metadata), hereName: accountCompanionName(auth.user.user_metadata), user: accountUserChoices(auth.user.user_metadata) };
   } catch (e) { await reportError(client, "auth.member", e); return deny("계정 상태를 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요.", 503); }
 }

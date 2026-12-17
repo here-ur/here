@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { ContextUnavailableError, type ConversationContext } from './conversation-context.ts';
 import type { MemoryMessage } from './memory.ts';
 import type { UserCipher } from './conversation-cipher.ts';
+import { isSoundAnnotation } from './speech-annotation.ts';
 
 export async function liveStartContext(client: SupabaseClient, requestSignal: AbortSignal, cipher: UserCipher): Promise<{ context: ConversationContext; messages: MemoryMessage[] }> {
   const signal = AbortSignal.any([requestSignal, AbortSignal.timeout(5000)]);
@@ -19,7 +20,9 @@ export async function liveStartContext(client: SupabaseClient, requestSignal: Ab
   return {
     context: { tone_guidance: '', chat_summary: data.chat_summary, retrieved_memories: data.retrieved_memories.map((m: { summary: string; at: string }) => ({ summary: m.summary, at: m.at })) },
     // Limit startup history. The full originals remain in the account's backend history.
-    messages: data.recent_messages.map((m: MemoryMessage) => ({ role: m.role, content: m.content.slice(-1000) })),
+    messages: data.recent_messages
+      .filter((m: MemoryMessage) => !isSoundAnnotation(m.content))
+      .map((m: MemoryMessage) => ({ role: m.role, content: m.content.slice(-1000) })),
   };
 }
 

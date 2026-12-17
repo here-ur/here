@@ -1,0 +1,50 @@
+-- 운영(here-prod) 마이그레이션 적용 현황 점검. 읽기 전용: 아무것도 바꾸지 않는다.
+-- Supabase SQL Editor(here-prod)에 붙여 넣고 실행한다. 결과 표의 applied가 false인 줄부터 적용 대상이다.
+-- 각 줄은 그 마이그레이션이 만드는(또는 바꾸는) 대표 객체 하나만 본다. 함수를 고치기만 하는 파일은 시그니처나 본문 일부로 판단한다.
+with checks(file, applied) as (values
+  ('0001_invite_auth',                to_regclass('public.members') is not null),
+  ('0002_invite_three_uses',          to_regproc('public.redeem_invite') is not null),
+  ('0003_conversation_memory',        to_regclass('public.conversation_memories') is not null),
+  ('0004_api_limits',                 to_regclass('public.api_usage_windows') is not null),
+  ('0005_consent_events',             (to_regclass('public.memory_consent_events') is not null or to_regclass('public.privacy_consent_events') is not null)),
+  ('0006_api_quota_status',           to_regproc('public.api_quota_status') is not null),
+  ('0007_friends',                    to_regproc('public.list_friends') is not null),
+  ('0008_phone_password_signup',      (to_regproc('public.register_phone_member') is not null or to_regproc('public.register_email_member') is not null) /* 0011에서 지움 */),
+  ('0009_disable_invite_signup',      coalesce((select not has_function_privilege('authenticated', p.oid, 'execute') from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'redeem_invite' limit 1), false)),
+  ('0010_social_signup',              to_regproc('public.register_verified_member') is not null),
+  ('0011_email_signup',               to_regproc('public.register_email_member') is not null),
+  ('0012_conversation_history',       to_regclass('public.conversation_messages') is not null),
+  ('0013_conversation_retention_cron', coalesce(case when to_regclass('cron.job') is null then false else (xpath('//c/text()', query_to_xml($q$select count(*) as c from cron.job where jobname = 'here-conversation-retention'$q$, false, false, '')))[1]::text::int > 0 end, false)),
+  ('0014_conversation_message_replay', to_regproc('public.save_conversation_batch') is not null),
+  ('0015_conversation_summary_version', to_regproc('public.finish_memory') is not null),
+  ('0016_account_activity',           to_regclass('public.activity_days') is not null),
+  ('0017_friend_connections',         to_regclass('public.friendships') is not null),
+  ('0018_conversation_worker',        to_regclass('public.conversation_worker_runs') is not null),
+  ('0019_conversation_worker_cron',   to_regproc('public.dispatch_conversation_work') is not null),
+  ('0020_member_basics',              to_regproc('public.set_member_basics') is not null),
+  ('0021_conversation_context',       to_regclass('public.chat_context_state') is not null),
+  ('0022_context_worker_cron',        to_regproc('public.dispatch_context_work') is not null),
+  ('0023_live_context_snapshot',      to_regproc('public.read_live_context') is not null),
+  ('0024_launch_hardening',           to_regclass('public.consent_versions') is not null),
+  ('0025_member_withdrawal',          to_regproc('public.withdraw_member') is not null),
+  ('0026_withdrawn_purge_cron',       coalesce(case when to_regclass('cron.job') is null then false else (xpath('//c/text()', query_to_xml($q$select count(*) as c from cron.job where jobname = 'here-withdrawn-purge'$q$, false, false, '')))[1]::text::int > 0 end, false)),
+  ('0027_withdrawal_grace',           to_regproc('public.cancel_withdrawal') is not null),
+  ('0028_withdrawal_finalize_cron',   coalesce(case when to_regclass('cron.job') is null then false else (xpath('//c/text()', query_to_xml($q$select count(*) as c from cron.job where jobname = 'here-withdrawal-finalize'$q$, false, false, '')))[1]::text::int > 0 end, false)),
+  ('0029_workers_skip_withdrawn',     coalesce((select pg_get_functiondef(p.oid) ilike '%withdrawn_at%' from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'issue_conversation_work' limit 1), false)),
+  ('0030_field_encryption',           exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'conversation_messages' and column_name = 'content_key_version')),
+  ('0031_consent_copy_revision',      coalesce(case when to_regclass('public.consent_versions') is null then false else (xpath('//c/text()', query_to_xml($q$select count(*) as c from public.consent_versions where version = '2026-11-28-dev-v3'$q$, false, false, '')))[1]::text::int > 0 end, false)),
+  ('0031_voice_usage_ledger',         to_regclass('public.voice_usage_sessions') is not null),
+  ('0032_voice_watch_jobs',           to_regclass('public.voice_watch_jobs') is not null),
+  ('0033_voice_watch_dispatch_cron',  to_regclass('public.voice_watch_config') is not null),
+  ('0034_text_usage_quota',           to_regclass('public.text_usage_requests') is not null),
+  ('0035_voice_watch_protection_cron', to_regproc('public.voice_watch_headers') is not null),
+  ('0036_voice_api_control',          to_regproc('public.begin_voice_request') is not null),
+  ('0037_voice_dispatch_gate',        to_regproc('public.reserve_voice_usage') is not null),
+  ('0038_voice_minute_guard',         coalesce((select pg_get_functiondef(p.oid) ilike '%array[5,null::integer]%' from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'api_quota_limits' limit 1), false)),
+  ('0039_voice_confirmed_start',      to_regproc('public.confirm_voice_started') is not null),
+  ('0040_app_errors',                 to_regclass('public.app_errors') is not null),
+  ('20261128121308_member_gender_undisclosed', coalesce((select pg_get_functiondef(p.oid) ilike '%undisclosed%' from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'set_member_basics' limit 1), false))
+)
+select file, applied from checks
+union all select '-- extensions: ' || coalesce((select string_agg(extname, ', ' order by extname) from pg_extension where extname in ('pg_cron', 'pg_net', 'vector', 'pgcrypto', 'supabase_vault')), '(none)'), null
+union all select '-- members: ' || (select count(*) from public.members)::text, null;

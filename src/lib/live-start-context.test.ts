@@ -12,7 +12,7 @@ test('음성 최초 세션 프롬프트에도 저장된 기억·요약·최근 �
   const { session } = liveSessionRequest({ sdp: 'v=0' }, 'gpt-live-1', 'noeul', { concern: '일·학업' }, context, '후추', messages);
   assert.match(session.instructions, /아줄/);
   assert.match(session.instructions, /다음에는 보드게임/);
-  assert.match(session.instructions, /매 답변은 제공된 사용자 페르소나/);
+  assert.ok(session.instructions.includes(saved.chat_summary));
   assert.match(session.instructions, /일·학업/);
 });
 test('실제로 기억이 없는 계정과 조회 실패를 구분한다', async () => {
@@ -40,6 +40,26 @@ test('암호화된 요약·기억·대화는 복호화해서 프롬프트에 넣
   assert.equal(context.chat_summary, '보드게임 취미에 대해 대화했다.');
   assert.equal(context.retrieved_memories[0].summary, '사용자는 아줄을 좋아한다고 말했다.');
   assert.equal(messages[0].content, '다음에는 보드게임 얘기하자.');
+});
+test('음성 통화를 시작할 때 단독 소리 태그를 빼고 짧은 대답과 실제 마지막 발화를 보존한다', async () => {
+  const cipher = testCipher();
+  const [noise] = cipher.encryptBatch([{ id: 'm1', role: 'user', content: '[lip smack', at: '2026-11-21T00:00:00Z' }]).messages;
+  const speech = [
+    { role: 'user', content: '[기침]은 무슨 뜻이야?' },
+    { role: 'assistant', content: '소리 표기 얘기하는 거야?' },
+    { role: 'user', content: '응' },
+    { role: 'user', content: '어' },
+    { role: 'user', content: '내일은 쉬고 싶어.' },
+  ];
+  const saved = { chat_summary: '', retrieved_memories: [], recent_messages: [
+    ...speech, { role: 'user', content: '(배경 소음)' },
+    { role: 'user', content: noise.content, content_key_version: noise.key_version },
+  ] };
+  const { context, messages } = await liveStartContext(fake(saved), new AbortController().signal, cipher);
+  assert.deepEqual(messages, speech);
+  const { session } = liveSessionRequest({ sdp: 'v=0' }, undefined, undefined, {}, context, undefined, messages);
+  assert.match(session.instructions, /내일은 쉬고 싶어/);
+  assert.doesNotMatch(session.instructions, /lip smack|\(배경 소음\)/);
 });
 test('다른 사용자의 암호문이 섞이면 맥락을 만들지 않는다', async () => {
   // given

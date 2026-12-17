@@ -25,7 +25,7 @@
 | 처리 | 설정 |
 | --- | --- |
 | 답변 | Runyour Responses, `CHAT_MODEL`, 추론 medium |
-| 요약 | Runyour Responses, `MEMORY_SUMMARY_MODEL` → `openai/gpt-5.6-luna`, 추론 low, `store:false`. 채팅 모델과 독립 |
+| 요약 | Runyour Responses, `MEMORY_SUMMARY_MODEL` → `openai/gpt-6-luna`, 추론 low, `store:false`. 채팅 모델과 독립 |
 | 임베딩 | Runyour AI `/embeddings`로 OpenAI `text-embedding-3-large` 호출, float, 1536차원. 요청 ID는 `openai/text-embedding-3-large`, DB 모델명은 기존 `text-embedding-3-large` 유지 |
 | 키 | 요약·임베딩 모두 `RUNYOUR_API_KEY`·`RUNYOUR_BASE_URL`, 서버에서만 사용. `OPENAI_API_KEY`는 음성용 |
 | 검색 | 본인 ready 행만 cosine 유사도 > 0.30, 최대 5개. 임계값은 파일럿 값이며 품질 튜닝 전 |
@@ -183,7 +183,12 @@
 - 배포·복구 기준: 모델 ID·프롬프트 버전·데이터셋 버전·평가 결과 고정 → 개발 검증 → 운영 승인. 실패 시 이전 모델 ID·프롬프트 설정으로 복귀. 학습된 개인정보는 DB 행 삭제만으로 모델에서 제거됐다고 볼 수 없으므로 제공자 삭제/재학습·폐기 절차 선확인.
 - 남은 외부 조건: 학습 지원·예산·정책 결정, 탈퇴 보관 근거와 파기 범위 검토. 탈퇴 후 1년 보관 자동화는 임의 적용하지 않음.
 
-## 2026-11-01 후속 — 웹검색·인증 오류 처리
+## 현재 웹검색 경로
+
+- 운영·개발 환경에서 글 대화와 Live 위임 서버가 회원 인증 후 `search_web`을 호출한다. 대화 답변당 검색은 최대 한 번이며, 검색할 때마다 기존 `chat` 보호 한도(분당 20회, UTC 일일 200회)를 차감한다.
+- 별도 브라우저 호출용 `/api/web-search`는 개발 파일럿 전용이다. 글 대화는 답변 안에 출처 링크를 넣고, 음성 대화는 화면에 별도로 링크를 표시한다.
+
+## 2026-11-01 후속 — 웹검색·인증 오류 처리 당시 기록
 
 - 실제 개발 회원 2명·개인 기억 동의 2명 확인. 두 실제 회원의 authenticated 역할로 조회·검색 격리 확인: A 본인 행 16개/검색 4개, B 본인 행 0개/검색 0개, 다른 계정 행/검색은 양쪽 0개. A 벡터를 B 검색 입력으로 넣어도 A 기억 미반환. 임시 검사 전체 rollback, 데이터 변경 없음.
 - 실제 두 브라우저에서 가상 발화 저장·회상 비교는 사용자 요청으로 보류. DB 역할 검사와 앱 종단 검증을 동일시하지 않음.

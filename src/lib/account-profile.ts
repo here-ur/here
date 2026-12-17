@@ -9,6 +9,12 @@ export function accountCompanionName(metadata: unknown): string | undefined {
   const name = stored?.version === 1 ? stored.profile?.companion : undefined;
   return typeof name === 'string' ? name : undefined;
 }
+/** 캐릭터 만나기에서 사용자가 정한 내 이름과 대화 방식. AI 지시문에 넣기 전에 companionPrompt가 다시 거른다. */
+export function accountUserChoices(metadata: unknown): { nickname?: unknown; style?: unknown } {
+  const stored = (metadata as { here_profile_v1?: { version?: unknown; profile?: { nickname?: unknown; style?: unknown } } } | null)?.here_profile_v1;
+  const profile = stored?.version === 1 ? stored.profile : undefined;
+  return profile ? { nickname: profile.nickname, style: profile.style } : {};
+}
 export const PROFILE_TIMEOUT_MS = 10000;
 
 /** auth.getUser()로 읽은 현재 계정 메타데이터만 사용한다. 과거의 가공된 style로 원래 답을 추측하지 않는다. */

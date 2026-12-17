@@ -189,3 +189,32 @@ test('server rejects startup after media connects: client stops tracks and reque
  await assert.rejects(connectLive(m.handlers,{},undefined,'test-token'));
  assert.equal(m.track.stops,1);assert.equal(m.peerClosed(),true);assert.equal(m.requests.filter(r=>r.url==='/api/live/close').length,1);
 });
+
+test('현재 통화의 미저장 선호를 문맥 요청과 위임 요청 본문에 함께 전달한다', async t => {
+  const m = setup(t);
+  const originalFetch = globalThis.fetch;
+  const payloads = new Map<string, Record<string, unknown>>();
+  const turns = [{id:crypto.randomUUID(), at:Date.now(), content:'앞으로 먼저 제안해 줘.'}];
+  t.mock.method(globalThis, 'fetch', async (url: Parameters<typeof fetch>[0], init?: RequestInit) => {
+    if (url !== '/api/live/context' && url !== '/api/live/delegate') return originalFetch(url, init);
+    payloads.set(url, JSON.parse(String(init?.body)));
+    return Response.json(url === '/api/live/context'
+      ? {context:{tone_guidance:'', chat_summary:'', retrieved_memories:[]}}
+      : {reply:'그랬구나.'});
+  });
+  t.mock.timers.enable({apis:['setTimeout', 'setInterval']});
+  const current = '오늘 회의에서 말이 자꾸 끊겨.';
+  const rt = await connectLive(m.handlers, {}, undefined, 'token', {
+    historyManaged:true, pendingPreferenceTurns: latest => latest === current ? turns : [],
+  });
+  try {
+    m.emit({type:'session.input_transcript.delta', event_id:'t0', delta:current, start_ms:0, end_ms:500});
+    m.emit({type:'session.delegation.created', delegation:{id:'test_delegate', target:'client'}});
+    t.mock.timers.tick(401);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(payloads.size, 2);
+    for (const payload of payloads.values()) assert.deepEqual(payload.pendingPreferenceTurns, turns);
+  } finally {
+    rt.close(); m.emit({type:'session.closed'});
+  }
+});
