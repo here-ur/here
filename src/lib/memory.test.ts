@@ -80,7 +80,7 @@ test("요약은 Runyour Responses의 store:false·구조화 출력으로 요청�
   assert.equal(await summarize("나는 차를 좋아해", config, AbortSignal.timeout(1000)), "사용자는 차를 좋아한다고 말했다.");
   assert.equal(calls[0].url, "https://api.runyour.ai/v1/responses");
   assert.equal(calls[0].body.store, false);
-  assert.equal(calls[0].body.model, "openai/gpt-5.6-luna");
+  assert.equal(calls[0].body.model, "openai/gpt-6-luna");
   assert.equal(calls[0].auth, "Bearer test-summary");
   assert.deepEqual(calls[0].body.input, [{ role: "user", content: "나는 차를 좋아해" }]);
 });
@@ -91,7 +91,7 @@ test("요약에 사용한 모델명을 저장하고 명시한 요약 모델 설�
     store.finish = async (_job, _summary, _vector, actualModel) => { savedModel = actualModel; };
     const { config, calls } = provider([summary(), embedding()]);
     await createMemoryService(store, { ...config, summaryModel: model }).remember([{ role: "user", content: "나는 차를 좋아해" }]);
-    assert.equal(savedModel, model || "openai/gpt-5.6-luna");
+    assert.equal(savedModel, model || "openai/gpt-6-luna");
     assert.equal(calls[0].body.model, savedModel);
   }
 });

@@ -1,3 +1,4 @@
+import { saveConversationWithPreferences } from '@/lib/learned-preference-store';
 import { refreshActivityDays } from '@/lib/account-activity-server';
 import { isUuid } from "@/lib/conversation-history";
 import { processConversationMemories } from "@/lib/conversation-memory";
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
   }
   const memory = cipher ? createMemoryService(supabaseMemoryStore(access.supabase, cipher), memoryConfig) : null;
   // 맥락 준비 실패는 진짜 원인(임베딩 429 등)과 함께 기록한다. 응답은 chat.reply 503으로 따로 남는다.
-  const prepareContext = cipher ? reportingFailures(createConversationContext(contextStore(access.supabase, cipher), memoryConfig, 4500, true),
+  const prepareContext = cipher ? reportingFailures(createConversationContext(contextStore(access, cipher), memoryConfig, 4500, true),
     e => after(() => reportError(access.supabase, 'chat.context', e))) : undefined;
   let history: {batchId:string;userMessageId:string;assistantMessageId:string;userAt:number;assistantAt:number}|undefined;
   const historyVersion = request.headers.get("x-here-history");
@@ -56,9 +57,9 @@ export async function POST(request: Request) {
     return response;
   };
   return chatResponse(request, {
+    user: access.user,
     onboardingAnswers: access.onboardingAnswers,
     hereName: access.hereName,
-    user: access.user,
     prepareContext,
     contextRequired: Boolean(prepareContext),
     search: memberWebSearch(access.supabase, memoryConfig.summaryKey),
@@ -66,15 +67,12 @@ export async function POST(request: Request) {
       const h=history!;
       const assistantAt = historyVersion === "v2" ? Math.max(Date.now(), h.userAt + 1) : h.assistantAt;
       try {
-      // DB에는 암호문만 보내고, 재전송 판단용 지문은 원문 기준으로 만든다.
-      const batch=cipher!.encryptBatch([
-        {id:h.userMessageId,role:'user',content:messages.at(-1)!.content,at:new Date(h.userAt).toISOString()},
-        {id:h.assistantMessageId,role:'assistant',content:reply,at:new Date(assistantAt).toISOString()},
-      ]);
-      const {error}=await access.supabase.rpc('save_conversation_batch',{p_id:h.batchId,p_messages:batch.messages,p_fingerprint:batch.fingerprint})
-        .abortSignal(AbortSignal.timeout(8000));
-      if (error) after(() => reportError(access.supabase, 'chat.save', error));
-      else after(async()=>{await Promise.allSettled([refreshActivityDays(access.supabase,cipher!).catch(e=>reportError(access.supabase,'activity.refresh',e)),processConversationMemories(access.supabase,memoryConfig)]);});
+        const {data, error} = await saveConversationWithPreferences(access, h.batchId, [
+          {id:h.userMessageId, role:'user', content:messages.at(-1)!.content, at:h.userAt},
+          {id:h.assistantMessageId, role:'assistant', content:reply, at:assistantAt},
+        ], cipher!);
+        if (error || data !== true) after(() => reportError(access.supabase, 'chat.save', error ?? {code:'rejected'}));
+        else after(async()=>{await Promise.allSettled([refreshActivityDays(access.supabase,cipher!).catch(e=>reportError(access.supabase,'activity.refresh',e)),processConversationMemories(access.supabase,memoryConfig)]);});
       } catch (e) { after(() => reportError(access.supabase, 'chat.save', e)); /* The durable outbox retries without changing the reply timestamp. */ }
       // Return the exact timestamp even if the durable client outbox must retry this save.
       return { assistantAt };

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { searchWeb } from "./web-search.ts";
-import { parseSearchQuery, safeSearchSource, searchCitations } from "./web-search-protocol.ts";
+import { parseSearchQuery, safeSearchSource, searchCitations, wantsSources } from "./web-search-protocol.ts";
 
 const result = () => ({ status: "completed", output: [
   { type: "web_search_call", status: "completed" },
@@ -63,4 +63,13 @@ test("출처는 안전한 HTTPS만 표시하며 중복·마크다운 삽입을 �
   assert.equal((text.match(/https:\/\/example.com/g) || []).length, 1);
   assert.doesNotMatch(text, /\[클릭\]/);
   assert.equal(searchCitations([{ title: "공식", url: "https://example.com/docs" }], "[공식](https://example.com/docs)"), "");
+});
+
+test("이번에 자료를 직접 요구할 때만 출처를 제공한다", () => {
+  for (const ask of ["출처는?", "그거 어디서 봤어?", "링크도 줘", "공식 문서 보내줘", "근거가 뭐야?", "URL도 알려줘", "sources?"]) {
+    assert.equal(wantsSources(ask), true, ask);
+  }
+  for (const ask of ["검색해줘", "출처 빼고 알려줘", "링크 필요 없어", "출처 없이 요약해줘", "링크드인 알려줘", "링크가 안 열려", "공식 문서 기준으로 확인해", "공식 문서를 참고해서 알려줘", "no sources"]) {
+    assert.equal(wantsSources(ask), false, ask);
+  }
 });

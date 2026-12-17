@@ -1,3 +1,4 @@
+import { chatRequestContext } from "./chat-request-context.ts";
 import type { Msg } from "./log.ts";
 import type { StyleId } from "./onboarding.ts";
 
@@ -49,7 +50,7 @@ export async function requestChat(
       headers: { "Content-Type": "application/json", "X-Here-History": "v2", ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
       // 메시지 시각 같은 기기 전용 정보는 빼고 role·content만 보낸다. 이름·대화 방식은 지시문에만 쓰인다.
       body: JSON.stringify({
-        messages: messages.map(({ role, content }) => ({ role, content })),
+        ...chatRequestContext(messages, history?.userAt),
         name: persona.name,
         ...(history ? { history } : {}),
         ...(persona.nickname?.trim() ? { nickname: persona.nickname.trim() } : {}),

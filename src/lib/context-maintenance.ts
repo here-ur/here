@@ -56,7 +56,7 @@ export async function maintenancePlan(job: MaintenanceJob, config: MemoryConfig,
 memories의 비슷한 사실·주제를 묶어 중복을 합친다. 같은 주제라는 이유로 서로 다른 사실을 버리지 않는다. 합칠 근거가 충분한 묶음만 groups에 ids와 850자 이내 summary로 반환한다. 각 id는 한 묶음에만 쓴다. 추측·성격·진단·새 사실을 만들지 않는다.
 모순은 날짜와 발언의 귀속을 구분한다. 명확한 정정이면 정정된 내용을 유지하고, 불명확하면 서로 다른 시점의 보고로 둘 다 남긴다. 단지 더 최근에 저장됐다는 이유만으로 이전 사실을 틀렸다고 판단하지 않는다.
 nightly가 true일 때만 인사·맞장구처럼 새 정보가 전혀 없는 기억을 discard에 id와 reason="no_new_information"으로 반환한다. 오래됐거나 검색 빈도가 낮다는 이유로는 삭제하지 않는다. 다른 정보가 섞여 있으면 통째로 삭제하지 않는다. false이면 discard는 빈 배열이다.
-chat_summary는 이전 chat_summary와 새 messages를 합쳐 2400자 이내로 다시 요약한다. 사용자 발언과 AI 제안을 구분하고, 현재 맥락·정정·미해결 주제를 보존한다. messages가 없으면 기존 요약을 그대로 반환한다. 삭제 요청의 대상 내용은 다시 요약하지 않는다.`;
+chat_summary는 이전 chat_summary와 새 messages를 합쳐 2400자 이내로 다시 요약한다. 사용자 발언과 AI 제안을 구분하고, 현재 맥락·정정·미해결 주제를 보존한다. messages가 없으면 기존 요약을 그대로 반환한다. 삭제 요청의 대상 내용은 다시 요약하지 않는다. 조언·경청이나 먼저 추천받기에 대한 반응은 별도 대화 설정에서 관리하므로 chat_summary에 대화 선호를 옮기지 않는다.`;
   const value = await contextJson(instructions, { nightly: job.nightly, memories: job.memories, messages: job.messages, chat_summary: job.chat_summary }, objectSchema({
     chat_summary: stringSchema,
     groups: list(objectSchema({ ids: list(stringSchema), summary: stringSchema })),

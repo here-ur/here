@@ -223,6 +223,7 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
     const saved = { ...msg, id: crypto.randomUUID(), at: msg.at ?? Date.now() };
     history.append([saved]);
     commitMessages([...messagesRef.current, saved]);
+    return saved;
   }
 
   function cancelChat() {
@@ -309,6 +310,7 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
     rt.current?.close();
     rt.current = null;
     const current = () => attempt === connectionAttempt.current;
+    const callPreferences = history.beginVoicePreferences();
     session.current ??= { id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, startedAt: Date.now(), messages: [] };
     setJustMet(false);
     setStarted(true);
@@ -348,7 +350,8 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
           if (current()) voiceUserTurn();
           setHearing(false);
           if (hasCrisisSignal(text)) setCrisis(true);
-          add({ role: "user", content: text, at: Date.now() });
+          const saved = add({ role: "user", content: text, at: Date.now() });
+          if (current()) callPreferences.record(saved);
         },
         onAssistantPartial: () => {}, // 음성 답변 자막은 표시하지 않는다. 완료된 발언은 아래에서 기록한다.
         onAssistantText: (text) => {
@@ -363,7 +366,9 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
         onMemoryWarning: (message) => { if (current()) setMemoryWarning(message); },
         onSearchSources: (sources) => { if (current()) setSearchSources(sources); },
       };
-      const conn = await connectLive(handlers, { name: profile?.companion, voice: profile?.voice, nickname: profile?.nickname || undefined, style: profile?.style }, controller.signal, token, { historyManaged: true, startedAt });
+      const conn = await connectLive(handlers, { name: profile?.companion, voice: profile?.voice, nickname: profile?.nickname || undefined, style: profile?.style }, controller.signal, token, { historyManaged: true, startedAt,
+        pendingPreferenceTurns: latest => current() ? callPreferences.pending(latest) : [],
+      });
       if (!current()) { conn.close(); return; }
       rt.current = conn;
       conn.setSound(true);

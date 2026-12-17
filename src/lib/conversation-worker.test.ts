@@ -34,7 +34,7 @@ test('worker: summary and embedding saved under the capability, not a supplied a
  }});
  assert.deepEqual(await res.json(),{processed:true});
  assert.deepEqual(requests,['https://api.runyour.ai/v1/responses','https://api.runyour.ai/v1/embeddings']);
- assert.equal(f.calls[1].args.p_model,'openai/gpt-5.6-luna');assert.equal(f.calls[1].args.p_token,token);
+ assert.equal(f.calls[1].args.p_model,'openai/gpt-6-luna');assert.equal(f.calls[1].args.p_token,token);
  assert.equal('user_id' in f.calls[1].args,false);
  // AI에는 원문을, DB에는 암호문만 보낸다
  assert.match(bodies[0],/종이배 만들기를 좋아해/);
