@@ -21,8 +21,9 @@ src/main/java/ur/here/
     security/           로그인 토큰 검증, 회원·탈퇴 확인, AuthenticatedMember
     exception/          ErrorCode, BusinessException, GlobalExceptionHandler
     config/             Clock(DB와 같은 마이크로초 단위), 스케줄러 설정
-    service/port/       공통 포트 (SerialScheduler: 타이머)
-    infrastructure/     타이머 구현
+    domain/             공통 값 (EncryptedField)
+    service/port/       공통 포트 (SerialScheduler: 타이머, FieldCipher: 대화 암호화)
+    infrastructure/     타이머 구현, AES-256-GCM 암호화
 ```
 
 의존 방향: `controller(진입점) → controller/port(서비스 인터페이스) ← service → service/port ← infrastructure`, 그리고 모두 `domain`을 쓴다.
