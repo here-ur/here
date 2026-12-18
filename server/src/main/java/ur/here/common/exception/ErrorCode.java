@@ -29,7 +29,11 @@ public enum ErrorCode {
 
     // 대화 암호화 (Next의 requireCipher와 같은 문구)
     DATA_PROTECTION_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "대화 보호 설정을 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요."),
-    DATA_DECRYPT_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "요청을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+    DATA_DECRYPT_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "요청을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요."),
+
+    // AI 호출 (Runyour). 사용자 응답 문구는 해당 API를 옮길 때 Next와 맞춘다
+    AI_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "요청을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요."),
+    AI_INVALID_RESPONSE(HttpStatus.BAD_GATEWAY, "요청을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
 
     private final HttpStatus status;
     private final String message;
