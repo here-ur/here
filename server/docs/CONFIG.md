@@ -16,5 +16,8 @@
 ## 배포
 
 `feat/migration`에 서버 코드가 올라오면 자동 배포(`.github/workflows/deploy-migration.yml`):
-테스트 → 맥 미니에서 이미지 빌드 → Flyway로 DB 반영 → API 교체 → 헬스 체크(실패하면 직전 버전으로 되돌림).
+GitHub에서 테스트 → 홈서버용(ARM) 이미지 두 개를 GHCR에 올림(서버 `Dockerfile`, DB 구조 변경 `migrate.Dockerfile`)
+→ 홈서버가 1분마다 확인해 가져감 → Flyway로 DB 반영 → API 교체 → 헬스 체크(실패하면 직전 버전으로 되돌림).
+GitHub이 홈서버에 명령을 보내는 길은 없다(저장소가 공개여도 외부 PR 코드가 홈서버에서 실행되지 않음).
+배포에 쓰는 이미지는 GitHub에서 만든 것뿐이므로, 홈서버에서 직접 빌드해 띄우지 않는다.
 서버 환경 설정(compose, 배포 스크립트)은 here-infra 저장소에 있다. 버전은 [docs/STACK_VERSIONS.md](../../docs/STACK_VERSIONS.md).

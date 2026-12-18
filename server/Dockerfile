@@ -2,7 +2,8 @@
 # 버전을 바꾸면 docs/STACK_VERSIONS.md도 같이 고친다.
 
 # 1) 빌드: JDK 21로 테스트 없이 실행 jar만 만든다(테스트는 CI에서 따로 돈다)
-FROM eclipse-temurin:21-jdk AS build
+#    jar는 CPU 종류와 무관해서, 빌드하는 기계의 CPU 그대로 만든다(홈서버용 ARM 이미지도 에뮬레이션 없이 빠르게)
+FROM --platform=$BUILDPLATFORM eclipse-temurin:21-jdk AS build
 WORKDIR /src
 COPY gradlew settings.gradle build.gradle ./
 COPY gradle gradle
