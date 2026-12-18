@@ -92,6 +92,9 @@ class VoiceWatchDbTest {
         ADMIN.sql("delete from public.voice_usage_sessions").update();
         ADMIN.sql("delete from public.members").update();
         ADMIN.sql("insert into public.members (user_id) values (:u)").param("u", userId).update();
+        // 한도를 바꾸는 테스트가 있어, 매번 기본 한도로 맞춘다(한 테스트가 실패해도 다른 테스트에 남지 않게)
+        ADMIN.sql("update public.voice_usage_limits set per_call_seconds = 300, per_day_seconds = 600, per_month_seconds = 1800")
+                .update();
     }
 
     private UUID insertActiveCall(UUID owner, int startedSecondsAgo, int deadlineInSeconds) {
@@ -282,7 +285,6 @@ class VoiceWatchDbTest {
         Instant started = ADMIN.sql("select started_at from public.voice_usage_sessions where id = :id").param("id", callId)
                 .query(java.sql.Timestamp.class).single().toInstant();
         assertThat(java.time.Duration.between(started, check.getDeadlineAt()).toSeconds()).isEqualTo(60);
-        ADMIN.sql("update public.voice_usage_limits set per_call_seconds = 300").update();
     }
 
     @Test

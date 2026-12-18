@@ -39,6 +39,14 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew --no-daemon test
+      # 실패하면 테스트 보고서를 내려받을 수 있게 올린다 (Actions 실행 화면 아래 Artifacts)
+      - name: 테스트 보고서
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-report
+          path: server/build/reports/tests/test
+          retention-days: 7
 
   image:
     name: image
