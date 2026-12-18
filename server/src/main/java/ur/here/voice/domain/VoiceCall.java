@@ -30,7 +30,19 @@ public class VoiceCall {
     @Column(name = "user_id")
     private UUID userId;
 
+    /** 통화 시작 API가 브라우저에 준 통화 토큰의 해시(감시자는 쓰지 않음) */
+    @Column(name = "token_hash")
+    private String tokenHash;
+
     private VoiceCallState state;
+
+    /** 통화 자리를 맡은 시각 */
+    @Column(name = "reserved_at")
+    private Instant reservedAt;
+
+    /** 맡은 자리가 이 시각까지 시작되지 않으면 풀린다 */
+    @Column(name = "reservation_expires_at")
+    private Instant reservationExpiresAt;
 
     @Column(name = "provider_session_id")
     private String providerSessionId;

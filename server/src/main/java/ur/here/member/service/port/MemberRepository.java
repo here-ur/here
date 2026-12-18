@@ -1,5 +1,6 @@
 package ur.here.member.service.port;
 
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import ur.here.member.domain.Member;
@@ -11,4 +12,10 @@ import ur.here.member.domain.Member;
 public interface MemberRepository {
 
     Optional<Member> findByUserId(UUID userId);
+
+    /** withdrawnBefore 이전(포함)에 탈퇴를 신청했고 아직 차단되지 않은 계정의 로그인을 bannedUntil까지 막는다. 막은 수를 돌려준다 */
+    int banWithdrawnBefore(Instant withdrawnBefore, Instant now, Instant bannedUntil);
+
+    /** withdrawnBefore 이전(포함)에 탈퇴를 신청한 계정을 지운다(회원과 회원 데이터는 외래키로 함께 지워짐). 지운 수를 돌려준다 */
+    int deleteWithdrawnBefore(Instant withdrawnBefore);
 }

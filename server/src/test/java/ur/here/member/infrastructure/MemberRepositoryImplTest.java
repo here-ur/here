@@ -8,6 +8,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
@@ -21,6 +22,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import ur.here.member.domain.Member;
+import ur.here.member.domain.enums.Gender;
 
 /**
  * 실제 Postgres(17)에 이관 환경과 같은 테이블·RLS를 만들고, Flyway 마이그레이션을 적용해 앱 계정(here_api) + JPA로 확인한다.
@@ -94,6 +96,25 @@ class MemberRepositoryImplTest {
 
         // then
         assertThat(member).hasValueSatisfying(m -> assertThat(m.getWithdrawnAt()).isEqualTo(at));
+    }
+
+    @Test
+    void 회원의_모든_열을_읽는다() {
+        // given: 성별·생년월일·닉네임을 넣은 회원
+        ADMIN.sql("""
+                update public.members
+                set nickname = '일로', gender = 'female', birth_date = '1999-01-01', basics_required = false
+                where user_id = :me""").param("me", me).update();
+
+        // when
+        Member member = repository.findByUserId(me).orElseThrow();
+
+        // then: DB 문자열 female이 enum으로 바뀌어 읽힘
+        assertThat(member.getNickname()).isEqualTo("일로");
+        assertThat(member.getGender()).isEqualTo(Gender.FEMALE);
+        assertThat(member.getBirthDate()).isEqualTo(LocalDate.parse("1999-01-01"));
+        assertThat(member.isBasicsRequired()).isFalse();
+        assertThat(member.getJoinedAt()).isNotNull();
     }
 
     @Test

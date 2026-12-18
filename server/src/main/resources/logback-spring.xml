@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  로그: 화면 출력(docker logs)은 항상, 파일은 홈서버에서만(file-log 프로필).
+  파일: 오늘 전체 로그는 here-api.log, 한국 시간 자정마다 here-api.2026-12-18.log 처럼 날짜 파일로 넘기고 21일 보관.
+  로그에는 에러 원문·대화 내용·토큰·회원 정보를 남기지 않는다(에러 코드와 원인 종류만).
+-->
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+    <springProfile name="file-log">
+        <springProperty name="LOG_DIR" source="here.log.dir" defaultValue="/app/logs"/>
+        <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+            <file>${LOG_DIR}/here-api.log</file>
+            <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+                <fileNamePattern>${LOG_DIR}/here-api.%d{yyyy-MM-dd,Asia/Seoul}.log</fileNamePattern>
+                <maxHistory>21</maxHistory>
+                <!-- 로그가 폭주해도 디스크를 다 쓰지 않게(넘으면 오래된 날짜부터 지움) -->
+                <totalSizeCap>2GB</totalSizeCap>
+                <cleanHistoryOnStart>true</cleanHistoryOnStart>
+            </rollingPolicy>
+            <encoder>
+                <pattern>${FILE_LOG_PATTERN}</pattern>
+                <charset>UTF-8</charset>
+            </encoder>
+        </appender>
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="FILE"/>
+        </root>
+    </springProfile>
+
+    <springProfile name="!file-log">
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+    </springProfile>
+</configuration>

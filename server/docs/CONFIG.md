@@ -8,6 +8,7 @@
 | `HERE_DB_URL` | Postgres JDBC 주소 |
 | `HERE_DB_USER` | DB 계정(기본 `here_api`) |
 | `HERE_VOICE_WATCH_ENABLED` | 음성 감시 스케줄러(기본 꺼짐, 실제 OpenAI에 붙음) |
+| `HERE_CLEANUP_ENABLED` | 오래된 기록 정리 일정(대화 원문·활동·탈퇴, 기본 켜짐. 자기 DB만 정리하고 테스트에서는 꺼짐) |
 | `spring.datasource.password`, `here.openai.api-key` | 비밀값. **파일로만** 받는다 |
 
 - 비밀값은 `/run/secrets/` 아래 파일(파일 이름 = 설정 이름)로 들어온다. 로컬은 `HERE_SECRETS_DIR`로 다른 폴더를 가리킨다.

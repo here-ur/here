@@ -1,0 +1,58 @@
+package ur.here.memory.domain;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import ur.here.memory.domain.enums.MessageRole;
+
+/**
+ * 계정에 저장된 대화 원문 한 줄(conversation_messages).
+ * 내용(content)은 암호화돼 있어 여기서 매핑하지 않는다. 대화 API를 옮길 때 복호화 변환기와 함께 매핑한다.
+ */
+@Entity
+@Table(name = "conversation_messages")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED) // JPA 전용
+public class ConversationMessage {
+
+    /** 대화 원문 보관 기간(개인정보 처리방침과 같아야 함). 지나면 지운다 */
+    public static final Duration KEEP_FOR = Duration.ofDays(30);
+
+    @Id
+    private UUID id;
+
+    @Column(name = "user_id")
+    private UUID userId;
+
+    @Column(name = "batch_id")
+    private UUID batchId;
+
+    private MessageRole role;
+
+    @Column(name = "created_at")
+    private Instant createdAt;
+
+    /** 서버가 받은 시각 */
+    @Column(name = "received_at")
+    private Instant receivedAt;
+
+    /** 내용을 암호화한 키 버전(0이면 암호화 전 예전 행) */
+    @Column(name = "content_key_version")
+    private short contentKeyVersion;
+
+    /** 내용의 해시(같은 원문 중복 저장 확인용) */
+    @Column(name = "content_hash")
+    private String contentHash;
+
+    /** 이 시각 이전(포함)에 만든 대화 원문은 보관 기간이 끝났다 */
+    public static Instant expiredAtOrBefore(Instant now) {
+        return now.minus(KEEP_FOR);
+    }
+}

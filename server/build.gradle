@@ -43,4 +43,6 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// 테스트 중에 정리 일정이 돌아 테스트 데이터를 지우지 않게
+	systemProperty 'here.cleanup.enabled', 'false'
 }

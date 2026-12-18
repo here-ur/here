@@ -1,10 +1,14 @@
 package ur.here.member.infrastructure.jpa;
 
 import jakarta.persistence.QueryHint;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.QueryHints;
+import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 import ur.here.member.domain.Member;
 
@@ -14,4 +18,27 @@ public interface MemberJpaRepository extends JpaRepository<Member, UUID> {
     @Transactional(readOnly = true)
     @QueryHints(@QueryHint(name = "jakarta.persistence.query.timeout", value = "5000"))
     Optional<Member> findByUserId(UUID userId);
+
+    // 탈퇴 확정: 로그인 계정(auth.users)에 차단 표시. 이미 차단 중인 계정은 그대로 둔다
+    @Transactional
+    @Modifying
+    @Query(value = """
+            update auth.users u
+            set banned_until = :bannedUntil
+            from public.members m
+            where m.user_id = u.id
+              and m.withdrawn_at <= :withdrawnBefore
+              and (u.banned_until is null or u.banned_until <= :now)""", nativeQuery = true)
+    int banWithdrawnBefore(@Param("withdrawnBefore") Instant withdrawnBefore, @Param("now") Instant now,
+            @Param("bannedUntil") Instant bannedUntil);
+
+    // 보관 기간이 끝난 탈퇴 회원: 로그인 계정을 지우면 회원과 회원 데이터가 외래키로 함께 지워진다
+    @Transactional
+    @Modifying
+    @Query(value = """
+            delete from auth.users u
+            using public.members m
+            where m.user_id = u.id
+              and m.withdrawn_at <= :withdrawnBefore""", nativeQuery = true)
+    int deleteWithdrawnBefore(@Param("withdrawnBefore") Instant withdrawnBefore);
 }

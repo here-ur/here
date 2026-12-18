@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Duration;
+import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Immutable;
@@ -33,6 +34,10 @@ public class VoiceUsageLimits {
     @Column(name = "per_month_seconds")
     private int perMonthSeconds;
 
+    /** 관리 화면에서 마지막으로 바꾼 시각 */
+    @Column(name = "updated_at")
+    private Instant updatedAt;
+
     private VoiceUsageLimits(int perCall, int perDay, int perMonth) {
         if (perCall <= 0 || perDay < perCall || perMonth < perDay) {
             throw new IllegalArgumentException("invalid voice usage limits");
@@ -59,6 +64,10 @@ public class VoiceUsageLimits {
     }
 
     /** 한 달 한도 */
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
     public Duration getPerMonth() {
         return Duration.ofSeconds(perMonthSeconds);
     }

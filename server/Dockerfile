@@ -15,6 +15,8 @@ RUN ./gradlew --no-daemon bootJar -x test
 FROM eclipse-temurin:21-jre
 RUN useradd --system --uid 10001 here
 WORKDIR /app
+# 로그 파일 폴더(홈서버에서는 볼륨을 붙여 재배포해도 남게). 앱 사용자가 쓸 수 있어야 한다
+RUN mkdir -p /app/logs && chown here:here /app/logs
 COPY --from=build /src/build/libs/server-0.0.1-SNAPSHOT.jar app.jar
 USER here
 # 메모리 상한은 docker compose(인프라 저장소)에서 컨테이너 단위로 준다. JVM은 그 비율만큼 쓴다.

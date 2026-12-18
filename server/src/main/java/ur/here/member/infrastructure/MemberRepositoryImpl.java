@@ -1,5 +1,6 @@
 package ur.here.member.infrastructure;
 
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -28,5 +29,17 @@ class MemberRepositoryImpl implements MemberRepository {
         } catch (DataAccessException | TransactionException e) {
             throw new BusinessException(ErrorCode.ACCOUNT_CHECK_FAILED, e);
         }
+    }
+
+    /** 탈퇴가 확정된 계정의 로그인을 막는다 */
+    @Override
+    public int banWithdrawnBefore(Instant withdrawnBefore, Instant now, Instant bannedUntil) {
+        return memberJpaRepository.banWithdrawnBefore(withdrawnBefore, now, bannedUntil);
+    }
+
+    /** 보관 기간이 끝난 탈퇴 계정을 지운다 */
+    @Override
+    public int deleteWithdrawnBefore(Instant withdrawnBefore) {
+        return memberJpaRepository.deleteWithdrawnBefore(withdrawnBefore);
     }
 }

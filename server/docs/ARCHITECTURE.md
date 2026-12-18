@@ -20,7 +20,7 @@ src/main/java/ur/here/
   common/               모든 도메인이 같이 쓰는 기반
     security/           로그인 토큰 검증, 회원·탈퇴 확인, AuthenticatedMember
     exception/          ErrorCode, BusinessException, GlobalExceptionHandler
-    config/             Clock, 스케줄러 설정
+    config/             Clock(DB와 같은 마이크로초 단위), 스케줄러 설정
     service/port/       공통 포트 (SerialScheduler: 타이머)
     infrastructure/     타이머 구현
 ```
