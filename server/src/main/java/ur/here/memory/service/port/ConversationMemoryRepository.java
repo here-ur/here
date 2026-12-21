@@ -12,8 +12,8 @@ import ur.here.memory.domain.dto.CandidateBatchResult;
  */
 public interface ConversationMemoryRepository {
 
-    /** 요약 후보(탈퇴 안 함, 동의 있음, 30일 안 대화 있음, 처음이거나 시도가 남음)를 오래 기다린 순서로 */
-    List<CandidateBatchResult> findCandidateBatches(int maxAttempts, Instant messagesKeptAfter, int limit);
+    /** 요약 후보(탈퇴 안 함, 동의 있음, 30일 안 대화 있음, 처음이거나 시도가 남음)와 기억 행 상태를 오래 기다린 순서로 전부 */
+    List<CandidateBatchResult> findCandidateBatches(int maxAttempts, Instant messagesKeptAfter);
 
     /** 시도를 다 쓰고 처리 제한 시간도 지난 처리 중 행을 실패로 정리한다. 정리한 수를 돌려준다 */
     int failStuck(int maxAttempts, Instant leaseEndedAtOrBefore);

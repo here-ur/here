@@ -17,9 +17,10 @@ public interface ConversationMemoryJpaRepository extends JpaRepository<Conversat
     // 묶음의 기억 키(sha256("conversation:" + 묶음 ID))로 기억 행을 붙인다. 기억 행이 없으면 첫 시도
     // 요약 후보: 탈퇴 안 함 + 동의 있음 + 30일 안 대화 있음 + (처음이거나, 시도가 남은 처리 중·실패 묶음). 오래 기다린 순서
     // 동의: 대화 기억을 포함한 버전(covers_conversation이면 covers_memory도 참, DB 제약)에 두 항목 동의, 철회 안 함
-    // 다시 시작할 때가 됐는지(1분·5분·30분·2시간, 처리 제한 2분)는 여기서 거르지 않고 요약을 시작할 때 Java(ConversationMemory)가 판단한다
+    // 기억 행의 상태도 함께 돌려주고, 지금 차례인지(1분·5분·30분·2시간, 처리 제한 2분)는 Java(ConversationMemory)가 거른다
+    // 개수 제한을 두지 않는다: 기다리는 실패 묶음이 많아도 그 뒤의 차례인 묶음을 놓치지 않게(이관 전과 같은 결과)
     @Query(value = """
-            select cb.user_id, cb.id
+            select cb.user_id, cb.id, m.status, m.attempts, m.updated_at
             from public.conversation_batches cb
             join public.members u on u.user_id = cb.user_id and u.withdrawn_at is null
             join public.privacy_consents c on c.user_id = cb.user_id
@@ -31,10 +32,8 @@ public interface ConversationMemoryJpaRepository extends JpaRepository<Conversat
               and exists (
                 select 1 from public.conversation_messages t
                 where t.user_id = cb.user_id and t.batch_id = cb.id and t.created_at > :keptAfter)
-            order by coalesce(m.updated_at, cb.created_at), cb.user_id, cb.id
-            limit :limit""", nativeQuery = true)
-    List<Object[]> findCandidateBatches(@Param("maxAttempts") int maxAttempts, @Param("keptAfter") Instant keptAfter,
-            @Param("limit") int limit);
+            order by coalesce(m.updated_at, cb.created_at), cb.user_id, cb.id""", nativeQuery = true)
+    List<Object[]> findCandidateBatches(@Param("maxAttempts") int maxAttempts, @Param("keptAfter") Instant keptAfter);
 
     // 서버가 요약 도중 꺼지는 등으로 처리 중에 멈춘 마지막 시도를 실패로 끝낸다(더 시도하지 않음)
     @Modifying

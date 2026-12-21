@@ -22,8 +22,8 @@ public class FakeConversationMemoryService implements ConversationMemoryService 
     }
 
     @Override
-    public List<CandidateBatchResult> findCandidateBatches(int limit) {
-        calls.add("findCandidateBatches");
+    public List<CandidateBatchResult> findDueBatches(int limit) {
+        calls.add("findDueBatches");
         return List.of();
     }
 

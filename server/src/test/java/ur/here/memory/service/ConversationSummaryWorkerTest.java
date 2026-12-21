@@ -61,7 +61,7 @@ class ConversationSummaryWorkerTest {
             worker.run();
 
             // then
-            assertThat(service.calls()).containsExactly("failStuck", "findCandidateBatches");
+            assertThat(service.calls()).containsExactly("failStuck", "findDueBatches");
         }
     }
 

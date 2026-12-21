@@ -38,8 +38,6 @@ public class ConversationSummaryWorker {
 
     /** 한 번에 요약하는 묶음 수 */
     static final int BATCH_LIMIT = 2;
-    /** 한 번에 살펴보는 후보 수(아직 차례가 아닌 후보를 건너뛰고도 BATCH_LIMIT을 채울 만큼) */
-    static final int CANDIDATE_LIMIT = 20;
     /** 묶음 하나의 AI 호출(요약 + 임베딩) 제한 시간. 처리 제한 시간 2분 안에 저장까지 끝나게 */
     static final Duration AI_TIMEOUT = Duration.ofSeconds(45);
     /** 한 번에 요약할 수 있는 원문 수와 AI 입력 글자 수(Next와 같음). 넘으면 실패로 남긴다 */
@@ -64,7 +62,7 @@ public class ConversationSummaryWorker {
     private final JsonMapper jsonMapper;
     private final Clock clock;
 
-    /** 멈춘 행을 정리하고, 후보를 앞에서부터 요약해 보다가 2개를 시작하면 멈춘다 */
+    /** 멈춘 행을 정리하고, 차례인 묶음을 하나씩 요약한다 */
     public void run() {
         // 키가 없으면 요약을 시작하기 전에 멈춘다(시작한 뒤 실패하면 다섯 번의 시도를 헛되이 쓴다)
         if (!aiClient.isConfigured()) {
@@ -80,33 +78,26 @@ public class ConversationSummaryWorker {
         if (stuck > 0) {
             log.info("[대화 요약] 멈춘 요약을 실패로 정리 count={}", stuck);
         }
-        // 후보를 넉넉히 받고, 실제로 차례인지는 하나씩 시작해 보며 확인한다
-        List<CandidateBatchResult> candidates = conversationMemoryService.findCandidateBatches(CANDIDATE_LIMIT);
+        List<CandidateBatchResult> batches = conversationMemoryService.findDueBatches(BATCH_LIMIT);
         // 앞 묶음의 AI를 기다리는 동안 뒤 묶음의 2분이 흐르지 않게, 요약 시작은 처리 직전에 하나씩 한다
-        int started = 0;
-        for (CandidateBatchResult candidate : candidates) {
-            if (started >= BATCH_LIMIT) {
-                break;
-            }
-            if (summarize(candidate)) {
-                started++;
-            }
+        for (CandidateBatchResult batch : batches) {
+            summarize(batch);
         }
     }
 
-    /** 묶음 하나: 요약 시작 → 요약 → 임베딩 → 저장. 시작한 뒤 실패하면 실패로 남겨 나중에 다시 시도하게 한다. 시작했으면 true(차례가 아니면 false) */
-    private boolean summarize(CandidateBatchResult batch) {
+    /** 묶음 하나: 요약 시작 → 요약 → 임베딩 → 저장. 시작한 뒤 실패하면 실패로 남겨 나중에 다시 시도하게 한다 */
+    private void summarize(CandidateBatchResult batch) {
         // 1. 요약 시작("처리 중" 표시). 짧은 트랜잭션
         Optional<SummaryJobResult> claimed;
         try {
             claimed = conversationMemoryService.claim(batch.getUserId(), batch.getBatchId());
         } catch (RuntimeException e) {
             log.error("[대화 요약] 시작 실패 cause={}", BusinessException.causeOf(e));
-            return false;
+            return;
         }
-        // 동의가 없거나, 아직 다시 시작할 때가 아니거나, 원문이 없으면 건너뛴다
+        // 그새 동의가 철회됐거나, 다른 곳이 시작했거나, 원문이 없어졌으면 건너뛴다
         if (claimed.isEmpty()) {
-            return false;
+            return;
         }
         SummaryJobResult job = claimed.get();
         try {
@@ -128,7 +119,6 @@ public class ConversationSummaryWorker {
             log.warn("[대화 요약] 실패 cause={}", BusinessException.causeOf(e));
             failQuietly(job);
         }
-        return true;
     }
 
     /** 원문을 풀어 AI에 요약을 받는다. 요약은 앞뒤 공백을 지운 1~850자 */

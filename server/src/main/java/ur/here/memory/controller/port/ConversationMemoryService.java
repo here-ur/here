@@ -14,8 +14,8 @@ public interface ConversationMemoryService {
     /** 시도를 다 쓰고 멈춘 처리 중 행을 실패로 정리한다. 정리한 수를 돌려준다 */
     int failStuck();
 
-    /** 요약 후보를 오래 기다린 순서로 limit개. 실제로 차례인지는 claim이 판단한다 */
-    List<CandidateBatchResult> findCandidateBatches(int limit);
+    /** 지금 요약할 차례인 묶음을 오래 기다린 순서로 limit개(이관 전과 같은 결과) */
+    List<CandidateBatchResult> findDueBatches(int limit);
 
     /** 묶음 하나의 요약을 시작한다("처리 중"으로 표시, 2분 유효). 그새 차례가 아니게 됐으면 비어 있다 */
     Optional<SummaryJobResult> claim(UUID userId, UUID batchId);

@@ -1,6 +1,8 @@
 package ur.here.memory.infrastructure;
 
+import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -9,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import ur.here.memory.domain.ConversationMemory;
 import ur.here.memory.domain.dto.CandidateBatchResult;
+import ur.here.memory.domain.enums.MemoryStatus;
 import ur.here.memory.infrastructure.jpa.ConversationMemoryJpaRepository;
 import ur.here.memory.service.port.ConversationMemoryRepository;
 
@@ -21,13 +24,13 @@ class ConversationMemoryRepositoryImpl implements ConversationMemoryRepository {
 
     private final ConversationMemoryJpaRepository conversationMemoryJpaRepository;
 
-    /** 요약 후보 */
+    /** 요약 후보와 기억 행 상태 */
     @Override
-    public List<CandidateBatchResult> findCandidateBatches(int maxAttempts, Instant messagesKeptAfter, int limit) {
-        List<Object[]> rows = conversationMemoryJpaRepository.findCandidateBatches(maxAttempts, messagesKeptAfter, limit);
+    public List<CandidateBatchResult> findCandidateBatches(int maxAttempts, Instant messagesKeptAfter) {
+        List<Object[]> rows = conversationMemoryJpaRepository.findCandidateBatches(maxAttempts, messagesKeptAfter);
         List<CandidateBatchResult> batches = new ArrayList<>();
         for (Object[] row : rows) {
-            batches.add(CandidateBatchResult.of((UUID) row[0], (UUID) row[1]));
+            batches.add(toCandidate(row));
         }
         return batches;
     }
@@ -86,5 +89,30 @@ class ConversationMemoryRepositoryImpl implements ConversationMemoryRepository {
             literal.append(embedding[i]);
         }
         return literal.append(']').toString();
+    }
+
+    /** 행 → 후보. 기억 행이 없으면(처음) 상태 열이 비어 있다 */
+    private static CandidateBatchResult toCandidate(Object[] row) {
+        UUID userId = (UUID) row[0];
+        UUID batchId = (UUID) row[1];
+        if (row[2] == null) {
+            return CandidateBatchResult.firstTime(userId, batchId);
+        }
+        String statusValue = ((String) row[2]).toUpperCase();
+        MemoryStatus status = MemoryStatus.valueOf(statusValue);
+        int attempts = ((Number) row[3]).intValue();
+        Instant lastTriedAt = toInstant(row[4]);
+        return CandidateBatchResult.tried(userId, batchId, status, attempts, lastTriedAt);
+    }
+
+    /** 드라이버가 돌려주는 시각 형식을 Instant로 */
+    private static Instant toInstant(Object value) {
+        if (value instanceof Instant instant) {
+            return instant;
+        }
+        if (value instanceof OffsetDateTime offsetDateTime) {
+            return offsetDateTime.toInstant();
+        }
+        return ((Timestamp) value).toInstant();
     }
 }

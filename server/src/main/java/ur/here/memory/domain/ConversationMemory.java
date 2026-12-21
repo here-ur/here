@@ -129,6 +129,11 @@ public class ConversationMemory {
 
     /** 지금 다시 요약할 때인지: 횟수가 남았고, 처리 중이면 제한 시간이 지났고, 실패면 기다릴 시간이 지났다 */
     public boolean isRetryDue(Instant now) {
+        return isRetryDue(status, attempts, updatedAt, now);
+    }
+
+    /** 같은 규칙을 행 값만으로 판단한다(요약 후보를 고를 때 엔티티를 읽지 않고 쓴다) */
+    public static boolean isRetryDue(MemoryStatus status, int attempts, Instant updatedAt, Instant now) {
         if (attempts >= MAX_ATTEMPTS) {
             return false;
         }

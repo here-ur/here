@@ -188,10 +188,10 @@ class ConversationSummaryDbTest {
         insertMessage(withdrawn, batch, "user", "안녕", minutesAgo(10));
 
         // when
-        List<CandidateBatchResult> candidates = conversationMemoryService.findCandidateBatches(10);
+        List<CandidateBatchResult> due = conversationMemoryService.findDueBatches(10);
 
         // then
-        assertThat(candidates).isEmpty();
+        assertThat(due).isEmpty();
     }
 
     @Test
@@ -202,10 +202,10 @@ class ConversationSummaryDbTest {
         ADMIN.sql("update public.privacy_consents set revoked_at = now() where user_id = :u").param("u", userId).update();
 
         // when
-        List<CandidateBatchResult> candidates = conversationMemoryService.findCandidateBatches(10);
+        List<CandidateBatchResult> due = conversationMemoryService.findDueBatches(10);
 
         // then
-        assertThat(candidates).isEmpty();
+        assertThat(due).isEmpty();
     }
 
     @Test
@@ -219,10 +219,10 @@ class ConversationSummaryDbTest {
         insertMessage(userId, batch, "user", "안녕", minutesAgo(10));
 
         // when
-        List<CandidateBatchResult> candidates = conversationMemoryService.findCandidateBatches(10);
+        List<CandidateBatchResult> due = conversationMemoryService.findDueBatches(10);
 
         // then
-        assertThat(candidates).isEmpty();
+        assertThat(due).isEmpty();
     }
 
     @Test
@@ -233,10 +233,10 @@ class ConversationSummaryDbTest {
         insertMessage(userId, batch, "user", "오래된 말", expired);
 
         // when
-        List<CandidateBatchResult> candidates = conversationMemoryService.findCandidateBatches(10);
+        List<CandidateBatchResult> due = conversationMemoryService.findDueBatches(10);
 
         // then
-        assertThat(candidates).isEmpty();
+        assertThat(due).isEmpty();
     }
 
     @Test
@@ -293,6 +293,24 @@ class ConversationSummaryDbTest {
     }
 
     @Test
+    void 실패해서_기다리는_묶음이_많아도_차례인_새_묶음을_고른다() {
+        // given: 장애로 실패해 2시간을 기다리는 묶음 30개(더 오래됨) + 오늘 새로 생긴 묶음 하나
+        for (int i = 0; i < 30; i++) {
+            UUID waiting = insertBatch(userId);
+            insertMessage(userId, waiting, "user", "기다리는 말 " + i, minutesAgo(120));
+            insertMemory(userId, waiting, "failed", 4, minutesAgo(60));
+        }
+        UUID fresh = insertBatch(userId);
+        insertMessage(userId, fresh, "user", "새 말", minutesAgo(1));
+
+        // when
+        List<CandidateBatchResult> due = conversationMemoryService.findDueBatches(2);
+
+        // then: 기다리는 묶음은 건너뛰고 새 묶음을 고른다(이관 전과 같은 결과)
+        assertThat(due).extracting(CandidateBatchResult::getBatchId).containsExactly(fresh);
+    }
+
+    @Test
     void 다섯_번_실패한_묶음은_더_요약하지_않는다() {
         // given
         UUID batch = insertBatch(userId);
@@ -300,10 +318,10 @@ class ConversationSummaryDbTest {
         insertMemory(userId, batch, "failed", 5, Instant.now().minus(Duration.ofDays(1)));
 
         // when
-        List<CandidateBatchResult> candidates = conversationMemoryService.findCandidateBatches(10);
+        List<CandidateBatchResult> due = conversationMemoryService.findDueBatches(10);
 
         // then
-        assertThat(candidates).isEmpty();
+        assertThat(due).isEmpty();
     }
 
     @Test

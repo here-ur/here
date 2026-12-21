@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ur.here.common.crypto.EncryptedField;
@@ -31,6 +33,9 @@ public class ConversationMemoryServiceImpl implements ConversationMemoryService 
 
     /** 요약할 묶음 앞에서 맥락으로 함께 보내는 원문 수 */
     static final int CONTEXT_MESSAGES = 2;
+    /** 요약 후보가 이보다 많으면 경고 로그(장애로 실패가 쌓였거나 규모가 커짐) */
+    static final int CANDIDATE_WARNING = 1_000;
+    private static final Logger log = LoggerFactory.getLogger(ConversationMemoryServiceImpl.class);
 
     private final ConversationMemoryRepository conversationMemoryRepository;
     private final ConversationRepository conversationRepository;
@@ -47,13 +52,27 @@ public class ConversationMemoryServiceImpl implements ConversationMemoryService 
         return conversationMemoryRepository.failStuck(ConversationMemory.MAX_ATTEMPTS, leaseEnded);
     }
 
-    /** 요약 후보 */
+    /** 지금 요약할 차례인 묶음: 후보를 전부 받아 ConversationMemory 규칙으로 거르고, 오래 기다린 순서로 limit개 */
     @Override
     @Transactional(readOnly = true)
-    public List<CandidateBatchResult> findCandidateBatches(int limit) {
+    public List<CandidateBatchResult> findDueBatches(int limit) {
         Instant now = clock.instant();
         Instant keptAfter = ConversationMessage.keptAfter(now);
-        return conversationMemoryRepository.findCandidateBatches(ConversationMemory.MAX_ATTEMPTS, keptAfter, limit);
+        List<CandidateBatchResult> candidates = conversationMemoryRepository.findCandidateBatches(ConversationMemory.MAX_ATTEMPTS, keptAfter);
+        // 평소엔 거의 0개. 많아지면 장애로 실패가 쌓였거나 규모가 커진 것이라 알아챌 수 있게 남긴다
+        if (candidates.size() > CANDIDATE_WARNING) {
+            log.warn("[대화 요약] 요약 후보가 많음 count={}", candidates.size());
+        }
+        List<CandidateBatchResult> due = new ArrayList<>();
+        for (CandidateBatchResult candidate : candidates) {
+            if (due.size() >= limit) {
+                break;
+            }
+            if (candidate.isDue(now)) {
+                due.add(candidate);
+            }
+        }
+        return due;
     }
 
     /** 묶음 하나의 요약을 시작한다: 동의·원문·차례를 다시 확인하고, 기억 행을 새로 만들거나 다시 시도로 바꾼 뒤 원문(암호문)을 돌려준다 */
@@ -67,7 +86,7 @@ public class ConversationMemoryServiceImpl implements ConversationMemoryService 
             return Optional.empty();
         }
 
-        // 이 묶음의 기억 행을 잠그고, 다시 시작할 때가 아니면 그만둔다(후보 쿼리는 이걸 거르지 않음)
+        // 이 묶음의 기억 행을 잠그고, 그새 다른 곳이 시작했거나 다시 시작할 때가 아니면 그만둔다
         Instant now = clock.instant();
         String sourceKey = ConversationMemory.sourceKeyOfBatch(batchId);
         Optional<ConversationMemory> existing = conversationMemoryRepository.findWithLockBySourceKey(userId, sourceKey);
