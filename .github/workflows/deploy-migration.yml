@@ -67,7 +67,20 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # 홈서버는 최신 태그(migration-latest)를 보고, 이미지에 붙은 커밋 태그(revision)로 새 버전인지 판단한다
+      # DB 구조 변경 이미지를 먼저 올린다. 홈서버는 서버 이미지의 최신 태그(migration-latest)를 보고 새 버전을 알아채므로,
+      # 서버 이미지가 먼저 올라가면 DB 이미지가 아직 없는 순간에 배포를 시작해 실패할 수 있다(2026-12-18에 실제로 일어남)
+      - name: DB 구조 변경 이미지
+        uses: docker/build-push-action@v7
+        with:
+          context: server
+          file: server/migrate.Dockerfile
+          platforms: linux/arm64
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/here-migrate:${{ env.TAG }}
+            ${{ env.REGISTRY }}/here-migrate:migration-latest
+          labels: org.opencontainers.image.revision=${{ env.TAG }}
+      # 홈서버는 이 이미지의 최신 태그(migration-latest)와 커밋 태그(revision)로 새 버전인지 판단한다. 그래서 맨 마지막에 올린다
       - name: 서버 이미지
         uses: docker/build-push-action@v7
         with:
@@ -80,14 +93,3 @@ jobs:
           labels: org.opencontainers.image.revision=${{ env.TAG }}
           cache-from: type=gha,scope=here-api
           cache-to: type=gha,mode=max,scope=here-api
-      - name: DB 구조 변경 이미지
-        uses: docker/build-push-action@v7
-        with:
-          context: server
-          file: server/migrate.Dockerfile
-          platforms: linux/arm64
-          push: true
-          tags: |
-            ${{ env.REGISTRY }}/here-migrate:${{ env.TAG }}
-            ${{ env.REGISTRY }}/here-migrate:migration-latest
-          labels: org.opencontainers.image.revision=${{ env.TAG }}
