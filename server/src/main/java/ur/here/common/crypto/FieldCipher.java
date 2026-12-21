@@ -1,6 +1,5 @@
-package ur.here.common.service.port;
+package ur.here.common.crypto;
 
-import ur.here.common.domain.EncryptedField;
 
 /**
  * DB에 넣는 민감한 값(대화 원문, 기억 요약)의 암호화. 형식은 Next와 같아 같은 행을 서로 읽을 수 있다(docs/ENCRYPTION.md).

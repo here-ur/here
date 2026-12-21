@@ -1,8 +1,6 @@
-package ur.here.common.infrastructure;
+package ur.here.common.crypto;
 
 import java.util.Map;
-import ur.here.common.config.CryptoProperties;
-import ur.here.common.service.port.FieldCipher;
 
 /**
  * 테스트용 암호화. docs/ENCRYPTION.md의 고정 테스트 벡터 키(Next 테스트와 같음)를 쓴다.

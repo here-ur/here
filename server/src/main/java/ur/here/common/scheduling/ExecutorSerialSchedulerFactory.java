@@ -1,11 +1,10 @@
-package ur.here.common.infrastructure;
+package ur.here.common.scheduling;
 
 import java.time.Duration;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import org.springframework.stereotype.Component;
-import ur.here.common.service.port.SerialScheduler;
 
 /**
  * 감시자마다 가상 스레드 하나로 이벤트·타이머를 차례로 처리한다(감시자가 끝나면 함께 정리).

@@ -1,9 +1,7 @@
-package ur.here.common.infrastructure;
+package ur.here.common.ai;
 
 import java.time.Clock;
 import tools.jackson.databind.json.JsonMapper;
-import ur.here.common.config.AiProperties;
-import ur.here.common.service.port.AiClient;
 
 /**
  * 가짜 AI 서버에 붙는 테스트용 AI 호출.

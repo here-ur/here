@@ -1,4 +1,4 @@
-package ur.here.common.service.port;
+package ur.here.common.scheduling;
 
 import java.time.Duration;
 

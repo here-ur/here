@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
-import ur.here.common.service.port.SerialScheduler;
+import ur.here.common.scheduling.SerialScheduler;
 
 /**
  * 가짜 실행기. 할 일은 줄을 세워 두었다가 runPending()/advance()에서 차례로 실행한다(실제와 같이 한 줄로).

@@ -1,8 +1,7 @@
-package ur.here.common.service.port;
+package ur.here.common.ai;
 
 import java.time.Duration;
 import tools.jackson.databind.JsonNode;
-import ur.here.common.domain.StructuredRequest;
 
 /**
  * AI 호출(Runyour). 요약·분석은 JSON 스키마에 맞는 답으로, 검색용 숫자는 임베딩으로 받는다.

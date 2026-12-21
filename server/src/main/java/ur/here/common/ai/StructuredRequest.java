@@ -1,10 +1,9 @@
-package ur.here.common.domain;
+package ur.here.common.ai;
 
 import java.util.Map;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import ur.here.common.domain.enums.ReasoningEffort;
 
 /**
  * JSON 스키마에 맞는 답을 받는 AI 요청.

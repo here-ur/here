@@ -1,4 +1,4 @@
-package ur.here.common.infrastructure;
+package ur.here.common.crypto;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -16,11 +16,8 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
-import ur.here.common.config.CryptoProperties;
-import ur.here.common.domain.EncryptedField;
 import ur.here.common.exception.BusinessException;
 import ur.here.common.exception.ErrorCode;
-import ur.here.common.service.port.FieldCipher;
 
 /**
  * AES-256-GCM 암호화. 저장값은 base64(iv 12바이트 ‖ 암호문 ‖ 태그 16바이트)로 Next(field-cipher.ts)와 같다.

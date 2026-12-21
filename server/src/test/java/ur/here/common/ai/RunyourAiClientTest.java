@@ -1,4 +1,4 @@
-package ur.here.common.infrastructure;
+package ur.here.common.ai;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -12,11 +12,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
-import ur.here.common.domain.StructuredRequest;
-import ur.here.common.domain.enums.ReasoningEffort;
 import ur.here.common.exception.BusinessException;
 import ur.here.common.exception.ErrorCode;
-import ur.here.common.service.port.AiClient;
 
 class RunyourAiClientTest {
 

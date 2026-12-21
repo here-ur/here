@@ -1,4 +1,4 @@
-package ur.here.common.infrastructure;
+package ur.here.common.ai;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -19,11 +19,8 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
-import ur.here.common.config.AiProperties;
-import ur.here.common.domain.StructuredRequest;
 import ur.here.common.exception.BusinessException;
 import ur.here.common.exception.ErrorCode;
-import ur.here.common.service.port.AiClient;
 
 /**
  * Runyour 호출(Next의 memory.ts·context-model.ts와 같은 요청·검사).

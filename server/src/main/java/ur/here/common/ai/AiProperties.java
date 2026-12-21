@@ -1,4 +1,4 @@
-package ur.here.common.config;
+package ur.here.common.ai;
 
 import lombok.Getter;
 import org.springframework.boot.context.properties.ConfigurationProperties;

@@ -1,4 +1,4 @@
-package ur.here.common.infrastructure;
+package ur.here.common.ai;
 
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;

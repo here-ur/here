@@ -17,14 +17,16 @@ src/main/java/ur/here/
       enums/            상태 값 (VoiceCallState)
     infrastructure/     service/port 구현 (VoiceCallRepositoryImpl, OpenAiLiveSessionObserver)
       jpa/              Spring Data JPA 저장소
-  common/               모든 도메인이 같이 쓰는 기반
+  common/               모든 도메인이 같이 쓰는 기반. 계층이 아니라 기능별로 묶는다(아래)
     security/           로그인 토큰 검증, 회원·탈퇴 확인, AuthenticatedMember
     exception/          ErrorCode, BusinessException, GlobalExceptionHandler
     config/             Clock(DB와 같은 마이크로초 단위), 스케줄러 설정
-    domain/             공통 값 (EncryptedField, StructuredRequest)
-    service/port/       공통 포트 (SerialScheduler: 타이머, FieldCipher: 대화 암호화, AiClient: AI 호출)
-    infrastructure/     타이머 구현, AES-256-GCM 암호화, Runyour 호출
+    crypto/             대화 암호화: FieldCipher(포트), AesGcmFieldCipher(구현), EncryptedField, CryptoProperties
+    ai/                 AI 호출: AiClient(포트), RunyourAiClient(구현), StructuredRequest, AiProperties
+    scheduling/         타이머: SerialScheduler(포트), ExecutorSerialSchedulerFactory(구현)
 ```
+
+`common`은 업무 도메인이 없는 기술 도구 모음이라 **기능별 폴더**에 포트·구현·설정·값을 함께 둔다(한 기능을 보려고 네 폴더를 오가지 않게). 구현 클래스는 package-private로 둬서 밖에서는 포트(인터페이스)만 보인다.
 
 의존 방향: `controller(진입점) → controller/port(서비스 인터페이스) ← service → service/port ← infrastructure`, 그리고 모두 `domain`을 쓴다.
 - `domain`은 다른 계층을 import하지 않는다(JPA 매핑 어노테이션만 예외).

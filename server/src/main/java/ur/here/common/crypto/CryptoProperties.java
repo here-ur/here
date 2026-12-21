@@ -1,4 +1,4 @@
-package ur.here.common.config;
+package ur.here.common.crypto;
 
 import java.util.Map;
 import lombok.Getter;

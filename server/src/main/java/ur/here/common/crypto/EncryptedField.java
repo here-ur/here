@@ -1,4 +1,4 @@
-package ur.here.common.domain;
+package ur.here.common.crypto;
 
 import lombok.AccessLevel;
 import lombok.EqualsAndHashCode;

@@ -1,4 +1,4 @@
-package ur.here.common.infrastructure;
+package ur.here.common.crypto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -6,8 +6,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.Base64;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import ur.here.common.config.CryptoProperties;
-import ur.here.common.domain.EncryptedField;
 import ur.here.common.exception.BusinessException;
 import ur.here.common.exception.ErrorCode;
 

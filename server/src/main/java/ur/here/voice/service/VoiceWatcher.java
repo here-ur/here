@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import ur.here.common.service.port.SerialScheduler;
+import ur.here.common.scheduling.SerialScheduler;
 import ur.here.voice.controller.port.VoiceWatchService;
 import ur.here.voice.domain.dto.CallCheckResult;
 import ur.here.voice.domain.dto.WatchTargetResult;

@@ -9,7 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import ur.here.common.service.port.SerialScheduler;
+import ur.here.common.scheduling.SerialScheduler;
 import ur.here.voice.controller.port.VoiceWatchService;
 import ur.here.voice.domain.dto.WatchTargetResult;
 import ur.here.voice.service.VoiceWatcher;
