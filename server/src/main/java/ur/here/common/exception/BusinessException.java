@@ -20,4 +20,12 @@ public class BusinessException extends RuntimeException {
         super(errorCode.name(), cause);
         this.errorCode = errorCode;
     }
+
+    /** 로그에 남길 원인: 우리 예외면 오류 코드, 아니면 예외 종류(메시지에는 회원 ID 같은 값이 섞일 수 있어 남기지 않음) */
+    public static String causeOf(Throwable e) {
+        if (e instanceof BusinessException business) {
+            return business.getErrorCode().name();
+        }
+        return e.getClass().getSimpleName();
+    }
 }

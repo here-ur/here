@@ -14,6 +14,7 @@ import ur.here.voice.controller.port.VoiceWatchService;
 import ur.here.voice.domain.dto.WatchTargetResult;
 import ur.here.voice.service.VoiceWatcher;
 import ur.here.voice.service.port.LiveSessionObserver;
+import ur.here.common.exception.BusinessException;
 
 /**
  * 안전망: 10초마다 지켜보는 감시자가 없는 열린 통화를 찾아 감시자를 붙인다.
@@ -51,7 +52,7 @@ class VoiceWatchScheduler {
     void watchUnattended() {
         int room = maxWatchers - runningWatchers.get();
         if (room <= 0) {
-            log.warn("voice watchers at limit ({}), skipping this round", maxWatchers);
+            log.warn("[음성 감시] 동시 감시 한도라 이번 차례 건너뜀 max={}", maxWatchers);
             return;
         }
         int limit = Math.min(CLAIM_LIMIT, room);
@@ -59,7 +60,7 @@ class VoiceWatchScheduler {
             List<WatchTargetResult> targets = voiceWatchService.claimUnwatched(limit);
             targets.forEach(this::launch);
         } catch (RuntimeException e) {
-            log.error("voice watch claim failed ({})", e.getClass().getSimpleName());
+            log.error("[음성 감시] 시작 실패 cause={}", BusinessException.causeOf(e));
         }
     }
 
@@ -68,9 +69,9 @@ class VoiceWatchScheduler {
     void deleteOldWatches() {
         try {
             int deleted = voiceWatchService.deleteOldWatches();
-            log.info("old voice watches deleted: {}", deleted);
+            log.info("[음성 감시] 오래된 감시 기록 삭제 count={}", deleted);
         } catch (RuntimeException e) {
-            log.error("old voice watch cleanup failed ({})", e.getClass().getSimpleName());
+            log.error("[음성 감시] 감시 기록 정리 실패 cause={}", BusinessException.causeOf(e));
         }
     }
 

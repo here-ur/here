@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import ur.here.member.controller.port.MemberService;
+import ur.here.common.exception.BusinessException;
 
 /**
  * 탈퇴 정리 일정(예전 DB 크론 here-withdrawal-finalize, here-withdrawn-purge).
@@ -25,9 +26,9 @@ class MemberCleanupScheduler {
     void finalizeWithdrawals() {
         try {
             int banned = memberService.finalizeWithdrawals();
-            log.info("withdrawals finalized: {}", banned);
+            log.info("[탈퇴 확정] 로그인 차단 count={}", banned);
         } catch (RuntimeException e) {
-            log.error("withdrawal finalize failed ({})", e.getClass().getSimpleName());
+            log.error("[탈퇴 확정] 실패 cause={}", BusinessException.causeOf(e));
         }
     }
 
@@ -36,9 +37,9 @@ class MemberCleanupScheduler {
     void deleteExpiredWithdrawnMembers() {
         try {
             int deleted = memberService.deleteExpiredWithdrawnMembers();
-            log.info("withdrawn members deleted: {}", deleted);
+            log.info("[탈퇴 회원 삭제] 삭제 count={}", deleted);
         } catch (RuntimeException e) {
-            log.error("withdrawn member purge failed ({})", e.getClass().getSimpleName());
+            log.error("[탈퇴 회원 삭제] 실패 cause={}", BusinessException.causeOf(e));
         }
     }
 }

@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import ur.here.report.controller.port.ActivityService;
+import ur.here.common.exception.BusinessException;
 
 /**
  * 활동 기록 정리 일정(예전 DB 크론 here-activity-retention).
@@ -25,9 +26,9 @@ class ActivityCleanupScheduler {
     void deleteExpiredActivity() {
         try {
             int deleted = activityService.deleteExpiredActivity();
-            log.info("expired activity days deleted: {}", deleted);
+            log.info("[활동 기록 정리] 삭제 count={}", deleted);
         } catch (RuntimeException e) {
-            log.error("activity cleanup failed ({})", e.getClass().getSimpleName());
+            log.error("[활동 기록 정리] 실패 cause={}", BusinessException.causeOf(e));
         }
     }
 }

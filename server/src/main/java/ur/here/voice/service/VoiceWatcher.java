@@ -13,6 +13,7 @@ import ur.here.voice.controller.port.VoiceWatchService;
 import ur.here.voice.domain.dto.CallCheckResult;
 import ur.here.voice.domain.dto.WatchTargetResult;
 import ur.here.voice.service.port.LiveSessionObserver;
+import ur.here.common.exception.BusinessException;
 
 /**
  * 통화 하나를 끝까지 지키는 감시자. OpenAI에 지켜보기 전용으로 붙어서
@@ -288,12 +289,12 @@ public final class VoiceWatcher {
             return;
         }
         // 원인 종류만 남긴다(통화·회원 ID나 대화 내용은 남기지 않음)
-        log.warn("voice watch failed: {}", reason);
+        log.warn("[음성 감시] 감시 실패 reason={}", reason);
         try {
             voiceWatchService.fail(target.getWatchId(), target.getCallId());
         } catch (RuntimeException e) {
             // 기록하지 못해도 하트비트가 끊겨 다음 감시자가 다시 맡는다
-            log.warn("voice watch fail record failed ({})", e.getClass().getSimpleName());
+            log.warn("[음성 감시] 실패 기록 못 함 cause={}", BusinessException.causeOf(e));
         }
         end();
     }

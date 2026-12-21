@@ -24,7 +24,7 @@ public class GlobalExceptionHandler {
         ErrorCode code = e.getErrorCode();
         if (code.getStatus().is5xxServerError()) {
             // 원인 메시지에는 쿼리 값(회원 ID 등)이 들어갈 수 있어 오류 코드와 원인 종류만 남긴다
-            log.error("{} ({})", code, causeType(e));
+            log.error("[요청 오류] code={} cause={}", code, causeType(e));
         }
         return respond(code);
     }
@@ -46,7 +46,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ErrorResponse> handleUnexpected(Exception e) {
-        log.error("{} ({})", ErrorCode.INTERNAL_ERROR, causeType(e), e);
+        log.error("[요청 오류] 예상 못 한 오류 code={} cause={}", ErrorCode.INTERNAL_ERROR, causeType(e), e);
         return respond(ErrorCode.INTERNAL_ERROR);
     }
 

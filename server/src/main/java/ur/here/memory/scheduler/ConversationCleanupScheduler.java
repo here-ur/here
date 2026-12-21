@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import ur.here.memory.controller.port.ConversationService;
+import ur.here.common.exception.BusinessException;
 
 /**
  * 대화 원문 정리 일정(예전 DB 크론 here-conversation-retention).
@@ -25,9 +26,9 @@ class ConversationCleanupScheduler {
     void deleteExpiredMessages() {
         try {
             int deleted = conversationService.deleteExpiredMessages();
-            log.info("expired conversation messages deleted: {}", deleted);
+            log.info("[대화 원문 정리] 삭제 count={}", deleted);
         } catch (RuntimeException e) {
-            log.error("conversation cleanup failed ({})", e.getClass().getSimpleName());
+            log.error("[대화 원문 정리] 실패 cause={}", BusinessException.causeOf(e));
         }
     }
 }
