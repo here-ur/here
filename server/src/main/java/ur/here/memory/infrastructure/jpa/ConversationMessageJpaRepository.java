@@ -1,6 +1,7 @@
 package ur.here.memory.infrastructure.jpa;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -26,4 +27,24 @@ public interface ConversationMessageJpaRepository extends JpaRepository<Conversa
               select 1 from public.conversation_messages m
               where m.user_id = b.user_id and m.batch_id = b.id)""", nativeQuery = true)
     int deleteEmptyBatches();
+
+    // 요약할 묶음의 원문(보관 기간 안), 말한 순서대로
+    @Query(value = """
+            select * from public.conversation_messages
+            where user_id = :userId and batch_id = :batchId and created_at > :keptAfter
+            order by created_at, id""", nativeQuery = true)
+    List<ConversationMessage> findBatchMessages(@Param("userId") UUID userId, @Param("batchId") UUID batchId,
+            @Param("keptAfter") Instant keptAfter);
+
+    // 묶음의 첫 원문보다 앞선 다른 묶음의 원문(보관 기간 안) 중 가장 최근 것부터 limit개
+    @Query(value = """
+            select * from public.conversation_messages
+            where user_id = :userId and batch_id <> :batchId and created_at > :keptAfter
+              and created_at < (
+                select min(created_at) from public.conversation_messages
+                where user_id = :userId and batch_id = :batchId)
+            order by created_at desc, id desc
+            limit :limit""", nativeQuery = true)
+    List<ConversationMessage> findLatestMessagesBefore(@Param("userId") UUID userId, @Param("batchId") UUID batchId,
+            @Param("keptAfter") Instant keptAfter, @Param("limit") int limit);
 }

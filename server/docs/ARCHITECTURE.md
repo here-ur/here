@@ -26,6 +26,8 @@ src/main/java/ur/here/
     scheduling/         타이머: SerialScheduler(포트), ExecutorSerialSchedulerFactory(구현)
 ```
 
+AI 지시문(요약·정리 등 백엔드용)은 코드 문자열이 아니라 `src/main/resources/prompts/*.md` 파일에 둔다. `PromptText.load`가 마크다운처럼 읽는다(줄바꿈 한 번은 이어 쓰기, 빈 줄은 문단 나눔). 지시문마다 버전 상수를 두고, 파일을 고치면 버전을 올리라고 테스트가 알려 준다(예: `ConversationSummaryWorkerTest`). 호야 캐릭터 대화 지시문은 저장소 루트의 `prompts/`(Next와 공용)라 따로다.
+
 `common`은 업무 도메인이 없는 기술 도구 모음이라 **기능별 폴더**에 포트·구현·설정·값을 함께 둔다(한 기능을 보려고 네 폴더를 오가지 않게). 구현 클래스는 package-private로 둬서 밖에서는 포트(인터페이스)만 보인다.
 
 의존 방향: `controller(진입점) → controller/port(서비스 인터페이스) ← service → service/port ← infrastructure`, 그리고 모두 `domain`을 쓴다.

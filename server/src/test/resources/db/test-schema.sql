@@ -123,3 +123,49 @@ alter table public.conversation_messages enable row level security;
 alter table public.activity_days enable row level security;
 alter table public.activity_choices enable row level security;
 alter table public.practice_events enable row level security;
+
+-- 대화 요약 작업 대상 (here-dev 복사본의 열과 제약)
+-- pgvector는 테스트 DB에 없어 같은 이름의 글자 형식으로 대신한다('[0.1,...]' 그대로 저장됨)
+create schema extensions;
+create domain extensions.vector as text;
+create table public.consent_versions (
+  version text primary key check (char_length(version) between 1 and 50),
+  covers_memory boolean not null,
+  covers_conversation boolean not null,
+  is_current boolean not null default false,
+  created_at timestamptz not null default now(),
+  check (not covers_conversation or covers_memory)
+);
+create table public.privacy_consents (
+  user_id uuid primary key references public.members(user_id) on delete cascade,
+  version text not null references public.consent_versions(version),
+  privacy_accepted boolean not null check (privacy_accepted),
+  sensitive_accepted boolean not null check (sensitive_accepted),
+  accepted_at timestamptz not null default now(),
+  revoked_at timestamptz
+);
+create table public.conversation_memories (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.members(user_id) on delete cascade,
+  source_key text not null check (source_key ~ '^[0-9a-f]{64}$'),
+  status text not null default 'pending' check (status in ('pending', 'ready', 'skipped', 'failed', 'deleted')),
+  summary text not null default '',
+  embedding extensions.vector,
+  embedding_model text not null default 'text-embedding-3-large' check (embedding_model = 'text-embedding-3-large'),
+  summary_model text,
+  prompt_version text,
+  lease uuid not null default gen_random_uuid(),
+  attempts integer not null default 1 check (attempts between 1 and 5),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  reviewed_at timestamptz,
+  nightly_reviewed_at timestamptz,
+  summary_key_version smallint not null default 0 check (summary_key_version >= 0),
+  unique (user_id, source_key),
+  check ((status = 'ready' and summary <> '' and embedding is not null) or (status <> 'ready' and summary = '' and embedding is null)),
+  check (summary = '' or (summary_key_version = 0 and char_length(summary) <= 902)
+    or (summary_key_version > 0 and char_length(summary) between 40 and 5000))
+);
+alter table public.consent_versions enable row level security;
+alter table public.privacy_consents enable row level security;
+alter table public.conversation_memories enable row level security;

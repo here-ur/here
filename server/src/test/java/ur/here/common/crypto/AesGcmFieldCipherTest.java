@@ -144,4 +144,22 @@ class AesGcmFieldCipherTest {
         // when / then
         assertThat(fromFiles.decrypt(VECTOR_CIPHER, 1, AAD_A)).isEqualTo(VECTOR_PLAIN);
     }
+
+    @Test
+    void 키가_있으면_준비된_것으로_본다() {
+        // given
+        FieldCipher cipher = TestCiphers.vectorKeys();
+
+        // when / then
+        assertThat(cipher.isConfigured()).isTrue();
+    }
+
+    @Test
+    void 키가_없으면_준비되지_않은_것으로_본다() {
+        // given
+        FieldCipher cipher = TestCiphers.withoutKeys();
+
+        // when / then
+        assertThat(cipher.isConfigured()).isFalse();
+    }
 }

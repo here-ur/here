@@ -20,4 +20,10 @@ public final class TestCiphers {
         CryptoProperties properties = new CryptoProperties(1, Map.of(1, KEY_1), HMAC_KEY);
         return new AesGcmFieldCipher(properties);
     }
+
+    /** 키가 없는 암호화(쓰면 실패) */
+    public static FieldCipher withoutKeys() {
+        CryptoProperties properties = new CryptoProperties(null, Map.of(), null);
+        return new AesGcmFieldCipher(properties);
+    }
 }

@@ -113,6 +113,17 @@ class AesGcmFieldCipher implements FieldCipher {
         }
     }
 
+    /** 키가 제대로 들어 있는지(처음 쓸 때와 같은 검사) */
+    @Override
+    public boolean isConfigured() {
+        try {
+            keys();
+            return true;
+        } catch (BusinessException e) {
+            return false;
+        }
+    }
+
     /** 키를 처음 쓸 때 한 번 읽고 검사한다. 잘못됐으면 평문으로 넘어가지 않고 실패한다 */
     private Keys keys() {
         Keys loaded = keys;

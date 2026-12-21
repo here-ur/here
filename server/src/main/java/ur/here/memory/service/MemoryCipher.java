@@ -11,7 +11,7 @@ import ur.here.memory.domain.enums.SummaryTable;
 
 /**
  * 회원 한 명의 대화 원문·기억 요약을 암호화·복호화한다(Next의 userCipher와 같은 aad).
- * aad에 회원 ID가 들어가므로, 요청한 회원(또는 작업이 맡은 행의 회원) 기준으로만 만든다.
+ * aad에 회원 ID가 들어가므로, 요청한 회원(또는 작업이 처리하는 행의 회원) 기준으로만 만든다.
  */
 public final class MemoryCipher {
 

@@ -94,6 +94,12 @@ class RunyourAiClient implements AiClient {
         return vectorOf(response);
     }
 
+    /** 키가 있는지 */
+    @Override
+    public boolean isConfigured() {
+        return !properties.getApiKey().isEmpty();
+    }
+
     /** 요약·분석 모델 이름 */
     @Override
     public String summaryModel() {

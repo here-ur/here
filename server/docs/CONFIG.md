@@ -11,6 +11,7 @@
 | `HERE_CLEANUP_ENABLED` | 오래된 기록 정리 일정(대화 원문·활동·탈퇴, 기본 켜짐. 자기 DB만 정리하고 테스트에서는 꺼짐) |
 | `spring.datasource.password`, `here.openai.api-key` | 비밀값. **파일로만** 받는다 |
 
+- 기억 작업(대화 요약 5분마다, 밤 기억 정리): `HERE_MEMORY_WORKER_ENABLED=true`일 때만 돈다(기본 꺼짐, 유료 AI라 운영 전환 때 켬). AI 키와 대화 암호화 키가 있어야 한다.
 - AI 호출(Runyour, 요약·분석·임베딩): 키는 비밀값 파일 `here.ai.api-key`. 요약 모델은 `HERE_AI_SUMMARY_MODEL`(기본 `openai/gpt-6-luna`, Next의 `MEMORY_SUMMARY_MODEL`), 주소는 `HERE_AI_BASE_URL`(기본 `https://api.runyour.ai/v1`). 없어도 서버는 뜨고 AI가 필요한 기능을 처음 쓸 때 실패한다.
 - 대화 암호화 키(비밀값 파일): `here.crypto.keys.<버전>`(base64 32바이트, 예전 버전도 남김), `here.crypto.hmac-key`, `here.crypto.current-key-version`. 형식은 Next와 같다(`docs/ENCRYPTION.md`). 없어도 서버는 뜨고 암호화가 필요한 기능을 처음 쓸 때 실패한다.
 - 비밀값은 `/run/secrets/` 아래 파일(파일 이름 = 설정 이름)로 들어온다. 로컬은 `HERE_SECRETS_DIR`로 다른 폴더를 가리킨다.

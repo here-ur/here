@@ -1,6 +1,9 @@
 package ur.here.memory.infrastructure;
 
 import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import ur.here.memory.domain.ConversationMessage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import ur.here.memory.infrastructure.jpa.ConversationMessageJpaRepository;
@@ -25,5 +28,18 @@ class ConversationRepositoryImpl implements ConversationRepository {
     @Override
     public int deleteEmptyBatches() {
         return conversationMessageJpaRepository.deleteEmptyBatches();
+    }
+
+    /** 묶음의 원문(보관 기간 안) */
+    @Override
+    public List<ConversationMessage> findBatchMessages(UUID userId, UUID batchId, Instant keptAfter) {
+        return conversationMessageJpaRepository.findBatchMessages(userId, batchId, keptAfter);
+    }
+
+    /** 묶음 바로 앞 원문. 최근 것부터 읽어 오므로 말한 순서로 뒤집는다 */
+    @Override
+    public List<ConversationMessage> findMessagesBefore(UUID userId, UUID batchId, Instant keptAfter, int limit) {
+        List<ConversationMessage> latestFirst = conversationMessageJpaRepository.findLatestMessagesBefore(userId, batchId, keptAfter, limit);
+        return latestFirst.reversed();
     }
 }

@@ -14,7 +14,7 @@ import ur.here.memory.domain.enums.MessageRole;
 
 /**
  * 계정에 저장된 대화 원문 한 줄(conversation_messages).
- * 내용(content)은 암호화돼 있어 여기서 매핑하지 않는다. 대화 API를 옮길 때 복호화 변환기와 함께 매핑한다.
+ * 내용(content)은 암호문 그대로 읽는다. 푸는 건 MemoryCipher가 한다(aad에 회원 ID가 들어가 변환기로 풀 수 없음).
  */
 @Entity
 @Table(name = "conversation_messages")
@@ -36,6 +36,9 @@ public class ConversationMessage {
 
     private MessageRole role;
 
+    /** 암호화된 내용(키 버전 0이면 예전 평문) */
+    private String content;
+
     @Column(name = "created_at")
     private Instant createdAt;
 
@@ -50,6 +53,11 @@ public class ConversationMessage {
     /** 내용의 해시(같은 원문 중복 저장 확인용) */
     @Column(name = "content_hash")
     private String contentHash;
+
+    /** 이 시각 이후(초과)에 만든 원문만 요약에 쓴다(보관 기간 안) */
+    public static Instant keptAfter(Instant now) {
+        return now.minus(KEEP_FOR);
+    }
 
     /** 이 시각 이전(포함)에 만든 대화 원문은 보관 기간이 끝났다 */
     public static Instant expiredAtOrBefore(Instant now) {

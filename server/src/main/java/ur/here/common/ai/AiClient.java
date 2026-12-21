@@ -18,6 +18,9 @@ public interface AiClient {
     /** 텍스트를 검색용 숫자 배열(1536차원)로 바꾼다 */
     float[] embedding(String text, Duration timeout);
 
+    /** 키가 있는지. 없으면 작업을 맡지 않는다(맡은 뒤 실패하면 시도 횟수만 쓰므로) */
+    boolean isConfigured();
+
     /** 요약·분석에 쓰는 모델 이름(저장 기록용) */
     String summaryModel();
 }

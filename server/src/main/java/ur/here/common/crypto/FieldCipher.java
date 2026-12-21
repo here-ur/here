@@ -16,4 +16,7 @@ public interface FieldCipher {
 
     /** 원문의 HMAC-SHA256(소문자 hex). 원문 없이 같은 내용인지 비교할 때 쓴다 */
     String contentHash(String plain);
+
+    /** 키가 제대로 들어 있는지. 없으면 암호화가 필요한 작업을 시작하지 않는다 */
+    boolean isConfigured();
 }
