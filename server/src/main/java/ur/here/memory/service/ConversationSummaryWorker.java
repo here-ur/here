@@ -88,27 +88,27 @@ public class ConversationSummaryWorker {
     /** 묶음 하나: 요약 시작 → 요약 → 임베딩 → 저장. 시작한 뒤 실패하면 실패로 남겨 나중에 다시 시도하게 한다 */
     private void summarize(CandidateBatchResult batch) {
         // 1. 요약 시작("처리 중" 표시). 짧은 트랜잭션
-        Optional<SummaryJobResult> claimed;
+        Optional<SummaryJobResult> optionalJobResult;
         try {
-            claimed = conversationMemoryService.claim(batch.getUserId(), batch.getBatchId());
+            optionalJobResult = conversationMemoryService.claim(batch.getUserId(), batch.getBatchId());
         } catch (RuntimeException e) {
             log.error("[대화 요약] 시작 실패 cause={}", BusinessException.causeOf(e));
             return;
         }
         // 그새 동의가 철회됐거나, 다른 곳이 시작했거나, 원문이 없어졌으면 건너뛴다
-        if (claimed.isEmpty()) {
+        if (optionalJobResult.isEmpty()) {
             return;
         }
-        SummaryJobResult job = claimed.get();
+        SummaryJobResult jobResult = optionalJobResult.get();
         try {
             // 2. AI 요약, 3. 임베딩. 트랜잭션 밖(잠금 없음). 둘을 합쳐 45초 안에
             Instant deadline = clock.instant().plus(AI_TIMEOUT);
-            String summary = requestSummary(job, deadline);
+            String summary = requestSummary(jobResult, deadline);
             Duration remaining = Duration.between(clock.instant(), deadline);
             float[] embedding = aiClient.embedding(summary, remaining);
             // 4. 저장. 짧은 트랜잭션. 그사이 동의 철회·2분 경과·다른 곳의 재시작이 있었으면 버린다
             String summaryModel = aiClient.summaryModel();
-            boolean saved = conversationMemoryService.complete(job, summary, embedding, summaryModel, PROMPT_VERSION);
+            boolean saved = conversationMemoryService.complete(jobResult, summary, embedding, summaryModel, PROMPT_VERSION);
             if (saved) {
                 log.info("[대화 요약] 저장 완료");
             } else {
@@ -117,23 +117,23 @@ public class ConversationSummaryWorker {
         } catch (RuntimeException e) {
             // AI 실패·응답 이상·원문 풀기 실패 등: 실패로 남겨 나중에 다시 시도
             log.warn("[대화 요약] 실패 cause={}", BusinessException.causeOf(e));
-            failQuietly(job);
+            failQuietly(jobResult);
         }
     }
 
     /** 원문을 풀어 AI에 요약을 받는다. 요약은 앞뒤 공백을 지운 1~850자 */
-    private String requestSummary(SummaryJobResult job, Instant deadline) {
+    private String requestSummary(SummaryJobResult jobResult, Instant deadline) {
         // 원문을 풀어 {context, messages} JSON으로 만든다
-        MemoryCipher cipher = MemoryCipher.of(fieldCipher, job.getUserId());
+        MemoryCipher cipher = MemoryCipher.of(fieldCipher, jobResult.getUserId());
         ObjectNode input = jsonMapper.createObjectNode();
         // 키 순서도 Next와 같게(context 먼저)
         ArrayNode context = input.putArray("context");
-        addPlain(context, job.getContext(), cipher);
+        addPlain(context, jobResult.getContext(), cipher);
         ArrayNode messages = input.putArray("messages");
-        addPlain(messages, job.getMessages(), cipher);
+        addPlain(messages, jobResult.getMessages(), cipher);
         String inputJson = jsonMapper.writeValueAsString(input);
         // 비정상적으로 큰 묶음(12줄 초과 등)은 AI를 부르지 않고 실패
-        boolean validSize = !job.getMessages().isEmpty() && job.getMessages().size() <= MAX_MESSAGES
+        boolean validSize = !jobResult.getMessages().isEmpty() && jobResult.getMessages().size() <= MAX_MESSAGES
                 && inputJson.length() <= MAX_INPUT_CHARS;
         if (!validSize) {
             throw new IllegalStateException("conversation too large to summarize");
@@ -150,11 +150,11 @@ public class ConversationSummaryWorker {
             throw new BusinessException(ErrorCode.AI_INVALID_RESPONSE);
         }
         String summary = summaryNode.asString();
-        String trimmed = summary.trim();
-        if (trimmed.isEmpty() || summary.length() > ConversationMemory.MAX_SUMMARY_CHARS) {
+        String trimmedSummary = summary.trim();
+        if (trimmedSummary.isEmpty() || summary.length() > ConversationMemory.MAX_SUMMARY_CHARS) {
             throw new BusinessException(ErrorCode.AI_INVALID_RESPONSE);
         }
-        return trimmed;
+        return trimmedSummary;
     }
 
     /** 원문을 풀어 role·content 한 줄씩 붙인다 */
@@ -168,9 +168,9 @@ public class ConversationSummaryWorker {
     }
 
     /** 실패 기록마저 못 하면 2분이 지난 뒤 다음 차례에 다시 요약한다 */
-    private void failQuietly(SummaryJobResult job) {
+    private void failQuietly(SummaryJobResult jobResult) {
         try {
-            conversationMemoryService.fail(job);
+            conversationMemoryService.fail(jobResult);
         } catch (RuntimeException e) {
             log.error("[대화 요약] 실패 기록 못 함 cause={}", BusinessException.causeOf(e));
         }

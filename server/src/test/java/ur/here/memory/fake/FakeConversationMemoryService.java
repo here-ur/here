@@ -34,13 +34,13 @@ public class FakeConversationMemoryService implements ConversationMemoryService 
     }
 
     @Override
-    public boolean complete(SummaryJobResult job, String summary, float[] embedding, String summaryModel, String promptVersion) {
+    public boolean complete(SummaryJobResult jobResult, String summary, float[] embedding, String summaryModel, String promptVersion) {
         calls.add("complete");
         return false;
     }
 
     @Override
-    public void fail(SummaryJobResult job) {
+    public void fail(SummaryJobResult jobResult) {
         calls.add("fail");
     }
 

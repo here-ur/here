@@ -99,9 +99,9 @@ public class VoiceWatchServiceImpl implements VoiceWatchService {
         List<VoiceCall> callsThisMonth = voiceCallRepository.findUsageSince(call.getUserId(), monthStart);
         VoiceUsageLimits limits = voiceCallRepository.findUsageLimits();
         VoiceUsage usage = VoiceUsage.of(callsThisMonth, limits, now);
-        long remaining = usage.remainingSeconds();
+        long remainingSeconds = usage.remainingSeconds();
 
-        call.confirmStart(now, remaining, memberActive);
+        call.confirmStart(now, remainingSeconds, memberActive);
         voiceCallRepository.saveVoiceCall(call);
         boolean closeDue = call.closeDue(now, memberActive);
         return CallCheckResult.open(closeDue, call.getDeadlineAt());

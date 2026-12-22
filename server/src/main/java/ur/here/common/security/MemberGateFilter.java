@@ -62,15 +62,15 @@ final class MemberGateFilter extends OncePerRequestFilter {
     }
 
     private Member find(UUID userId) {
-        Optional<Member> member;
+        Optional<Member> optionalMember;
         try {
-            member = memberRepository.findByUserId(userId);
+            optionalMember = memberRepository.findByUserId(userId);
         } catch (BusinessException e) {
             throw e;
         } catch (RuntimeException e) {
             throw new BusinessException(ErrorCode.ACCOUNT_CHECK_UNEXPECTED, e);
         }
-        return member.orElseThrow(() -> new BusinessException(ErrorCode.NOT_MEMBER));
+        return optionalMember.orElseThrow(() -> new BusinessException(ErrorCode.NOT_MEMBER));
     }
 
     private static UUID parseUserId(String subject) {

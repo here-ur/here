@@ -29,26 +29,26 @@ public final class PromptText {
     /** 문단 안의 줄은 공백으로, 문단 사이는 줄바꿈 하나로 잇는다 */
     static String join(String raw) {
         List<String> paragraphs = new ArrayList<>();
-        StringBuilder current = new StringBuilder();
+        StringBuilder currentParagraph = new StringBuilder();
         for (String line : raw.replace("\r\n", "\n").split("\n")) {
             String trimmed = line.strip();
             if (trimmed.isEmpty()) {
-                addParagraph(paragraphs, current);
+                addParagraph(paragraphs, currentParagraph);
                 continue;
             }
-            if (!current.isEmpty()) {
-                current.append(' ');
+            if (!currentParagraph.isEmpty()) {
+                currentParagraph.append(' ');
             }
-            current.append(trimmed);
+            currentParagraph.append(trimmed);
         }
-        addParagraph(paragraphs, current);
+        addParagraph(paragraphs, currentParagraph);
         return String.join("\n", paragraphs);
     }
 
-    private static void addParagraph(List<String> paragraphs, StringBuilder current) {
-        if (!current.isEmpty()) {
-            paragraphs.add(current.toString());
-            current.setLength(0);
+    private static void addParagraph(List<String> paragraphs, StringBuilder currentParagraph) {
+        if (!currentParagraph.isEmpty()) {
+            paragraphs.add(currentParagraph.toString());
+            currentParagraph.setLength(0);
         }
     }
 

@@ -21,8 +21,8 @@ public interface ConversationMemoryService {
     Optional<SummaryJobResult> claim(UUID userId, UUID batchId);
 
     /** 요약과 임베딩을 저장한다. 처리 제한 시간(2분)이 지났거나 그새 다른 곳이 다시 시작했거나 동의가 철회됐으면 버리고 false */
-    boolean complete(SummaryJobResult job, String summary, float[] embedding, String summaryModel, String promptVersion);
+    boolean complete(SummaryJobResult jobResult, String summary, float[] embedding, String summaryModel, String promptVersion);
 
     /** 요약하지 못했다. 때가 되면 다시 시도한다 */
-    void fail(SummaryJobResult job);
+    void fail(SummaryJobResult jobResult);
 }

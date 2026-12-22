@@ -147,12 +147,12 @@ class VoiceWatchDbTest {
         UUID callId = insertActiveCall(userId, 10, 290);
 
         // when
-        List<WatchTargetResult> first = service.claimUnwatched(20);
-        List<WatchTargetResult> second = service.claimUnwatched(20);
+        List<WatchTargetResult> firstTargets = service.claimUnwatched(20);
+        List<WatchTargetResult> secondTargets = service.claimUnwatched(20);
 
         // then
-        assertThat(first).extracting(WatchTargetResult::getCallId).containsExactly(callId);
-        assertThat(second).isEmpty();
+        assertThat(firstTargets).extracting(WatchTargetResult::getCallId).containsExactly(callId);
+        assertThat(secondTargets).isEmpty();
     }
 
     @Test
@@ -254,8 +254,8 @@ class VoiceWatchDbTest {
 
         // then
         assertThat(deleted).isEqualTo(1);
-        List<UUID> remaining = ADMIN.sql("select id from public.voice_watch_jobs").query(UUID.class).list();
-        assertThat(remaining).containsExactlyInAnyOrder(recentOfClosed, oldOfActive).doesNotContain(oldOfClosed);
+        List<UUID> remainingWatchIds = ADMIN.sql("select id from public.voice_watch_jobs").query(UUID.class).list();
+        assertThat(remainingWatchIds).containsExactlyInAnyOrder(recentOfClosed, oldOfActive).doesNotContain(oldOfClosed);
     }
 
     /** expiredAgo 전에 유효 기간이 끝난 감시 기록을 넣는다 */
@@ -282,9 +282,9 @@ class VoiceWatchDbTest {
         var check = service.confirmStarted(target.getWatchId(), callId);
 
         // then
-        Instant started = ADMIN.sql("select started_at from public.voice_usage_sessions where id = :id").param("id", callId)
+        Instant startedAt = ADMIN.sql("select started_at from public.voice_usage_sessions where id = :id").param("id", callId)
                 .query(java.sql.Timestamp.class).single().toInstant();
-        assertThat(java.time.Duration.between(started, check.getDeadlineAt()).toSeconds()).isEqualTo(60);
+        assertThat(java.time.Duration.between(startedAt, check.getDeadlineAt()).toSeconds()).isEqualTo(60);
     }
 
     @Test
@@ -314,8 +314,8 @@ class VoiceWatchDbTest {
         var check = service.confirmStarted(target.getWatchId(), callId);
 
         // then: 하루 10분 - 8분 = 2분 (한국 날짜가 바뀌는 순간에 돌면 다를 수 있어 1분 남짓 범위로 확인)
-        Instant started = ADMIN.sql("select started_at from public.voice_usage_sessions where id = :id").param("id", callId)
+        Instant startedAt = ADMIN.sql("select started_at from public.voice_usage_sessions where id = :id").param("id", callId)
                 .query(java.sql.Timestamp.class).single().toInstant();
-        assertThat(java.time.Duration.between(started, check.getDeadlineAt()).toSeconds()).isBetween(119L, 120L);
+        assertThat(java.time.Duration.between(startedAt, check.getDeadlineAt()).toSeconds()).isBetween(119L, 120L);
     }
 }

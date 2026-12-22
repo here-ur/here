@@ -53,17 +53,17 @@ class AesGcmFieldCipher implements FieldCipher {
 
     /** IV를 정해서 암호화한다(고정 테스트 벡터 확인용) */
     EncryptedField encrypt(String plain, String aad, byte[] iv) {
-        Keys loaded = keys();
+        Keys loadedKeys = keys();
         try {
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            SecretKeySpec key = new SecretKeySpec(loaded.currentKey(), "AES");
+            SecretKeySpec key = new SecretKeySpec(loadedKeys.currentKey(), "AES");
             cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, iv));
             cipher.updateAAD(aad.getBytes(StandardCharsets.UTF_8));
             // Java는 암호문 뒤에 태그를 붙여 준다 → 앞에 IV만 붙이면 Next와 같은 형식
             byte[] bodyAndTag = cipher.doFinal(plain.getBytes(StandardCharsets.UTF_8));
             byte[] stored = ByteBuffer.allocate(IV_BYTES + bodyAndTag.length).put(iv).put(bodyAndTag).array();
             String value = Base64.getEncoder().encodeToString(stored);
-            return EncryptedField.of(value, loaded.current());
+            return EncryptedField.of(value, loadedKeys.currentVersion());
         } catch (GeneralSecurityException e) {
             throw new BusinessException(ErrorCode.DATA_PROTECTION_UNAVAILABLE, e);
         }
@@ -75,8 +75,8 @@ class AesGcmFieldCipher implements FieldCipher {
         if (keyVersion == 0) {
             return value; // 암호화 전 평문 행
         }
-        Keys loaded = keys();
-        byte[] key = loaded.keyOf(keyVersion);
+        Keys loadedKeys = keys();
+        byte[] key = loadedKeys.keyOf(keyVersion);
         if (key == null) {
             throw new BusinessException(ErrorCode.DATA_PROTECTION_UNAVAILABLE);
         }
@@ -102,10 +102,10 @@ class AesGcmFieldCipher implements FieldCipher {
     /** 원문의 HMAC-SHA256(소문자 hex) */
     @Override
     public String contentHash(String plain) {
-        Keys loaded = keys();
+        Keys loadedKeys = keys();
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(loaded.hmacKey(), "HmacSHA256"));
+            mac.init(new SecretKeySpec(loadedKeys.hmacKey(), "HmacSHA256"));
             byte[] digest = mac.doFinal(plain.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
         } catch (GeneralSecurityException e) {
@@ -126,40 +126,40 @@ class AesGcmFieldCipher implements FieldCipher {
 
     /** 키를 처음 쓸 때 한 번 읽고 검사한다. 잘못됐으면 평문으로 넘어가지 않고 실패한다 */
     private Keys keys() {
-        Keys loaded = keys;
-        if (loaded == null) {
-            loaded = Keys.from(properties);
-            keys = loaded;
+        Keys loadedKeys = keys;
+        if (loadedKeys == null) {
+            loadedKeys = Keys.from(properties);
+            keys = loadedKeys;
         }
-        return loaded;
+        return loadedKeys;
     }
 
     /** 검사를 마친 키 묶음 */
     private static final class Keys {
 
-        private final int current;
+        private final int currentVersion;
         private final Map<Integer, byte[]> byVersion;
         private final byte[] hmacKey;
 
-        private Keys(int current, Map<Integer, byte[]> byVersion, byte[] hmacKey) {
-            this.current = current;
+        private Keys(int currentVersion, Map<Integer, byte[]> byVersion, byte[] hmacKey) {
+            this.currentVersion = currentVersion;
             this.byVersion = byVersion;
             this.hmacKey = hmacKey;
         }
 
         /** 설정에서 키를 읽는다. 지금 버전의 키나 HMAC 키가 없거나 형식이 틀리면 실패한다 */
         static Keys from(CryptoProperties properties) {
-            Integer current = properties.getCurrentKeyVersion();
-            if (current == null || current < 1 || current > MAX_KEY_VERSION) {
+            Integer currentVersion = properties.getCurrentKeyVersion();
+            if (currentVersion == null || currentVersion < 1 || currentVersion > MAX_KEY_VERSION) {
                 throw new BusinessException(ErrorCode.DATA_PROTECTION_UNAVAILABLE);
             }
             Map<Integer, byte[]> byVersion = new HashMap<>();
             properties.getKeys().forEach((version, value) -> byVersion.put(version, decodeKey(value)));
-            if (!byVersion.containsKey(current)) {
+            if (!byVersion.containsKey(currentVersion)) {
                 throw new BusinessException(ErrorCode.DATA_PROTECTION_UNAVAILABLE);
             }
             byte[] hmacKey = decodeKey(properties.getHmacKey());
-            return new Keys(current, Map.copyOf(byVersion), hmacKey);
+            return new Keys(currentVersion, Map.copyOf(byVersion), hmacKey);
         }
 
         /** base64 32바이트 키. 비밀값 파일 끝의 줄바꿈은 지운다 */
@@ -173,12 +173,12 @@ class AesGcmFieldCipher implements FieldCipher {
             return key;
         }
 
-        int current() {
-            return current;
+        int currentVersion() {
+            return currentVersion;
         }
 
         byte[] currentKey() {
-            return byVersion.get(current);
+            return byVersion.get(currentVersion);
         }
 
         byte[] keyOf(int version) {

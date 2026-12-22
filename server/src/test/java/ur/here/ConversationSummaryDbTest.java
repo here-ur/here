@@ -188,10 +188,10 @@ class ConversationSummaryDbTest {
         insertMessage(withdrawn, batch, "user", "안녕", minutesAgo(10));
 
         // when
-        List<CandidateBatchResult> due = conversationMemoryService.findDueBatches(10);
+        List<CandidateBatchResult> dueBatchList = conversationMemoryService.findDueBatches(10);
 
         // then
-        assertThat(due).isEmpty();
+        assertThat(dueBatchList).isEmpty();
     }
 
     @Test
@@ -202,10 +202,10 @@ class ConversationSummaryDbTest {
         ADMIN.sql("update public.privacy_consents set revoked_at = now() where user_id = :u").param("u", userId).update();
 
         // when
-        List<CandidateBatchResult> due = conversationMemoryService.findDueBatches(10);
+        List<CandidateBatchResult> dueBatchList = conversationMemoryService.findDueBatches(10);
 
         // then
-        assertThat(due).isEmpty();
+        assertThat(dueBatchList).isEmpty();
     }
 
     @Test
@@ -219,10 +219,10 @@ class ConversationSummaryDbTest {
         insertMessage(userId, batch, "user", "안녕", minutesAgo(10));
 
         // when
-        List<CandidateBatchResult> due = conversationMemoryService.findDueBatches(10);
+        List<CandidateBatchResult> dueBatchList = conversationMemoryService.findDueBatches(10);
 
         // then
-        assertThat(due).isEmpty();
+        assertThat(dueBatchList).isEmpty();
     }
 
     @Test
@@ -233,10 +233,10 @@ class ConversationSummaryDbTest {
         insertMessage(userId, batch, "user", "오래된 말", expired);
 
         // when
-        List<CandidateBatchResult> due = conversationMemoryService.findDueBatches(10);
+        List<CandidateBatchResult> dueBatchList = conversationMemoryService.findDueBatches(10);
 
         // then
-        assertThat(due).isEmpty();
+        assertThat(dueBatchList).isEmpty();
     }
 
     @Test
@@ -304,10 +304,10 @@ class ConversationSummaryDbTest {
         insertMessage(userId, fresh, "user", "새 말", minutesAgo(1));
 
         // when
-        List<CandidateBatchResult> due = conversationMemoryService.findDueBatches(2);
+        List<CandidateBatchResult> dueBatchList = conversationMemoryService.findDueBatches(2);
 
         // then: 기다리는 묶음은 건너뛰고 새 묶음을 고른다(이관 전과 같은 결과)
-        assertThat(due).extracting(CandidateBatchResult::getBatchId).containsExactly(fresh);
+        assertThat(dueBatchList).extracting(CandidateBatchResult::getBatchId).containsExactly(fresh);
     }
 
     @Test
@@ -318,10 +318,10 @@ class ConversationSummaryDbTest {
         insertMemory(userId, batch, "failed", 5, Instant.now().minus(Duration.ofDays(1)));
 
         // when
-        List<CandidateBatchResult> due = conversationMemoryService.findDueBatches(10);
+        List<CandidateBatchResult> dueBatchList = conversationMemoryService.findDueBatches(10);
 
         // then
-        assertThat(due).isEmpty();
+        assertThat(dueBatchList).isEmpty();
     }
 
     @Test
@@ -374,12 +374,12 @@ class ConversationSummaryDbTest {
         // given: 요약을 시작한 뒤 2분이 지남
         UUID batch = insertBatch(userId);
         insertMessage(userId, batch, "user", "안녕", minutesAgo(10));
-        SummaryJobResult job = conversationMemoryService.claim(userId, batch).orElseThrow();
+        SummaryJobResult jobResult = conversationMemoryService.claim(userId, batch).orElseThrow();
         ADMIN.sql("update public.conversation_memories set updated_at = :at where id = :id")
-                .param("at", Timestamp.from(minutesAgo(2))).param("id", job.getMemoryId()).update();
+                .param("at", Timestamp.from(minutesAgo(2))).param("id", jobResult.getMemoryId()).update();
 
         // when
-        boolean saved = conversationMemoryService.complete(job, "사용자가 인사했다.", embedding(), "openai/gpt-6-luna", "conversation-v1");
+        boolean saved = conversationMemoryService.complete(jobResult, "사용자가 인사했다.", embedding(), "openai/gpt-6-luna", "conversation-v1");
 
         // then
         assertThat(saved).isFalse();
@@ -391,11 +391,11 @@ class ConversationSummaryDbTest {
         // given
         UUID batch = insertBatch(userId);
         insertMessage(userId, batch, "user", "안녕", minutesAgo(10));
-        SummaryJobResult job = conversationMemoryService.claim(userId, batch).orElseThrow();
+        SummaryJobResult jobResult = conversationMemoryService.claim(userId, batch).orElseThrow();
         ADMIN.sql("update public.privacy_consents set revoked_at = now() where user_id = :u").param("u", userId).update();
 
         // when
-        boolean saved = conversationMemoryService.complete(job, "사용자가 인사했다.", embedding(), "openai/gpt-6-luna", "conversation-v1");
+        boolean saved = conversationMemoryService.complete(jobResult, "사용자가 인사했다.", embedding(), "openai/gpt-6-luna", "conversation-v1");
 
         // then
         assertThat(saved).isFalse();
@@ -412,10 +412,10 @@ class ConversationSummaryDbTest {
         insertMessage(other, otherBatch, "user", "남의 말", minutesAgo(10));
 
         // when
-        Optional<SummaryJobResult> job = conversationMemoryService.claim(userId, otherBatch);
+        Optional<SummaryJobResult> optionalJobResult = conversationMemoryService.claim(userId, otherBatch);
 
         // then
-        assertThat(job).isEmpty();
+        assertThat(optionalJobResult).isEmpty();
     }
 
     private static Instant minutesAgo(int minutes) {

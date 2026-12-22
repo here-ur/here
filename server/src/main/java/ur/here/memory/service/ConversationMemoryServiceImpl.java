@@ -63,16 +63,16 @@ public class ConversationMemoryServiceImpl implements ConversationMemoryService 
         if (candidates.size() > CANDIDATE_WARNING) {
             log.warn("[대화 요약] 요약 후보가 많음 count={}", candidates.size());
         }
-        List<CandidateBatchResult> due = new ArrayList<>();
+        List<CandidateBatchResult> dueBatchList = new ArrayList<>();
         for (CandidateBatchResult candidate : candidates) {
-            if (due.size() >= limit) {
+            if (dueBatchList.size() >= limit) {
                 break;
             }
             if (candidate.isDue(now)) {
-                due.add(candidate);
+                dueBatchList.add(candidate);
             }
         }
-        return due;
+        return dueBatchList;
     }
 
     /** 묶음 하나의 요약을 시작한다: 동의·원문·차례를 다시 확인하고, 기억 행을 새로 만들거나 다시 시도로 바꾼 뒤 원문(암호문)을 돌려준다 */
@@ -89,8 +89,8 @@ public class ConversationMemoryServiceImpl implements ConversationMemoryService 
         // 이 묶음의 기억 행을 잠그고, 그새 다른 곳이 시작했거나 다시 시작할 때가 아니면 그만둔다
         Instant now = clock.instant();
         String sourceKey = ConversationMemory.sourceKeyOfBatch(batchId);
-        Optional<ConversationMemory> existing = conversationMemoryRepository.findWithLockBySourceKey(userId, sourceKey);
-        if (existing.isPresent() && !existing.get().isRetryDue(now)) {
+        Optional<ConversationMemory> optionalMemory = conversationMemoryRepository.findWithLockBySourceKey(userId, sourceKey);
+        if (optionalMemory.isPresent() && !optionalMemory.get().isRetryDue(now)) {
             return Optional.empty();
         }
 
@@ -100,46 +100,46 @@ public class ConversationMemoryServiceImpl implements ConversationMemoryService 
         if (messages.isEmpty()) {
             return Optional.empty();
         }
-        List<ConversationMessage> context = conversationRepository.findMessagesBefore(userId, batchId, keptAfter, CONTEXT_MESSAGES);
+        List<ConversationMessage> contextMessages = conversationRepository.findMessagesBefore(userId, batchId, keptAfter, CONTEXT_MESSAGES);
 
         // "처리 중"으로 표시하고 작업 번호를 받는다(처음이면 행을 새로 만들고, 아니면 다시 시도로 바꿈)
         ConversationMemory memory;
-        if (existing.isPresent()) {
-            memory = existing.get();
+        if (optionalMemory.isPresent()) {
+            memory = optionalMemory.get();
             memory.retry(now);
         } else {
-            ConversationMemory started = ConversationMemory.startForBatch(userId, batchId, now);
-            memory = conversationMemoryRepository.save(started);
+            ConversationMemory newMemory = ConversationMemory.startForBatch(userId, batchId, now);
+            memory = conversationMemoryRepository.save(newMemory);
         }
 
         // 원문은 암호문 그대로 넘긴다(푸는 건 AI에 보내기 직전, 트랜잭션 밖에서)
         List<SummaryMessage> jobMessages = toSummaryMessages(messages);
-        List<SummaryMessage> jobContext = toSummaryMessages(context);
-        SummaryJobResult job = SummaryJobResult.of(memory.getId(), userId, memory.getLease(), jobMessages, jobContext);
-        return Optional.of(job);
+        List<SummaryMessage> jobContextMessages = toSummaryMessages(contextMessages);
+        SummaryJobResult jobResult = SummaryJobResult.of(memory.getId(), userId, memory.getLease(), jobMessages, jobContextMessages);
+        return Optional.of(jobResult);
     }
 
     /** 요약을 암호화해 임베딩과 함께 저장한다. 저장 직전에 동의와 작업 번호를 다시 확인한다 */
     @Override
     @Transactional
-    public boolean complete(SummaryJobResult job, String summary, float[] embedding, String summaryModel, String promptVersion) {
+    public boolean complete(SummaryJobResult jobResult, String summary, float[] embedding, String summaryModel, String promptVersion) {
         // 시작할 때와 같은 회원 잠금
-        conversationMemoryRepository.lockMember(job.getUserId());
+        conversationMemoryRepository.lockMember(jobResult.getUserId());
         // AI를 기다리는 동안 동의를 철회했으면 버린다
-        if (!conversationMemoryRepository.existsConversationConsent(job.getUserId())) {
+        if (!conversationMemoryRepository.existsConversationConsent(jobResult.getUserId())) {
             return false;
         }
         // 작업 번호가 다르거나(그새 다른 곳이 다시 시작) 2분이 지났으면 버린다
-        Optional<ConversationMemory> found = conversationMemoryRepository.findWithLockById(job.getMemoryId());
+        Optional<ConversationMemory> optionalMemory = conversationMemoryRepository.findWithLockById(jobResult.getMemoryId());
         Instant now = clock.instant();
-        boolean canComplete = found.isPresent() && found.get().canComplete(job.getLease(), now);
+        boolean canComplete = optionalMemory.isPresent() && optionalMemory.get().canComplete(jobResult.getLease(), now);
         if (!canComplete) {
             return false;
         }
         // 요약은 회원 키로 암호화해서 임베딩과 함께 쿼리 하나로 저장한다
-        MemoryCipher cipher = MemoryCipher.of(fieldCipher, job.getUserId());
-        EncryptedField encrypted = cipher.encryptSummary(SummaryTable.CONVERSATION_MEMORIES, summary);
-        conversationMemoryRepository.complete(job.getMemoryId(), encrypted.getValue(), encrypted.getKeyVersion(), embedding,
+        MemoryCipher cipher = MemoryCipher.of(fieldCipher, jobResult.getUserId());
+        EncryptedField encryptedSummary = cipher.encryptSummary(SummaryTable.CONVERSATION_MEMORIES, summary);
+        conversationMemoryRepository.complete(jobResult.getMemoryId(), encryptedSummary.getValue(), encryptedSummary.getKeyVersion(), embedding,
                 summaryModel, promptVersion, now);
         return true;
     }
@@ -147,20 +147,20 @@ public class ConversationMemoryServiceImpl implements ConversationMemoryService 
     /** 요약하지 못했다(작업 번호가 맞을 때만 실패로 남김) */
     @Override
     @Transactional
-    public void fail(SummaryJobResult job) {
-        conversationMemoryRepository.lockMember(job.getUserId());
-        Optional<ConversationMemory> found = conversationMemoryRepository.findWithLockById(job.getMemoryId());
+    public void fail(SummaryJobResult jobResult) {
+        conversationMemoryRepository.lockMember(jobResult.getUserId());
+        Optional<ConversationMemory> optionalMemory = conversationMemoryRepository.findWithLockById(jobResult.getMemoryId());
         Instant now = clock.instant();
         // 실패로 바꾸면 1분·5분·30분·2시간 뒤 다시 후보가 된다. 작업 번호가 다르면 엔티티가 그대로 둔다
-        found.ifPresent(memory -> memory.fail(job.getLease(), now));
+        optionalMemory.ifPresent(memory -> memory.fail(jobResult.getLease(), now));
     }
 
     /** 원문 행을 작업에 담을 모양(암호문 그대로)으로 */
     private static List<SummaryMessage> toSummaryMessages(List<ConversationMessage> messages) {
-        List<SummaryMessage> result = new ArrayList<>();
+        List<SummaryMessage> summaryMessageList = new ArrayList<>();
         for (ConversationMessage message : messages) {
-            result.add(SummaryMessage.from(message));
+            summaryMessageList.add(SummaryMessage.from(message));
         }
-        return result;
+        return summaryMessageList;
     }
 }
