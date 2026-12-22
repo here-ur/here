@@ -8,6 +8,7 @@
 | `HERE_DB_URL` | Postgres JDBC 주소 |
 | `HERE_DB_USER` | DB 계정(기본 `here_api`) |
 | `HERE_VOICE_WATCH_ENABLED` | 음성 감시 스케줄러(기본 꺼짐, 실제 OpenAI에 붙음) |
+| `HERE_MEMORY_ENABLED` | 기억·대화 기록 기능(Next의 `MEMORY_ENABLED`, 기본 꺼짐). 켜려면 대화 암호화 키가 있어야 한다. 요약·정리 작업은 `HERE_MEMORY_WORKER_ENABLED`로 따로 켠다 |
 | `HERE_CLEANUP_ENABLED` | 오래된 기록 정리 일정(대화 원문·활동·탈퇴, 기본 켜짐. 자기 DB만 정리하고 테스트에서는 꺼짐) |
 | `spring.datasource.password`, `here.openai.api-key` | 비밀값. **파일로만** 받는다 |
 

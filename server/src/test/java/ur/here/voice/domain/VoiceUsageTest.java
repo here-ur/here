@@ -83,4 +83,14 @@ class VoiceUsageTest {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> VoiceUsageLimits.ofSeconds(300, 200, 1800))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void 사용량은_한국의_내일_0시와_다음_달_1일_0시에_0으로_돌아간다() {
+        // given
+        VoiceUsage usage = VoiceUsage.of(List.of(), limits, now);
+
+        // when / then
+        assertThat(usage.nextDayStart()).isEqualTo(Instant.parse("2026-12-16T15:00:00Z"));
+        assertThat(usage.nextMonthStart()).isEqualTo(Instant.parse("2026-12-31T15:00:00Z"));
+    }
 }

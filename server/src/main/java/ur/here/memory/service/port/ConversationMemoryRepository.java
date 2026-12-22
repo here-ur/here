@@ -24,6 +24,15 @@ public interface ConversationMemoryRepository {
     /** 탈퇴하지 않았고 대화 기억 동의(두 항목, 철회 안 함)가 있는지 */
     boolean existsConversationConsent(UUID userId);
 
+    /** 탈퇴하지 않았고 기억 동의(두 항목, 철회 안 함)가 있는지. 대화 저장을 포함하지 않는 예전 동의 버전도 인정한다 */
+    boolean existsMemoryConsent(UUID userId);
+
+    /** 지금 받아야 하는 동의 버전 */
+    Optional<String> findCurrentConsentVersion();
+
+    /** 회원의 지우지 않은 기억을 최근에 만든 것부터 limit개 */
+    List<ConversationMemory> findLatestMemories(UUID userId, int limit);
+
     /** 회원의 기억 행을 기억 키로 찾고 잠근다 */
     Optional<ConversationMemory> findWithLockBySourceKey(UUID userId, String sourceKey);
 

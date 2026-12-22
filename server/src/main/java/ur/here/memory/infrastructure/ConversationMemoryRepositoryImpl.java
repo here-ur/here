@@ -53,6 +53,24 @@ class ConversationMemoryRepositoryImpl implements ConversationMemoryRepository {
         return conversationMemoryJpaRepository.existsConversationConsent(userId);
     }
 
+    /** 기억 동의가 있고 탈퇴하지 않았는지 */
+    @Override
+    public boolean existsMemoryConsent(UUID userId) {
+        return conversationMemoryJpaRepository.existsMemoryConsent(userId);
+    }
+
+    /** 지금 받아야 하는 동의 버전 */
+    @Override
+    public Optional<String> findCurrentConsentVersion() {
+        return conversationMemoryJpaRepository.findCurrentConsentVersion();
+    }
+
+    /** 지우지 않은 최근 기억 */
+    @Override
+    public List<ConversationMemory> findLatestMemories(UUID userId, int limit) {
+        return conversationMemoryJpaRepository.findLatestMemories(userId, limit);
+    }
+
     /** 기억 키로 찾고 잠근다 */
     @Override
     public Optional<ConversationMemory> findWithLockBySourceKey(UUID userId, String sourceKey) {

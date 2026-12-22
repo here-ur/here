@@ -19,6 +19,12 @@ public interface VoiceCallJpaRepository extends JpaRepository<VoiceCall, UUID> {
     @Query("select c from VoiceCall c where c.id = :id")
     Optional<VoiceCall> findWithLockById(@Param("id") UUID id);
 
+    @Query("select c from VoiceCall c where c.id = :id and c.userId = :userId")
+    Optional<VoiceCall> findByIdAndUserId(@Param("id") UUID id, @Param("userId") UUID userId);
+
+    @Query("select c from VoiceCall c where c.userId = :userId and c.state not in (CLOSED, CANCELLED)")
+    List<VoiceCall> findUnfinishedCalls(@Param("userId") UUID userId);
+
     @Query("""
             select c from VoiceCall c
             where c.userId = :userId and c.meteringStartConfirmed = true and c.startedAt is not null

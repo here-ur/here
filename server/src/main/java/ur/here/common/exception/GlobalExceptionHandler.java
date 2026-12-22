@@ -53,7 +53,7 @@ public class GlobalExceptionHandler {
     private static ResponseEntity<ErrorResponse> respond(ErrorCode code) {
         return ResponseEntity.status(code.getStatus())
                 .cacheControl(CacheControl.noStore())
-                .body(ErrorResponse.of(code.getMessage()));
+                .body(ErrorResponse.of(code));
     }
 
     private static String causeType(Throwable e) {

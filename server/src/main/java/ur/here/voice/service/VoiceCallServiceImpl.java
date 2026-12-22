@@ -1,0 +1,62 @@
+package ur.here.voice.service;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import ur.here.common.exception.BusinessException;
+import ur.here.common.exception.ErrorCode;
+import ur.here.voice.controller.port.VoiceCallService;
+import ur.here.voice.domain.VoiceCall;
+import ur.here.voice.domain.VoiceUsage;
+import ur.here.voice.domain.VoiceUsageLimits;
+import ur.here.voice.domain.dto.CallStatusResult;
+import ur.here.voice.domain.dto.UsagePeriodResult;
+import ur.here.voice.domain.dto.VoiceQuotaResult;
+import ur.here.voice.service.port.VoiceCallRepository;
+
+/**
+ * 회원이 보는 음성 통화 조회. 제한 시간(3초)은 Next와 같다.
+ */
+@RequiredArgsConstructor
+@Service
+public class VoiceCallServiceImpl implements VoiceCallService {
+
+    private static final int TIMEOUT_SECONDS = 3;
+
+    private final VoiceCallRepository voiceCallRepository;
+    private final Clock clock;
+
+    /** 내 통화의 상태를 읽는다 */
+    @Override
+    @Transactional(readOnly = true, timeout = TIMEOUT_SECONDS)
+    public CallStatusResult findCallStatus(UUID userId, UUID callId) {
+        VoiceCall call = voiceCallRepository.findCallByIdAndUserId(callId, userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.VOICE_CALL_NOT_FOUND));
+        Instant now = clock.instant();
+        return CallStatusResult.of(call.isMeteringStartConfirmed(), call.isClosedForApp(), call.getDeadlineAt(), now);
+    }
+
+    /** 이번 달 통화들로 오늘·이번 달 사용량을 계산한다 */
+    @Override
+    @Transactional(readOnly = true, timeout = TIMEOUT_SECONDS)
+    public VoiceQuotaResult findQuota(UUID userId) {
+        Instant now = clock.instant();
+        Instant monthStart = VoiceUsage.monthStart(now);
+        List<VoiceCall> callsThisMonth = voiceCallRepository.findUsageSince(userId, monthStart);
+        VoiceUsageLimits limits = voiceCallRepository.findUsageLimits();
+        VoiceUsage usage = VoiceUsage.of(callsThisMonth, limits, now);
+
+        UsagePeriodResult day = UsagePeriodResult.of(
+                limits.getPerDay(), usage.usedSecondsToday(), usage.nextDayStart());
+        UsagePeriodResult month = UsagePeriodResult.of(
+                limits.getPerMonth(), usage.usedSecondsThisMonth(), usage.nextMonthStart());
+
+        List<VoiceCall> unfinishedCalls = voiceCallRepository.findUnfinishedCalls(userId);
+        boolean activeCall = unfinishedCalls.stream().anyMatch(call -> call.blocksNewCall(now));
+        return VoiceQuotaResult.of(limits.getPerCall(), activeCall, day, month, now);
+    }
+}

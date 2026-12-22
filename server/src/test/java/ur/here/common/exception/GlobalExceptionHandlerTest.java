@@ -39,6 +39,16 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void 앱이_구분해야_하는_실패는_code도_함께_돌려준다() throws Exception {
+        // given / when
+        MvcResult result = mvc.perform(get("/test/with-code")).andReturn();
+
+        // then
+        assertThat(result.getResponse().getContentAsString()).isEqualTo(
+                "{\"code\":\"consent_required\",\"error\":\"" + ErrorCode.CONSENT_REQUIRED.getMessage() + "\"}");
+    }
+
+    @Test
     void 예상하지_못한_예외는_내부_정보_없이_같은_문구로만_답한다() throws Exception {
         // given / when
         MvcResult result = mvc.perform(get("/test/unexpected")).andReturn();
@@ -66,6 +76,11 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/test/api-exception")
         String apiException() {
             throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
+        }
+
+        @GetMapping("/test/with-code")
+        String withCode() {
+            throw new BusinessException(ErrorCode.CONSENT_REQUIRED);
         }
 
         @GetMapping("/test/unexpected")

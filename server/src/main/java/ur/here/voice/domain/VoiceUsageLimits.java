@@ -64,11 +64,11 @@ public class VoiceUsageLimits {
     }
 
     /** 한 달 한도 */
-    public Instant getUpdatedAt() {
-        return updatedAt;
-    }
-
     public Duration getPerMonth() {
         return Duration.ofSeconds(perMonthSeconds);
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
     }
 }

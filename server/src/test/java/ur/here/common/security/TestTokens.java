@@ -20,7 +20,7 @@ import java.util.function.UnaryOperator;
 /**
  * 테스트용 토큰 발급기. Supabase Auth와 같은 모양(ES256, iss, aud=authenticated, sub=회원 ID)의 토큰을 만든다.
  */
-final class TestTokens {
+public final class TestTokens {
 
     private final ECKey signingKey;
     private final String issuer;
@@ -30,7 +30,7 @@ final class TestTokens {
         this.issuer = issuer;
     }
 
-    static TestTokens issuedBy(String issuer) {
+    public static TestTokens issuedBy(String issuer) {
         return new TestTokens(newKey("test-key"), issuer);
     }
 
@@ -39,11 +39,11 @@ final class TestTokens {
         return new TestTokens(newKey(signingKey.getKeyID()), issuer);
     }
 
-    String publicJwks() {
+    public String publicJwks() {
         return new JWKSet(signingKey.toPublicJWK()).toString();
     }
 
-    String validFor(UUID userId) {
+    public String validFor(UUID userId) {
         return sign(c -> c.subject(userId.toString()));
     }
 

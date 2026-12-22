@@ -46,6 +46,9 @@ here:
   # 오래된 기록 정리 작업(대화 원문·활동·탈퇴). 자기 DB만 정리한다. 테스트에서는 끈다(build.gradle)
   cleanup:
     enabled: ${HERE_CLEANUP_ENABLED:true}
+  memory:
+    # 기억·대화 기록 기능(Next의 MEMORY_ENABLED). 꺼져 있으면 앱은 이 기기 기록만 쓴다(기본 꺼짐)
+    enabled: ${HERE_MEMORY_ENABLED:false}
   memory-worker:
     # 대화 요약·기억 정리. 유료 AI(Runyour)를 부르므로 켜는 환경에서만 true(기본 꺼짐)
     enabled: ${HERE_MEMORY_WORKER_ENABLED:false}

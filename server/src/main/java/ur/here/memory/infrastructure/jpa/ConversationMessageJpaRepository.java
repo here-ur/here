@@ -29,6 +29,25 @@ public interface ConversationMessageJpaRepository extends JpaRepository<Conversa
               where m.user_id = b.user_id and m.batch_id = b.id)""", nativeQuery = true)
     int deleteEmptyBatches();
 
+    // 회원의 원문(보관 기간 안) 중 가장 최근 것부터 limit개
+    @Query(value = """
+            select * from public.conversation_messages
+            where user_id = :userId and created_at > :keptAfter
+            order by created_at desc, id desc
+            limit :limit""", nativeQuery = true)
+    List<ConversationMessage> findLatestMessages(@Param("userId") UUID userId, @Param("keptAfter") Instant keptAfter,
+            @Param("limit") int limit);
+
+    // 이미 보여 준 마지막 원문(before, id)보다 앞선 것. 같은 시각의 원문이 빠지거나 겹치지 않게 id까지 비교한다
+    @Query(value = """
+            select * from public.conversation_messages
+            where user_id = :userId and created_at > :keptAfter
+              and (created_at, id) < (:before, :id)
+            order by created_at desc, id desc
+            limit :limit""", nativeQuery = true)
+    List<ConversationMessage> findLatestMessagesBeforeCursor(@Param("userId") UUID userId, @Param("before") Instant before,
+            @Param("id") UUID id, @Param("keptAfter") Instant keptAfter, @Param("limit") int limit);
+
     // 요약할 묶음의 원문(보관 기간 안), 말한 순서대로
     @Query(value = """
             select * from public.conversation_messages

@@ -1,5 +1,6 @@
 package ur.here.common.exception;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AccessLevel;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -8,7 +9,7 @@ import lombok.ToString;
 
 /**
  * 모든 API의 실패 응답 본문. 지금 Next API와 같은 {"error": "..."} 모양을 지킨다.
- * 문구는 사용자에게 보이는 한국어이며, 내부 정보(스택·쿼리·경로)를 담지 않는다.
+ * 앱이 실패 종류를 구분해야 하는 몇 가지에만 code가 붙는다. 문구는 사용자에게 보이는 한국어이며, 내부 정보(스택·쿼리·경로)를 담지 않는다.
  */
 @Getter
 @EqualsAndHashCode
@@ -17,8 +18,10 @@ import lombok.ToString;
 public final class ErrorResponse {
 
     private final String error;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private final String code;
 
-    public static ErrorResponse of(String message) {
-        return new ErrorResponse(message);
+    public static ErrorResponse of(ErrorCode errorCode) {
+        return new ErrorResponse(errorCode.getMessage(), errorCode.getClientCode());
     }
 }

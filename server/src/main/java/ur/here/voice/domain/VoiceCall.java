@@ -71,6 +71,23 @@ public class VoiceCall {
         return state == VoiceCallState.ACTIVE || state == VoiceCallState.CLOSING;
     }
 
+    /** 앱이 끝난 통화로 볼지: 이미 끝났거나, 끊어 달라는 요청이 있었다 */
+    public boolean isClosedForApp() {
+        return isFinished() || closeRequestedAt != null;
+    }
+
+    /** 새 통화를 막는 통화인지: 준비·진행 중이거나, 예약 시간이 아직 지나지 않았다 */
+    public boolean blocksNewCall(Instant now) {
+        if (state == VoiceCallState.RESERVED) {
+            return reservationExpiresAt.isAfter(now);
+        }
+        return !isFinished();
+    }
+
+    private boolean isFinished() {
+        return state == VoiceCallState.CLOSED || state == VoiceCallState.CANCELLED;
+    }
+
     /** 지금 끊어야 하는지: 종료 요청이 있었거나, 마감이 지났거나, 회원이 탈퇴했다 */
     public boolean closeDue(Instant now, boolean memberActive) {
         return closeRequestedAt != null || !deadlineAt.isAfter(now) || !memberActive;
@@ -103,7 +120,7 @@ public class VoiceCall {
      * 이미 닫힌 통화는 그대로 둔다(같은 알림이 두 번 와도 안전).
      */
     public void closeObserved(Instant now, BigDecimal usageSeconds) {
-        if (state == VoiceCallState.CLOSED || state == VoiceCallState.CANCELLED) {
+        if (isFinished()) {
             return;
         }
         if (usageSeconds != null && usageSeconds.signum() < 0) {

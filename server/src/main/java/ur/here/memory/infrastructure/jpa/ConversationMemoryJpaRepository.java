@@ -57,6 +57,28 @@ public interface ConversationMemoryJpaRepository extends JpaRepository<Conversat
               where u.user_id = :userId and u.withdrawn_at is null)""", nativeQuery = true)
     boolean existsConversationConsent(@Param("userId") UUID userId);
 
+    // 탈퇴하지 않았고 기억을 포함한 버전에 두 항목 동의, 철회 안 함
+    @Query(value = """
+            select exists (
+              select 1 from public.members u
+              join public.privacy_consents c on c.user_id = u.user_id
+                and c.privacy_accepted and c.sensitive_accepted and c.revoked_at is null
+              join public.consent_versions v on v.version = c.version and v.covers_memory
+              where u.user_id = :userId and u.withdrawn_at is null)""", nativeQuery = true)
+    boolean existsMemoryConsent(@Param("userId") UUID userId);
+
+    // 지금 받아야 하는 동의 버전(DB 제약으로 하나뿐)
+    @Query(value = "select version from public.consent_versions where is_current", nativeQuery = true)
+    Optional<String> findCurrentConsentVersion();
+
+    // 지우지 않은 기억을 최근에 만든 것부터
+    @Query(value = """
+            select * from public.conversation_memories
+            where user_id = :userId and status <> 'deleted'
+            order by created_at desc
+            limit :limit""", nativeQuery = true)
+    List<ConversationMemory> findLatestMemories(@Param("userId") UUID userId, @Param("limit") int limit);
+
     // 요약을 시작하기 전에 행을 잠가 같은 묶음을 두 곳에서 시작하지 않게 한다
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select m from ConversationMemory m where m.userId = :userId and m.sourceKey = :sourceKey")

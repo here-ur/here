@@ -45,13 +45,33 @@ public final class VoiceUsage {
 
     /** 지금 시작하는 통화가 쓸 수 있는 초. 0이면 바로 끊어야 한다 */
     public long remainingSeconds() {
-        Instant dayStart = now.atZone(KOREA).truncatedTo(ChronoUnit.DAYS).toInstant();
         double perCall = limits.getPerCall().toSeconds();
-        double leftToday = limits.getPerDay().toSeconds() - usedSecondsSince(dayStart);
-        double leftThisMonth = limits.getPerMonth().toSeconds() - usedSecondsSince(monthStart(now));
+        double leftToday = limits.getPerDay().toSeconds() - usedSecondsToday();
+        double leftThisMonth = limits.getPerMonth().toSeconds() - usedSecondsThisMonth();
 
         double remaining = Math.min(perCall, Math.min(leftToday, leftThisMonth));
         return Math.max(0, (long) Math.floor(remaining));
+    }
+
+    /** 오늘 쓴 초 */
+    public double usedSecondsToday() {
+        Instant dayStart = now.atZone(KOREA).truncatedTo(ChronoUnit.DAYS).toInstant();
+        return usedSecondsSince(dayStart);
+    }
+
+    /** 이번 달에 쓴 초 */
+    public double usedSecondsThisMonth() {
+        return usedSecondsSince(monthStart(now));
+    }
+
+    /** 하루 사용량이 0으로 돌아가는 시각(한국의 내일 0시) */
+    public Instant nextDayStart() {
+        return now.atZone(KOREA).truncatedTo(ChronoUnit.DAYS).plusDays(1).toInstant();
+    }
+
+    /** 한 달 사용량이 0으로 돌아가는 시각(한국의 다음 달 1일 0시) */
+    public Instant nextMonthStart() {
+        return monthStart(now).atZone(KOREA).plusMonths(1).toInstant();
     }
 
     /** from부터 지금까지 쓴 초(시작이 확인된 통화만) */

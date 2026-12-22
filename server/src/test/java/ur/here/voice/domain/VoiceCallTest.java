@@ -122,4 +122,39 @@ class VoiceCallTest {
         assertThat(call.getCloseRequestedAt()).isEqualTo(now);
         assertThat(call.getState()).isEqualTo(VoiceCallState.CLOSING);
     }
+
+    @Test
+    void 끊어_달라는_요청이_있으면_앱에는_끝난_통화로_보인다() {
+        // given
+        VoiceCall call = VoiceCallFixture.active(userId, now.minusSeconds(10), now.plusSeconds(290));
+        assertThat(call.isClosedForApp()).isFalse();
+
+        // when
+        call.requestClose(now);
+
+        // then
+        assertThat(call.isClosedForApp()).isTrue();
+    }
+
+    @Test
+    void 맡아_둔_자리는_시간이_지나면_새_통화를_막지_않는다() {
+        // given
+        VoiceCall waiting = VoiceCallFixture.reserved(userId, now.plusSeconds(1));
+        VoiceCall expired = VoiceCallFixture.reserved(userId, now);
+
+        // when / then
+        assertThat(waiting.blocksNewCall(now)).isTrue();
+        assertThat(expired.blocksNewCall(now)).isFalse();
+    }
+
+    @Test
+    void 끝난_통화만_새_통화를_막지_않는다() {
+        // given
+        VoiceCall running = VoiceCallFixture.active(userId, now.minusSeconds(10), now.plusSeconds(290));
+        VoiceCall ended = VoiceCallFixture.endedCall(userId, now.minusSeconds(60), now);
+
+        // when / then
+        assertThat(running.blocksNewCall(now)).isTrue();
+        assertThat(ended.blocksNewCall(now)).isFalse();
+    }
 }

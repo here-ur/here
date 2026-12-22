@@ -36,6 +36,13 @@ public final class VoiceCallFixture {
         return call;
     }
 
+    /** 자리만 맡고 아직 연결하지 않은 통화 */
+    public static VoiceCall reserved(UUID userId, Instant expiresAt) {
+        VoiceCall call = call(userId, VoiceCallState.RESERVED, null, null, false);
+        ReflectionTestUtils.setField(call, "reservationExpiresAt", expiresAt);
+        return call;
+    }
+
     public static void closeElsewhere(VoiceCall call, Instant at) {
         ReflectionTestUtils.setField(call, "state", VoiceCallState.CLOSED);
         ReflectionTestUtils.setField(call, "endedAt", at);

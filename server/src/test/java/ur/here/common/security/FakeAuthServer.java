@@ -9,7 +9,7 @@ import java.nio.charset.StandardCharsets;
 /**
  * Supabase Auth의 공개 키 주소(/auth/v1/.well-known/jwks.json)만 흉내 내는 로컬 HTTP 서버.
  */
-final class FakeAuthServer implements AutoCloseable {
+public final class FakeAuthServer implements AutoCloseable {
 
     private final HttpServer server;
     private volatile String jwks = "{\"keys\":[]}";
@@ -18,7 +18,7 @@ final class FakeAuthServer implements AutoCloseable {
         this.server = server;
     }
 
-    static FakeAuthServer start() {
+    public static FakeAuthServer start() {
         try {
             HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
             FakeAuthServer fake = new FakeAuthServer(server);
@@ -37,11 +37,11 @@ final class FakeAuthServer implements AutoCloseable {
         }
     }
 
-    void serve(String jwks) {
+    public void serve(String jwks) {
         this.jwks = jwks;
     }
 
-    String baseUrl() {
+    public String baseUrl() {
         return "http://127.0.0.1:" + server.getAddress().getPort();
     }
 

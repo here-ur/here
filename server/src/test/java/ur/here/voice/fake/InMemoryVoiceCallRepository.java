@@ -48,6 +48,19 @@ public final class InMemoryVoiceCallRepository implements VoiceCallRepository {
     }
 
     @Override
+    public Optional<VoiceCall> findCallByIdAndUserId(UUID callId, UUID userId) {
+        return Optional.ofNullable(calls.get(callId))
+                .filter(c -> c.getUserId().equals(userId));
+    }
+
+    @Override
+    public List<VoiceCall> findUnfinishedCalls(UUID userId) {
+        return calls.values().stream()
+                .filter(c -> c.getUserId().equals(userId) && !isCallFinished(c.getId()))
+                .toList();
+    }
+
+    @Override
     public List<VoiceCall> findUsageSince(UUID userId, Instant since) {
         return calls.values().stream()
                 .filter(c -> c.getUserId().equals(userId) && c.isMeteringStartConfirmed() && c.getStartedAt() != null)

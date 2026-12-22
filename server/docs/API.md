@@ -14,8 +14,9 @@
 ## 실패 응답
 
 - 실패는 `throw new BusinessException(ErrorCode.X)` 하나로. 도메인별 예외 클래스를 만들지 않는다.
+- DB 연결 끊김 같은 예상 못 한 실패도 Next처럼 API마다 정한 문구로 답한다. 컨트롤러에서 `BusinessException.orElse(e, ErrorCode.X)`로 바꾼다.
 - 새 실패는 `common/exception/ErrorCode`에 상태 코드·사용자 문구를 추가한다.
-- 응답은 `GlobalExceptionHandler`만 만든다(`{"error": "..."}`, `Cache-Control: no-store`). 스택·쿼리·내부 경로를 응답에 넣지 않는다.
+- 응답은 `GlobalExceptionHandler`만 만든다(`{"error": "..."}`, `Cache-Control: no-store`). 앱이 실패 종류를 구분해야 하면 `ErrorCode`의 셋째 값으로 `code`를 붙인다(예: `conversation_disabled`). 스택·쿼리·내부 경로를 응답에 넣지 않는다.
 
 ## 로그
 
