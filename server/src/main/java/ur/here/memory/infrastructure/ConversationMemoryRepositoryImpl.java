@@ -80,7 +80,7 @@ class ConversationMemoryRepositoryImpl implements ConversationMemoryRepository {
     }
 
     /** pgvector 입력 형식 "[0.1,0.2,...]" */
-    private static String vectorLiteral(float[] embedding) {
+    static String vectorLiteral(float[] embedding) {
         StringBuilder literal = new StringBuilder("[");
         for (int i = 0; i < embedding.length; i++) {
             if (i > 0) {

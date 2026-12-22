@@ -47,7 +47,7 @@ here:
   cleanup:
     enabled: ${HERE_CLEANUP_ENABLED:true}
   memory-worker:
-    # 대화 요약·밤 기억 정리. 유료 AI(Runyour)를 부르므로 켜는 환경에서만 true(기본 꺼짐)
+    # 대화 요약·기억 정리. 유료 AI(Runyour)를 부르므로 켜는 환경에서만 true(기본 꺼짐)
     enabled: ${HERE_MEMORY_WORKER_ENABLED:false}
   ai:
     # 요약·분석·임베딩용 Runyour 키. 비밀값 파일(here.ai.api-key)로만 받는다

@@ -159,8 +159,7 @@ public class ConversationMemoryServiceImpl implements ConversationMemoryService 
     private static List<SummaryMessage> toSummaryMessages(List<ConversationMessage> messages) {
         List<SummaryMessage> result = new ArrayList<>();
         for (ConversationMessage message : messages) {
-            String role = message.getRole().name().toLowerCase();
-            result.add(SummaryMessage.of(role, message.getContent(), message.getContentKeyVersion()));
+            result.add(SummaryMessage.from(message));
         }
         return result;
     }

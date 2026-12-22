@@ -80,7 +80,7 @@ public class ConversationMemory {
     @Column(name = "reviewed_at")
     private Instant reviewedAt;
 
-    /** 밤 정리에서 본 시각 */
+    /** 새벽 정리에서 본 시각 */
     @Column(name = "nightly_reviewed_at")
     private Instant nightlyReviewedAt;
 

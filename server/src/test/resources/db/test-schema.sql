@@ -169,3 +169,52 @@ create table public.conversation_memories (
 alter table public.consent_versions enable row level security;
 alter table public.privacy_consents enable row level security;
 alter table public.conversation_memories enable row level security;
+
+-- 기억 정리 대상 (here-dev 복사본의 열과 제약)
+-- pgvector의 코사인 거리 연산자(<=>)를 글자 형식 벡터로 흉내 낸다(실제 pgvector와 같은 이름·스키마)
+create function extensions.test_cosine_distance(a extensions.vector, b extensions.vector) returns double precision
+language sql immutable as $$
+  select 1 - sum(x * y) / (sqrt(sum(x * x)) * sqrt(sum(y * y)))
+  from unnest(string_to_array(trim(both '[]' from a::text), ',')::float8[],
+              string_to_array(trim(both '[]' from b::text), ',')::float8[]) as t(x, y)
+$$;
+create operator extensions.<=> (leftarg = extensions.vector, rightarg = extensions.vector, function = extensions.test_cosine_distance);
+create table public.context_worker_runs (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.members(user_id) on delete cascade,
+  token_hash text not null unique,
+  nightly boolean not null default false,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default (now() + interval '2 minutes'),
+  claimed_at timestamptz,
+  completed_at timestamptz,
+  revision bigint,
+  snapshot jsonb,
+  batch_ids uuid[],
+  outcome text check (outcome in ('ready', 'failed', 'skipped'))
+);
+create table public.chat_context_state (
+  user_id uuid primary key references public.members(user_id) on delete cascade,
+  summary text not null default '',
+  revision bigint not null default 0,
+  updated_at timestamptz not null default now(),
+  summary_key_version smallint not null default 0 check (summary_key_version >= 0),
+  check (summary = '' or (summary_key_version = 0 and char_length(summary) <= 2400)
+    or (summary_key_version > 0 and char_length(summary) between 40 and 13000))
+);
+create table public.chat_context_sources (
+  user_id uuid not null,
+  batch_id uuid not null,
+  primary key (user_id, batch_id),
+  foreign key (user_id, batch_id) references public.conversation_batches(user_id, id) on delete cascade
+);
+create table public.memory_merge_sources (
+  source_id uuid not null references public.conversation_memories(id) on delete cascade,
+  target_id uuid not null references public.conversation_memories(id) on delete cascade,
+  primary key (source_id, target_id),
+  check (source_id <> target_id)
+);
+alter table public.context_worker_runs enable row level security;
+alter table public.chat_context_state enable row level security;
+alter table public.chat_context_sources enable row level security;
+alter table public.memory_merge_sources enable row level security;

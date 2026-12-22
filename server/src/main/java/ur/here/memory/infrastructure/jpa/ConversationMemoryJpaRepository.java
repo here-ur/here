@@ -2,6 +2,7 @@ package ur.here.memory.infrastructure.jpa;
 
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -77,4 +78,123 @@ public interface ConversationMemoryJpaRepository extends JpaRepository<Conversat
     int complete(@Param("id") UUID id, @Param("summary") String summary, @Param("summaryKeyVersion") int summaryKeyVersion,
             @Param("embedding") String embedding, @Param("summaryModel") String summaryModel,
             @Param("promptVersion") String promptVersion, @Param("now") Instant now);
+
+    // 새벽 정리 대상 회원: 탈퇴 안 함 + 동의 있음 + (오늘 새벽 정리에서 안 본 기억이 있거나, 대화 요약에 반영 안 된 30일 안 대화가 있음)
+    // 진행 중인 정리가 있는지, 오늘 실패 횟수는 Java(MemoryOrganizeRun)가 판단한다
+    @Query(value = """
+            select c.user_id
+            from public.privacy_consents c
+            join public.members u on u.user_id = c.user_id and u.withdrawn_at is null
+            join public.consent_versions v on v.version = c.version and v.covers_conversation
+            where c.privacy_accepted and c.sensitive_accepted and c.revoked_at is null
+              and (exists (
+                    select 1 from public.conversation_memories m
+                    where m.user_id = c.user_id and m.status = 'ready'
+                      and (m.nightly_reviewed_at is null or m.nightly_reviewed_at < :dayStart))
+                or exists (
+                    select 1 from public.conversation_batches b
+                    where b.user_id = c.user_id
+                      and not exists (select 1 from public.chat_context_sources s where s.user_id = b.user_id and s.batch_id = b.id)
+                      and exists (
+                        select 1 from public.conversation_messages t
+                        where t.user_id = b.user_id and t.batch_id = b.id and t.created_at > :keptAfter)
+                      and not exists (
+                        select 1 from public.conversation_memories d
+                        where d.user_id = b.user_id and d.status = 'deleted'
+                          and d.source_key = encode(sha256(convert_to('conversation:' || b.id::text, 'UTF8')), 'hex'))))
+            order by c.user_id""", nativeQuery = true)
+    List<UUID> findMembersWithWork(@Param("dayStart") Instant dayStart, @Param("keptAfter") Instant keptAfter);
+
+    // 오늘 새벽 정리에서 안 본 기억(오래 안 본 순서로 seedLimit개) + 각 기억과 검색용 숫자가 가장 가까운 완료 기억 neighborLimit개
+    // 거리는 pgvector의 코사인 거리(<=>). 결과는 만든 순서로
+    @Query(value = """
+            with seeds as (
+              select * from public.conversation_memories
+              where user_id = :userId and status = 'ready'
+                and (nightly_reviewed_at is null or nightly_reviewed_at < :dayStart)
+              order by reviewed_at nulls first, created_at, id
+              limit :seedLimit
+            ), ids as (
+              select id from seeds
+              union
+              select n.id from seeds a cross join lateral (
+                select b.id from public.conversation_memories b
+                where b.user_id = :userId and b.status = 'ready' and b.id <> a.id
+                order by b.embedding operator(extensions.<=>) a.embedding
+                limit :neighborLimit
+              ) n
+            )
+            select m.* from public.conversation_memories m join ids on ids.id = m.id
+            order by m.created_at, m.id""", nativeQuery = true)
+    List<ConversationMemory> findMemoriesToReview(@Param("userId") UUID userId, @Param("dayStart") Instant dayStart,
+            @Param("seedLimit") int seedLimit, @Param("neighborLimit") int neighborLimit);
+
+    // 대화 요약에 아직 반영 안 된 묶음(30일 안 원문 있음, 사용자가 지운 기억의 묶음은 제외)을 오래된 순서로
+    @Query(value = """
+            select b.id from public.conversation_batches b
+            where b.user_id = :userId
+              and not exists (select 1 from public.chat_context_sources s where s.user_id = b.user_id and s.batch_id = b.id)
+              and exists (
+                select 1 from public.conversation_messages t
+                where t.user_id = b.user_id and t.batch_id = b.id and t.created_at > :keptAfter)
+              and not exists (
+                select 1 from public.conversation_memories d
+                where d.user_id = b.user_id and d.status = 'deleted'
+                  and d.source_key = encode(sha256(convert_to('conversation:' || b.id::text, 'UTF8')), 'hex'))
+            order by b.created_at, b.id
+            limit :limit""", nativeQuery = true)
+    List<UUID> findUnreflectedBatches(@Param("userId") UUID userId, @Param("keptAfter") Instant keptAfter, @Param("limit") int limit);
+
+    @Query("select m from ConversationMemory m where m.userId = :userId and m.id in :ids")
+    List<ConversationMemory> findByUserIdAndIdIn(@Param("userId") UUID userId, @Param("ids") Collection<UUID> ids);
+
+    // 남아 있는 묶음 수(정리하는 동안 30일이 지나 지워졌는지 확인)
+    @Query(value = "select count(*) from public.conversation_batches where user_id = :userId and id in (:batchIds)", nativeQuery = true)
+    int countBatches(@Param("userId") UUID userId, @Param("batchIds") Collection<UUID> batchIds);
+
+    // 합쳐진 기억 → 남길 기억 이력
+    @Modifying
+    @Query(value = """
+            insert into public.memory_merge_sources (source_id, target_id)
+            select s, :targetId from unnest(cast(:sourceIds as uuid[])) s
+            on conflict do nothing""", nativeQuery = true)
+    int addMergeSources(@Param("sourceIds") UUID[] sourceIds, @Param("targetId") UUID targetId);
+
+    // 남길 기억에 합친 요약과 임베딩(pgvector)을 쓴다
+    @Modifying
+    @Query(value = """
+            update public.conversation_memories
+            set summary = :summary, summary_key_version = :summaryKeyVersion,
+                embedding = cast(:embedding as extensions.vector), summary_model = :summaryModel,
+                prompt_version = :promptVersion, updated_at = :now
+            where id = :id and user_id = :userId""", nativeQuery = true)
+    int writeMergedSummary(@Param("userId") UUID userId, @Param("id") UUID id, @Param("summary") String summary,
+            @Param("summaryKeyVersion") int summaryKeyVersion, @Param("embedding") String embedding,
+            @Param("summaryModel") String summaryModel, @Param("promptVersion") String promptVersion, @Param("now") Instant now);
+
+    // 삭제 상태로: 요약·임베딩을 비운다(행은 남겨 같은 묶음이 다시 요약되지 않게)
+    @Modifying
+    @Query(value = """
+            update public.conversation_memories
+            set status = 'deleted', summary = '', embedding = null, updated_at = :now
+            where user_id = :userId and id in (:ids)""", nativeQuery = true)
+    int markDeleted(@Param("userId") UUID userId, @Param("ids") Collection<UUID> ids, @Param("now") Instant now);
+
+    // 정리에서 본 기억 표시. 새벽 정리면 새벽 정리 시각도
+    @Modifying
+    @Query(value = """
+            update public.conversation_memories
+            set reviewed_at = :now,
+                nightly_reviewed_at = case when :nightly then cast(:now as timestamptz) else nightly_reviewed_at end
+            where user_id = :userId and id in (:ids)""", nativeQuery = true)
+    int markReviewed(@Param("userId") UUID userId, @Param("ids") Collection<UUID> ids, @Param("nightly") boolean nightly,
+            @Param("now") Instant now);
+
+    // 대화 요약에 반영한 묶음
+    @Modifying
+    @Query(value = """
+            insert into public.chat_context_sources (user_id, batch_id)
+            select :userId, b from unnest(cast(:batchIds as uuid[])) b
+            on conflict do nothing""", nativeQuery = true)
+    int addContextSources(@Param("userId") UUID userId, @Param("batchIds") UUID[] batchIds);
 }

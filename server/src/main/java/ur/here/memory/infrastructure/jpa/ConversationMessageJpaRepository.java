@@ -1,6 +1,7 @@
 package ur.here.memory.infrastructure.jpa;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -47,4 +48,12 @@ public interface ConversationMessageJpaRepository extends JpaRepository<Conversa
             limit :limit""", nativeQuery = true)
     List<ConversationMessage> findLatestMessagesBefore(@Param("userId") UUID userId, @Param("batchId") UUID batchId,
             @Param("keptAfter") Instant keptAfter, @Param("limit") int limit);
+
+    // 여러 묶음의 원문(보관 기간 안), 말한 순서대로
+    @Query(value = """
+            select * from public.conversation_messages
+            where user_id = :userId and batch_id in (:batchIds) and created_at > :keptAfter
+            order by created_at, id""", nativeQuery = true)
+    List<ConversationMessage> findByBatches(@Param("userId") UUID userId, @Param("batchIds") Collection<UUID> batchIds,
+            @Param("keptAfter") Instant keptAfter);
 }
