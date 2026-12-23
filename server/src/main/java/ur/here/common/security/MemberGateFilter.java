@@ -33,8 +33,9 @@ final class MemberGateFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        // 크론 작업 경로는 회원 경로가 아니다(보안 설정에서 따로 막는다). 회원 조회로 DB를 부르지 않는다.
-        return request.getRequestURI().startsWith("/api/internal/");
+        // 크론 작업 경로(보안 설정에서 따로 막는다)와 준비 중인 편지 API는 회원을 확인하지 않는다. 회원 조회로 DB를 부르지 않는다.
+        String path = request.getRequestURI();
+        return path.startsWith("/api/internal/") || path.equals("/api/report-letter");
     }
 
     @Override

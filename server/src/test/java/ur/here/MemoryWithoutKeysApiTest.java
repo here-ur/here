@@ -40,4 +40,20 @@ class MemoryWithoutKeysApiTest extends ApiDbTest {
         assertThat(response.statusCode()).isEqualTo(503);
         assertBody(response, PROTECTION_UNAVAILABLE);
     }
+
+    @Test
+    void 암호화_키가_없으면_대화를_저장하지_않는다() {
+        // given
+        ADMIN.sql("""
+                insert into public.privacy_consents (user_id, version, privacy_accepted, sensitive_accepted)
+                values (:u, :v, true, true)""")
+                .param("u", userId).param("v", CONSENT_VERSION).update();
+
+        // when
+        HttpResponse<String> conversation = post("/api/conversations", "{}");
+
+        // then
+        assertThat(conversation.statusCode()).isEqualTo(503);
+        assertBody(conversation, PROTECTION_UNAVAILABLE);
+    }
 }

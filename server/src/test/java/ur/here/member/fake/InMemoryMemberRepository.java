@@ -19,6 +19,8 @@ public final class InMemoryMemberRepository implements MemberRepository {
     private final Map<UUID, Member> members = new ConcurrentHashMap<>();
     /** 로그인 계정의 차단 기한(auth.users.banned_until) */
     private final Map<UUID, Instant> bannedUntil = new ConcurrentHashMap<>();
+    /** 회원이 정한 이름(캐릭터 이름, 자기 이름) */
+    private final Map<UUID, List<String>> profileNames = new ConcurrentHashMap<>();
     private volatile boolean failing;
 
     public void save(Member member) {
@@ -32,6 +34,7 @@ public final class InMemoryMemberRepository implements MemberRepository {
     public void clear() {
         members.clear();
         bannedUntil.clear();
+        profileNames.clear();
         failing = false;
     }
 
@@ -77,5 +80,14 @@ public final class InMemoryMemberRepository implements MemberRepository {
     private boolean isNotBanned(UUID userId, Instant now) {
         Instant until = bannedUntil.get(userId);
         return until == null || !until.isAfter(now);
+    }
+
+    public void saveProfileNames(UUID userId, List<String> names) {
+        profileNames.put(userId, names);
+    }
+
+    @Override
+    public List<String> findProfileNames(UUID userId) {
+        return profileNames.getOrDefault(userId, List.of());
     }
 }

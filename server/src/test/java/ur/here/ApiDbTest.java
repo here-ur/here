@@ -103,8 +103,13 @@ abstract class ApiDbTest {
     private Environment environment;
 
     private final HttpClient httpClient = HttpClient.newHttpClient();
-    protected final UUID userId = UUID.randomUUID();
+    protected final UUID userId = newUserId();
     protected final UUID otherUserId = UUID.randomUUID();
+
+    /** 회원마다 결과가 다른 기능은 조건에 맞는 회원 ID로 바꿔 쓴다 */
+    protected UUID newUserId() {
+        return UUID.randomUUID();
+    }
 
     @BeforeEach
     void insertMembers() {
@@ -116,6 +121,41 @@ abstract class ApiDbTest {
     /** 회원(userId)으로 로그인해 부른다 */
     protected HttpResponse<String> get(String path) {
         HttpRequest request = requestTo(path).header("Authorization", "Bearer " + TOKENS.validFor(userId)).build();
+        return send(request);
+    }
+
+    /** 회원(userId)으로 로그인해 JSON을 보낸다 */
+    protected HttpResponse<String> post(String path, String json) {
+        return postAs(path, json, "application/json");
+    }
+
+    protected HttpResponse<String> postAs(String path, String body, String contentType) {
+        HttpRequest request = requestTo(path)
+                .header("Authorization", "Bearer " + TOKENS.validFor(userId))
+                .header("Content-Type", contentType)
+                .POST(HttpRequest.BodyPublishers.ofString(body))
+                .build();
+        return send(request);
+    }
+
+    /** 회원(userId)으로 로그인해 지운다 */
+    protected HttpResponse<String> delete(String path) {
+        HttpRequest request = requestTo(path)
+                .header("Authorization", "Bearer " + TOKENS.validFor(userId))
+                .DELETE()
+                .build();
+        return send(request);
+    }
+
+    protected HttpResponse<String> deleteWithoutLogin(String path) {
+        return send(requestTo(path).DELETE().build());
+    }
+
+    protected HttpResponse<String> postWithoutLogin(String path, String json) {
+        HttpRequest request = requestTo(path)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json))
+                .build();
         return send(request);
     }
 
@@ -135,6 +175,25 @@ abstract class ApiDbTest {
         ADMIN.sql("alter table public." + table + " rename to missing_table").update();
         try {
             return get(path);
+        } finally {
+            ADMIN.sql("alter table public.missing_table rename to " + table).update();
+        }
+    }
+
+    /** DB에 저장하지 못하는 상황: 표 이름을 잠깐 바꿔 둔 채로 보낸다 */
+    protected HttpResponse<String> postWhileTableIsMissing(String table, String path, String json) {
+        ADMIN.sql("alter table public." + table + " rename to missing_table").update();
+        try {
+            return post(path, json);
+        } finally {
+            ADMIN.sql("alter table public.missing_table rename to " + table).update();
+        }
+    }
+
+    protected HttpResponse<String> deleteWhileTableIsMissing(String table, String path) {
+        ADMIN.sql("alter table public." + table + " rename to missing_table").update();
+        try {
+            return delete(path);
         } finally {
             ADMIN.sql("alter table public.missing_table rename to " + table).update();
         }

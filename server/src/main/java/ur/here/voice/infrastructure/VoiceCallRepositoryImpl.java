@@ -37,6 +37,12 @@ class VoiceCallRepositoryImpl implements VoiceCallRepository {
         return voiceCallJpaRepository.findByIdAndUserId(callId, userId);
     }
 
+    /** 내 통화를 잠그고 읽기 */
+    @Override
+    public Optional<VoiceCall> findCallWithLockByIdAndUserId(UUID callId, UUID userId) {
+        return voiceCallJpaRepository.findWithLockByIdAndUserId(callId, userId);
+    }
+
     /** 회원의 끝나지 않은 통화들 */
     @Override
     public List<VoiceCall> findUnfinishedCalls(UUID userId) {

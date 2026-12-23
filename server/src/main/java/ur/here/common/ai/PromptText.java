@@ -26,6 +26,12 @@ public final class PromptText {
         return text;
     }
 
+    /** 파일에 적힌 줄바꿈 그대로 읽는다. 제목과 목록이 있는 지시문에 쓴다 */
+    public static String loadAsWritten(String resourcePath) {
+        String raw = read(resourcePath);
+        return raw.replace("\r\n", "\n").strip();
+    }
+
     /** 문단 안의 줄은 공백으로, 문단 사이는 줄바꿈 하나로 잇는다 */
     static String join(String raw) {
         List<String> paragraphs = new ArrayList<>();

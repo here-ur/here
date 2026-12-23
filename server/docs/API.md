@@ -3,6 +3,12 @@
 ## 옮길 때
 
 - **API 계약은 그대로**: 경로, 요청·응답 JSON, 상태 코드, 오류 문구를 Next 쪽과 똑같이. 화면 코드는 고치지 않는다.
+- 예외: Next가 한 주소에서 본문의 `action`으로 일을 나누고 **앱 화면이 아직 부르지 않으면**, 일마다 주소와 메서드를 나눈다. 컨트롤러 메서드 하나는 한 가지 일만 하고 `switch`로 갈라지지 않는다.
+
+  | 하는 일 | Next | Spring |
+  |---|---|---|
+  | 기억 하나 지우기 | `POST /api/memories` `{"action":"forget","id"}` | `DELETE /api/memories/{id}` (본문 없이 204) |
+  | 동의 철회 | `POST /api/memories` `{"action":"withdraw_consent"}` | `DELETE /api/memory-consent` (본문 없이 204) |
 - PR 하나에 API 하나. PR에 그 API의 Next 코드와 비교한 표를 남기고, 관련 문서도 같이 고친다.
 
 ## 로그인
@@ -10,6 +16,12 @@
 - 모든 경로는 기본으로 로그인이 필요하다. 열린 것은 `/actuator/health`뿐. `/api/internal/**`는 막혀 있다.
 - 로그인한 회원이 필요한 컨트롤러는 매개변수로 `AuthenticatedMember`를 받는다(토큰 검증·회원·탈퇴 확인은 이미 끝남).
 - 토큰 발급자는 설정값(`HERE_AUTH_ISSUER`). 코드에 Supabase 전용 코드를 두지 않는다.
+
+## 요청 받기
+
+- 본문은 `JsonBodyReader`로 크기 한도를 정해 읽는다(형식 415, 크기 413, 시간 408, 깨진 JSON 400). 값 확인은 `…Reader`에 모은다.
+- 횟수 한도가 있는 API는 `RequestQuota.use(회원 ID, RequestKind.X)`를 부른다. 한도 숫자는 코드가 아니라 `request_limits` 테이블에 있다.
+- 기억 기능 API는 `MemoryConsentGate`로 기능이 켜졌는지와 동의를 확인한다.
 
 ## 실패 응답
 

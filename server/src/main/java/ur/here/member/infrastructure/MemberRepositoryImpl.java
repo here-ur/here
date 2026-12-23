@@ -1,6 +1,7 @@
 package ur.here.member.infrastructure;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -41,5 +42,10 @@ class MemberRepositoryImpl implements MemberRepository {
     @Override
     public int deleteWithdrawnBefore(Instant withdrawnBefore) {
         return memberJpaRepository.deleteWithdrawnBefore(withdrawnBefore);
+    }
+
+    @Override
+    public List<String> findProfileNames(UUID userId) {
+        return memberJpaRepository.findProfileNames(userId);
     }
 }

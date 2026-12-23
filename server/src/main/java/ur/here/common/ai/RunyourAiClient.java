@@ -6,6 +6,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -24,7 +25,7 @@ import ur.here.common.exception.ErrorCode;
 
 /**
  * Runyour 호출(Next의 memory.ts·context-model.ts와 같은 요청·검사).
- * 429·5xx는 최대 3번까지 0.25초, 0.5초 뒤 다시 보낸다. 서버가 5초 넘게 기다리라고 하면 다시 보내지 않고 실패한다.
+ * 429·5xx는 0.25초, 0.5초 간격으로 재시도한다(최대 3번 호출). Retry-After가 5초를 넘으면 재시도하지 않고 실패한다.
  */
 @Component
 @EnableConfigurationProperties(AiProperties.class)
@@ -36,6 +37,10 @@ class RunyourAiClient implements AiClient {
     private static final int MAX_EMBEDDING_INPUT_CHARS = 1600;
     private static final int MAX_RESPONSE_BYTES = 128 * 1024;
     private static final int MAX_ATTEMPTS = 3;
+    private static final int SINGLE_ATTEMPT = 1;
+    /** 웹 검색을 지원하는 모델 */
+    private static final String SEARCH_MODEL = "openai/gpt-5.6-sol";
+    private static final int SEARCH_MAX_OUTPUT_TOKENS = 1600;
     private static final Duration FIRST_RETRY_WAIT = Duration.ofMillis(250);
     private static final Duration LONGEST_RETRY_AFTER = Duration.ofSeconds(5);
     private static final Set<Integer> RETRY_STATUSES = Set.of(429, 500, 502, 503, 504);
@@ -56,8 +61,9 @@ class RunyourAiClient implements AiClient {
     /** JSON 스키마에 맞는 답을 받는다(Responses API, 저장하지 않음) */
     @Override
     public JsonNode structuredResponse(StructuredRequest request, Duration timeout) {
+        String model = request.isMemberWaiting() ? properties.getChatModel() : properties.getSummaryModel();
         ObjectNode body = jsonMapper.createObjectNode();
-        body.put("model", properties.getSummaryModel());
+        body.put("model", model);
         body.put("store", false);
         body.put("stream", false);
         body.putObject("reasoning").put("effort", request.getEffort().apiValue());
@@ -73,9 +79,28 @@ class RunyourAiClient implements AiClient {
         JsonNode schema = jsonMapper.valueToTree(request.getSchema());
         format.set("schema", schema);
 
-        JsonNode response = post("/responses", body, timeout);
+        int maxAttempts = request.isMemberWaiting() ? SINGLE_ATTEMPT : MAX_ATTEMPTS;
+        JsonNode response = post("/responses", body, timeout, maxAttempts);
         String text = outputText(response);
         return parse(text);
+    }
+
+    /** 검색을 꼭 한 번 하게 한다. 동기 응답이라 재시도하지 않는다 */
+    @Override
+    public JsonNode webSearch(String instructions, String query, Duration timeout) {
+        ObjectNode body = jsonMapper.createObjectNode();
+        body.put("model", SEARCH_MODEL);
+        body.put("store", false);
+        body.put("instructions", instructions);
+        body.put("input", query);
+        ObjectNode tool = body.putArray("tools").addObject();
+        tool.put("type", "web_search");
+        tool.put("search_context_size", "low");
+        body.put("tool_choice", "required");
+        body.put("max_tool_calls", 1);
+        body.putObject("reasoning").put("effort", ReasoningEffort.LOW.apiValue());
+        body.put("max_output_tokens", SEARCH_MAX_OUTPUT_TOKENS);
+        return post("/responses", body, timeout, SINGLE_ATTEMPT);
     }
 
     /** 텍스트를 1536차원 숫자 배열로 바꾼다 */
@@ -90,7 +115,7 @@ class RunyourAiClient implements AiClient {
         body.put("encoding_format", "float");
         body.put("input", text);
 
-        JsonNode response = post("/embeddings", body, timeout);
+        JsonNode response = post("/embeddings", body, timeout, MAX_ATTEMPTS);
         return vectorOf(response);
     }
 
@@ -156,8 +181,8 @@ class RunyourAiClient implements AiClient {
         return vector;
     }
 
-    /** 보내고, 429·5xx면 정해진 만큼 다시 보낸다 */
-    private JsonNode post(String path, ObjectNode body, Duration timeout) {
+    /** 보내고, 429·5xx면 maxAttempts번까지 다시 보낸다 */
+    private JsonNode post(String path, ObjectNode body, Duration timeout, int maxAttempts) {
         if (properties.getApiKey().isEmpty()) {
             throw new BusinessException(ErrorCode.AI_UNAVAILABLE);
         }
@@ -167,7 +192,7 @@ class RunyourAiClient implements AiClient {
         for (int attempt = 1; ; attempt++) {
             Duration remaining = Duration.between(clock.instant(), deadline);
             if (remaining.isNegative() || remaining.isZero()) {
-                throw new BusinessException(ErrorCode.AI_UNAVAILABLE);
+                throw new BusinessException(ErrorCode.AI_TIMEOUT);
             }
             HttpResponse<InputStream> response = send(uri, json, remaining);
             int status = response.statusCode();
@@ -176,20 +201,31 @@ class RunyourAiClient implements AiClient {
                 return parse(bytes);
             }
             closeQuietly(response);
-            boolean retryable = RETRY_STATUSES.contains(status) && attempt < MAX_ATTEMPTS;
+            boolean retryable = RETRY_STATUSES.contains(status) && attempt < maxAttempts;
             Duration retryAfter = retryAfter(response);
             boolean longCooldown = retryAfter != null && retryAfter.compareTo(LONGEST_RETRY_AFTER) > 0;
             if (!retryable || longCooldown) {
                 // 상태 코드만 남긴다(429면 크레딧 소진 등). 보낸 내용·받은 내용은 남기지 않음
-                throw new BusinessException(ErrorCode.AI_UNAVAILABLE, new IllegalStateException("status " + status));
+                ErrorCode errorCode = errorCodeOf(status);
+                throw new BusinessException(errorCode, new IllegalStateException("status " + status));
             }
-            // 0.25초, 0.5초. 서버가 더 길게(5초 이내) 기다리라고 하면 그만큼
+            // 0.25초, 0.5초. Retry-After가 더 길면(5초 이내) 그 값을 쓴다
             Duration wait = FIRST_RETRY_WAIT.multipliedBy(1L << (attempt - 1));
             if (retryAfter != null && retryAfter.compareTo(wait) > 0) {
                 wait = retryAfter;
             }
             sleep(wait);
         }
+    }
+
+    /** 제공사가 거절한 이유를 앱에 줄 실패로 바꾼다 */
+    private static ErrorCode errorCodeOf(int status) {
+        return switch (status) {
+            case 401, 403 -> ErrorCode.AI_KEY_REJECTED;
+            case 429 -> ErrorCode.AI_BUSY;
+            case 408, 504 -> ErrorCode.AI_TIMEOUT;
+            default -> status >= 500 ? ErrorCode.AI_UNAVAILABLE : ErrorCode.AI_INVALID_RESPONSE;
+        };
     }
 
     private HttpResponse<InputStream> send(URI uri, String json, Duration timeout) {
@@ -201,6 +237,8 @@ class RunyourAiClient implements AiClient {
                 .build();
         try {
             return httpClient.send(request, HttpResponse.BodyHandlers.ofInputStream());
+        } catch (HttpTimeoutException e) {
+            throw new BusinessException(ErrorCode.AI_TIMEOUT, e);
         } catch (IOException e) {
             throw new BusinessException(ErrorCode.AI_UNAVAILABLE, e);
         } catch (InterruptedException e) {
@@ -248,7 +286,7 @@ class RunyourAiClient implements AiClient {
             Instant at = ZonedDateTime.parse(value, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant();
             return Duration.between(clock.instant(), at);
         } catch (DateTimeParseException e) {
-            // 읽을 수 없는 값은 오래 기다리라는 뜻으로 보고 다시 보내지 않는다
+            // Retry-After를 파싱할 수 없으면 재시도하지 않게 긴 값을 돌려준다
             return Duration.ofDays(1);
         }
     }
@@ -271,7 +309,7 @@ class RunyourAiClient implements AiClient {
 
     private static void closeQuietly(HttpResponse<InputStream> response) {
         try (InputStream ignored = response.body()) {
-            // 다시 보내기 전에 앞 응답의 연결을 놓아준다
+            // 재시도 전에 이전 응답의 커넥션을 반환한다
         } catch (IOException e) {
             // 이미 닫힌 연결
         }

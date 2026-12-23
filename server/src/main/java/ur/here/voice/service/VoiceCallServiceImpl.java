@@ -3,6 +3,7 @@ package ur.here.voice.service;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -19,7 +20,7 @@ import ur.here.voice.domain.dto.VoiceQuotaResult;
 import ur.here.voice.service.port.VoiceCallRepository;
 
 /**
- * 회원이 보는 음성 통화 조회. 제한 시간(3초)은 Next와 같다.
+ * 회원이 보는 음성 통화 조회와 종료 요청. 제한 시간(3초)은 Next와 같다.
  */
 @RequiredArgsConstructor
 @Service
@@ -38,6 +39,20 @@ public class VoiceCallServiceImpl implements VoiceCallService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.VOICE_CALL_NOT_FOUND));
         Instant now = clock.instant();
         return CallStatusResult.of(call.isMeteringStartConfirmed(), call.isClosedForApp(), call.getDeadlineAt(), now);
+    }
+
+    /** 내 통화를 끊어 달라고 남긴다. 실제로 끊는 것은 감시자(VoiceWatcher)다 */
+    @Override
+    @Transactional(timeout = TIMEOUT_SECONDS)
+    public boolean requestClose(UUID userId, UUID callId) {
+        Optional<VoiceCall> myCall = voiceCallRepository.findCallWithLockByIdAndUserId(callId, userId);
+        if (myCall.isEmpty()) {
+            return false;
+        }
+        VoiceCall call = myCall.get();
+        boolean requested = call.endByMember(clock.instant());
+        voiceCallRepository.saveVoiceCall(call);
+        return requested;
     }
 
     /** 이번 달 통화들로 오늘·이번 달 사용량을 계산한다 */

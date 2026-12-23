@@ -21,4 +21,13 @@ public interface ChatContextStateJpaRepository extends JpaRepository<ChatContext
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from ChatContextState s where s.userId = :userId")
     Optional<ChatContextState> findWithLockByUserId(@Param("userId") UUID userId);
+
+    @Modifying
+    @Query(value = "delete from public.chat_context_state where user_id = :userId", nativeQuery = true)
+    int deleteStateByUserId(@Param("userId") UUID userId);
+
+    // 대화 요약에 반영한 묶음 기록
+    @Modifying
+    @Query(value = "delete from public.chat_context_sources where user_id = :userId", nativeQuery = true)
+    int deleteSourcesByUserId(@Param("userId") UUID userId);
 }

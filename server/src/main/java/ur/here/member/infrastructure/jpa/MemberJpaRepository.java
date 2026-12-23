@@ -2,6 +2,7 @@ package ur.here.member.infrastructure.jpa;
 
 import jakarta.persistence.QueryHint;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -41,4 +42,14 @@ public interface MemberJpaRepository extends JpaRepository<Member, UUID> {
             where m.user_id = u.id
               and m.withdrawn_at <= :withdrawnBefore""", nativeQuery = true)
     int deleteWithdrawnBefore(@Param("withdrawnBefore") Instant withdrawnBefore);
+
+    // 앱이 로그인 계정에 저장한 프로필(here_profile_v1)의 캐릭터 이름과 회원 이름
+    @Query(value = """
+            select profile_name.name
+            from auth.users u
+            cross join lateral (values
+                (u.raw_user_meta_data -> 'here_profile_v1' -> 'profile' ->> 'companion'),
+                (u.raw_user_meta_data -> 'here_profile_v1' -> 'profile' ->> 'nickname')) as profile_name(name)
+            where u.id = :userId and profile_name.name <> ''""", nativeQuery = true)
+    List<String> findProfileNames(@Param("userId") UUID userId);
 }

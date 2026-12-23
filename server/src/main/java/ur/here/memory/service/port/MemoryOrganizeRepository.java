@@ -33,6 +33,15 @@ public interface MemoryOrganizeRepository {
     /** 회원의 대화 요약 행이 없으면 빈 행을 만든다 */
     void createStateIfMissing(UUID userId);
 
+    /** 이 기억이 합쳐져 들어간 기억들(여러 번 합쳤으면 끝까지 따라간다) */
+    List<UUID> findMergedInto(UUID memoryId);
+
+    /** 회원의 정리 작업 기록을 모두 지운다(진행 중이던 정리는 결과를 저장하지 못한다) */
+    void deleteRuns(UUID userId);
+
+    /** 회원의 대화 요약, 반영한 묶음 기록, 정리 작업 기록을 모두 지운다 */
+    void deleteStateAndRuns(UUID userId);
+
     /** 회원의 대화 요약을 찾고 잠근다 */
     Optional<ChatContextState> findStateWithLock(UUID userId);
 

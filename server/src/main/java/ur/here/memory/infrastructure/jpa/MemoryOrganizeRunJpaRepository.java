@@ -15,6 +15,11 @@ import ur.here.memory.domain.MemoryOrganizeRun;
 
 public interface MemoryOrganizeRunJpaRepository extends JpaRepository<MemoryOrganizeRun, UUID> {
 
+    // 회원의 정리 작업 기록을 한 번에 지운다
+    @Modifying
+    @Query(value = "delete from public.context_worker_runs where user_id = :userId", nativeQuery = true)
+    int deleteByUserId(@Param("userId") UUID userId);
+
     // 보관 기간이 끝난 작업 기록
     @Modifying
     @Query(value = "delete from public.context_worker_runs where created_at < :cutoff", nativeQuery = true)

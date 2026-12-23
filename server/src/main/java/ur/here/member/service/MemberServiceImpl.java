@@ -2,6 +2,8 @@ package ur.here.member.service;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,7 +12,7 @@ import ur.here.member.domain.Member;
 import ur.here.member.service.port.MemberRepository;
 
 /**
- * 탈퇴 정리. 기준 기간은 Member에 있다(예전 DB 함수 finalize_withdrawals, purge_withdrawn_members와 같은 규칙).
+ * 탈퇴 정리와 이름 조회. 탈퇴 기준 기간은 Member에 있다(예전 DB 함수 finalize_withdrawals, purge_withdrawn_members와 같은 규칙).
  */
 @Service
 @RequiredArgsConstructor
@@ -36,5 +38,12 @@ public class MemberServiceImpl implements MemberService {
         Instant now = clock.instant();
         Instant withdrawnBefore = Member.purgeBefore(now);
         return memberRepository.deleteWithdrawnBefore(withdrawnBefore);
+    }
+
+    /** 캐릭터 이름과 회원이 정한 자기 이름 */
+    @Override
+    @Transactional(readOnly = true)
+    public List<String> findProfileNames(UUID userId) {
+        return memberRepository.findProfileNames(userId);
     }
 }

@@ -15,6 +15,9 @@ public interface AiClient {
     /** JSON 스키마에 맞는 답을 받는다. timeout 안에 끝나지 않으면 실패한다 */
     JsonNode structuredResponse(StructuredRequest request, Duration timeout);
 
+    /** 공개 웹을 검색해 정리한 답을 받는다(제공사 응답 그대로). 검색어 말고는 아무것도 보내지 않는다 */
+    JsonNode webSearch(String instructions, String query, Duration timeout);
+
     /** 텍스트를 검색용 숫자 배열(1536차원)로 바꾼다 */
     float[] embedding(String text, Duration timeout);
 

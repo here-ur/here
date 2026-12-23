@@ -33,8 +33,17 @@ public interface ConversationMemoryRepository {
     /** 회원의 지우지 않은 기억을 최근에 만든 것부터 limit개 */
     List<ConversationMemory> findLatestMemories(UUID userId, int limit);
 
+    /** 비슷한 정도가 minSimilarity보다 큰 완료된 기억을 가까운 것부터 limit개 */
+    List<ConversationMemory> findSimilarMemories(UUID userId, float[] embedding, double minSimilarity, int limit);
+
+    /** 회원의 완료된 기억을 최근에 만든 것부터 limit개 */
+    List<ConversationMemory> findLatestReadyMemories(UUID userId, int limit);
+
     /** 회원의 기억 행을 기억 키로 찾고 잠근다 */
     Optional<ConversationMemory> findWithLockBySourceKey(UUID userId, String sourceKey);
+
+    /** 회원의 지우지 않은 기억을 모두 삭제 상태로(요약·임베딩 비움) */
+    void markAllDeleted(UUID userId, Instant now);
 
     /** 기억 행을 ID로 찾고 잠근다 */
     Optional<ConversationMemory> findWithLockById(UUID id);

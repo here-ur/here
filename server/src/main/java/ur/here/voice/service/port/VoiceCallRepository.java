@@ -22,6 +22,9 @@ public interface VoiceCallRepository {
     /** 회원 본인의 통화만 찾는다(남의 통화는 없음) */
     Optional<VoiceCall> findCallByIdAndUserId(UUID callId, UUID userId);
 
+    /** 회원 본인의 통화를 잠그고 읽는다(남의 통화는 없음) */
+    Optional<VoiceCall> findCallWithLockByIdAndUserId(UUID callId, UUID userId);
+
     /** 회원의 통화 중 아직 끝나지 않은 것(예약·준비·진행 중) */
     List<VoiceCall> findUnfinishedCalls(UUID userId);
 

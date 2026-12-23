@@ -1,6 +1,7 @@
 package ur.here.member.service.port;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import ur.here.member.domain.Member;
@@ -18,4 +19,7 @@ public interface MemberRepository {
 
     /** withdrawnBefore 이전(포함)에 탈퇴를 신청한 계정을 지운다(회원과 회원 데이터는 외래키로 함께 지워짐). 지운 수를 돌려준다 */
     int deleteWithdrawnBefore(Instant withdrawnBefore);
+
+    /** 회원이 정한 캐릭터 이름과 자기 이름. 정하지 않은 이름은 뺀다 */
+    List<String> findProfileNames(UUID userId);
 }

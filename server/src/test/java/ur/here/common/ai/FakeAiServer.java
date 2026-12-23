@@ -79,6 +79,12 @@ public final class FakeAiServer implements AutoCloseable {
         replies.add(new Reply(status, headers, body));
     }
 
+    /** 앞 테스트가 남긴 응답과 기록을 비운다 */
+    public synchronized void clear() {
+        replies.clear();
+        received.clear();
+    }
+
     public synchronized List<Received> received() {
         return List.copyOf(received);
     }

@@ -68,6 +68,26 @@ class MemoryOrganizeRepositoryImpl implements MemoryOrganizeRepository {
         chatContextStateJpaRepository.createIfMissing(userId);
     }
 
+    /** 합쳐져 들어간 기억들 */
+    @Override
+    public List<UUID> findMergedInto(UUID memoryId) {
+        return conversationMemoryJpaRepository.findMergedInto(memoryId);
+    }
+
+    /** 회원의 정리 작업 기록 삭제 */
+    @Override
+    public void deleteRuns(UUID userId) {
+        memoryOrganizeRunJpaRepository.deleteByUserId(userId);
+    }
+
+    /** 회원의 대화 요약과 정리 기록 삭제 */
+    @Override
+    public void deleteStateAndRuns(UUID userId) {
+        chatContextStateJpaRepository.deleteSourcesByUserId(userId);
+        chatContextStateJpaRepository.deleteStateByUserId(userId);
+        memoryOrganizeRunJpaRepository.deleteByUserId(userId);
+    }
+
     /** 대화 요약을 찾고 잠근다 */
     @Override
     public Optional<ChatContextState> findStateWithLock(UUID userId) {

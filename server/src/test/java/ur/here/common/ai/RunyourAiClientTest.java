@@ -10,6 +10,8 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import ur.here.common.exception.BusinessException;
@@ -128,7 +130,7 @@ class RunyourAiClientTest {
         // when / then
         assertThatThrownBy(() -> client.structuredResponse(summaryRequest(), TIMEOUT))
                 .isInstanceOf(BusinessException.class)
-                .extracting("errorCode").isEqualTo(ErrorCode.AI_UNAVAILABLE);
+                .extracting("errorCode").isEqualTo(ErrorCode.AI_BUSY);
         assertThat(server.received()).hasSize(1);
     }
 
@@ -209,5 +211,47 @@ class RunyourAiClientTest {
         assertThatThrownBy(() -> client.embedding("가".repeat(1601), TIMEOUT))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThat(server.received()).isEmpty();
+    }
+
+    @Test
+    void 회원이_기다리는_요청은_대화_모델로_한_번만_보낸다() {
+        // given
+        server.reply(503, "{}");
+        StructuredRequest request = StructuredRequest.forWaitingMember("report_sky", "골라", "[]", SUMMARY_SCHEMA, ReasoningEffort.LOW, 2048);
+
+        // when / then
+        assertThatThrownBy(() -> client.structuredResponse(request, TIMEOUT))
+                .extracting("errorCode").isEqualTo(ErrorCode.AI_UNAVAILABLE);
+        assertThat(server.received()).hasSize(1);
+        JsonNode body = jsonMapper.readTree(server.received().getFirst().getBody());
+        assertThat(body.path("model").asString()).isEqualTo("chat-model");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"401, AI_KEY_REJECTED", "403, AI_KEY_REJECTED", "504, AI_TIMEOUT", "500, AI_UNAVAILABLE", "400, AI_INVALID_RESPONSE"})
+    void AI_서버의_오류를_앱이_아는_오류로_바꾼다(int status, ErrorCode expected) {
+        // given
+        server.reply(status, "{}");
+        StructuredRequest request = StructuredRequest.forWaitingMember("report_sky", "골라", "[]", SUMMARY_SCHEMA, ReasoningEffort.LOW, 2048);
+
+        // when / then
+        assertThatThrownBy(() -> client.structuredResponse(request, TIMEOUT))
+                .extracting("errorCode").isEqualTo(expected);
+    }
+
+    @Test
+    void 웹_검색은_검색을_꼭_한_번_하게_요청한다() {
+        // given
+        server.reply(200, completed("{}"));
+
+        // when
+        client.webSearch("찾아", "오늘 날씨", TIMEOUT);
+
+        // then
+        JsonNode body = jsonMapper.readTree(server.received().getFirst().getBody());
+        assertThat(body.path("tools").get(0).path("type").asString()).isEqualTo("web_search");
+        assertThat(body.path("tool_choice").asString()).isEqualTo("required");
+        assertThat(body.path("max_tool_calls").asInt()).isEqualTo(1);
+        assertThat(body.path("store").asBoolean()).isFalse();
     }
 }

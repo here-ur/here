@@ -11,7 +11,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 import ur.here.memory.domain.ConversationMessage;
 
-public interface ConversationMessageJpaRepository extends JpaRepository<ConversationMessage, UUID> {
+public interface ConversationMessageJpaRepository extends JpaRepository<ConversationMessage, ConversationMessage.Key> {
 
     // 행마다 지우지 않고 한 번에 지운다
     @Transactional
@@ -28,6 +28,11 @@ public interface ConversationMessageJpaRepository extends JpaRepository<Conversa
               select 1 from public.conversation_messages m
               where m.user_id = b.user_id and m.batch_id = b.id)""", nativeQuery = true)
     int deleteEmptyBatches();
+
+    // 원문은 외래 키(on delete cascade)로 함께 지워진다
+    @Modifying
+    @Query(value = "delete from public.conversation_batches where user_id = :userId", nativeQuery = true)
+    int deleteBatches(@Param("userId") UUID userId);
 
     // 회원의 원문(보관 기간 안) 중 가장 최근 것부터 limit개
     @Query(value = """
@@ -75,4 +80,16 @@ public interface ConversationMessageJpaRepository extends JpaRepository<Conversa
             order by created_at, id""", nativeQuery = true)
     List<ConversationMessage> findByBatches(@Param("userId") UUID userId, @Param("batchIds") Collection<UUID> batchIds,
             @Param("keptAfter") Instant keptAfter);
+
+    // 앱이 다시 보낸 원문 중 이미 저장된 것
+    @Query("select m from ConversationMessage m where m.userId = :userId and m.id in :ids")
+    List<ConversationMessage> findByIds(@Param("userId") UUID userId, @Param("ids") Collection<UUID> ids);
+
+    // 회원의 원문 전부(보관 기간 안). 순서는 Next와 같은 ID 순
+    @Query("select m from ConversationMessage m where m.userId = :userId and m.createdAt > :keptAfter order by m.id")
+    List<ConversationMessage> findKeptMessages(@Param("userId") UUID userId, @Param("keptAfter") Instant keptAfter);
+
+    // 회원의 원문(보관 기간 안) 개수와 마지막으로 받은 시각. 원문 내용은 읽지 않는다
+    @Query("select count(m), max(m.receivedAt) from ConversationMessage m where m.userId = :userId and m.createdAt > :keptAfter")
+    List<Object[]> findKeptMessageStats(@Param("userId") UUID userId, @Param("keptAfter") Instant keptAfter);
 }

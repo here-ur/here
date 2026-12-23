@@ -12,8 +12,8 @@ $$;
 grant usage on schema auth to anon, authenticated;
 grant usage on schema public to anon, authenticated;
 
--- 로그인 계정(Supabase Auth 복사본). 탈퇴 정리에 쓰는 열만
-create table auth.users (id uuid primary key, banned_until timestamptz);
+-- 로그인 계정(Supabase Auth 복사본). 서버가 쓰는 열만
+create table auth.users (id uuid primary key, banned_until timestamptz, raw_user_meta_data jsonb);
 
 -- 실제 DB처럼 회원은 로그인 계정에 딸린다(계정을 지우면 회원과 회원 데이터가 함께 지워짐)
 create table public.members (
@@ -82,6 +82,7 @@ alter table public.voice_watch_jobs enable row level security;
 create table public.conversation_batches (
   user_id uuid not null references public.members(user_id) on delete cascade,
   id uuid not null,
+  fingerprint text not null default repeat('0', 64), -- 복사본에는 기본값이 없다. 묶음만 필요한 테스트를 위해 둔다
   created_at timestamptz not null default now(),
   primary key (user_id, id)
 );
@@ -109,13 +110,16 @@ create table public.activity_choices (
   user_id uuid not null references public.members(user_id) on delete cascade,
   kind text not null check (kind in ('seed', 'mine', 'ai', 'tried', 'sky')),
   day date not null,
+  value jsonb not null default 'null', -- 기본값은 테스트에만 있다
+  changed_at bigint not null default 0,
   primary key (user_id, kind, day)
 );
 create table public.practice_events (
   user_id uuid not null references public.members(user_id) on delete cascade,
   day date not null,
-  practice_id text not null,
-  action text not null,
+  practice_id text not null
+    check (practice_id in ('breath', 'good-line', 'water', 'shoulders', 'window', 'thanks', 'one-thing', 'walk')),
+  action text not null check (action in ('done', 'later', 'closed')),
   primary key (user_id, day, practice_id, action)
 );
 alter table public.conversation_batches enable row level security;
@@ -218,3 +222,26 @@ alter table public.context_worker_runs enable row level security;
 alter table public.chat_context_state enable row level security;
 alter table public.chat_context_sources enable row level security;
 alter table public.memory_merge_sources enable row level security;
+
+-- 요청 횟수와 동의 이력 (here-dev 복사본의 열과 제약)
+create table public.api_usage_windows (
+  user_id uuid not null references public.members(user_id) on delete cascade,
+  resource text not null check (resource in ('chat', 'realtime', 'voice_memory', 'home_greeting', 'text_request')),
+  window_seconds integer not null check (window_seconds in (60, 86400)),
+  window_start bigint not null,
+  used integer not null check (used >= 0),
+  primary key (user_id, resource, window_seconds)
+);
+create table public.privacy_consent_events (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.members(user_id) on delete cascade,
+  event_type text not null check (event_type in ('snapshot', 'accepted', 'revoked')),
+  version text not null references public.consent_versions(version),
+  privacy_accepted boolean not null,
+  sensitive_accepted boolean not null,
+  accepted_at timestamptz not null,
+  revoked_at timestamptz,
+  recorded_at timestamptz not null default clock_timestamp()
+);
+alter table public.api_usage_windows enable row level security;
+alter table public.privacy_consent_events enable row level security;

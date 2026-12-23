@@ -32,6 +32,15 @@ class PromptTextTest {
     }
 
     @Test
+    void 제목과_목록이_있는_지시문은_줄바꿈을_그대로_둔다() {
+        // when
+        String text = PromptText.loadAsWritten("prompts/report-sky.md");
+
+        // then
+        assertThat(text).contains("고칠 수 있어.\n\n## 입력\n- 날짜별로").endsWith("한 번씩만 답해.");
+    }
+
+    @Test
     void 없는_지시문_파일은_읽지_못한다() {
         // when / then
         assertThatThrownBy(() -> PromptText.load("prompts/없는-파일.md"))

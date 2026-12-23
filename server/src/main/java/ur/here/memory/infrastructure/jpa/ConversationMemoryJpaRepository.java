@@ -6,12 +6,14 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import ur.here.memory.domain.ConversationMemory;
+import ur.here.memory.domain.enums.MemoryStatus;
 
 public interface ConversationMemoryJpaRepository extends JpaRepository<ConversationMemory, UUID> {
 
@@ -43,7 +45,7 @@ public interface ConversationMemoryJpaRepository extends JpaRepository<Conversat
             where status = 'pending' and attempts >= :maxAttempts and updated_at <= :leaseEnded""", nativeQuery = true)
     int failStuck(@Param("maxAttempts") int maxAttempts, @Param("leaseEnded") Instant leaseEnded);
 
-    // 회원 단위 잠금(트랜잭션이 끝나면 풀림). Next의 기억 API와 같은 키를 써서 서로 겹치지 않는다
+    // 회원 단위 advisory lock(트랜잭션 종료 시 해제). Next의 기억 API와 같은 키를 써서 동시에 실행되지 않는다
     @Query(value = "select 1 from (select pg_advisory_xact_lock(hashtextextended(cast(:userId as text), 0))) l", nativeQuery = true)
     int lockMember(@Param("userId") UUID userId);
 
@@ -78,6 +80,18 @@ public interface ConversationMemoryJpaRepository extends JpaRepository<Conversat
             order by created_at desc
             limit :limit""", nativeQuery = true)
     List<ConversationMemory> findLatestMemories(@Param("userId") UUID userId, @Param("limit") int limit);
+
+    // 뜻이 비슷한 완료된 기억을 가까운 것부터(비슷한 정도 = 1 - 코사인 거리)
+    @Query(value = """
+            select m.* from public.conversation_memories m
+            where m.user_id = :userId and m.status = 'ready' and m.embedding_model = :embeddingModel
+              and 1 - (m.embedding operator(extensions.<=>) cast(:embedding as extensions.vector)) > :minSimilarity
+            order by m.embedding operator(extensions.<=>) cast(:embedding as extensions.vector), m.created_at desc
+            limit :limit""", nativeQuery = true)
+    List<ConversationMemory> findSimilar(@Param("userId") UUID userId, @Param("embedding") String embedding,
+            @Param("embeddingModel") String embeddingModel, @Param("minSimilarity") double minSimilarity, @Param("limit") int limit);
+
+    List<ConversationMemory> findByUserIdAndStatusOrderByCreatedAtDesc(UUID userId, MemoryStatus status, Limit limit);
 
     // 요약을 시작하기 전에 행을 잠가 같은 묶음을 두 곳에서 시작하지 않게 한다
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -193,6 +207,23 @@ public interface ConversationMemoryJpaRepository extends JpaRepository<Conversat
     int writeMergedSummary(@Param("userId") UUID userId, @Param("id") UUID id, @Param("summary") String summary,
             @Param("summaryKeyVersion") int summaryKeyVersion, @Param("embedding") String embedding,
             @Param("summaryModel") String summaryModel, @Param("promptVersion") String promptVersion, @Param("now") Instant now);
+
+    // 회원의 지우지 않은 기억을 모두 삭제 상태로
+    @Modifying
+    @Query(value = """
+            update public.conversation_memories
+            set status = 'deleted', summary = '', embedding = null, updated_at = :now
+            where user_id = :userId and status <> 'deleted'""", nativeQuery = true)
+    int markAllDeleted(@Param("userId") UUID userId, @Param("now") Instant now);
+
+    // 합친 이력을 따라간다: 이 기억이 합쳐져 들어간 기억, 그 기억이 다시 합쳐져 들어간 기억, …
+    @Query(value = """
+            with recursive merged(id) as (
+              select target_id from public.memory_merge_sources where source_id = :id
+              union
+              select s.target_id from public.memory_merge_sources s join merged on merged.id = s.source_id)
+            select id from merged""", nativeQuery = true)
+    List<UUID> findMergedInto(@Param("id") UUID id);
 
     // 삭제 상태로: 요약·임베딩을 비운다(행은 남겨 같은 묶음이 다시 요약되지 않게)
     @Modifying

@@ -88,6 +88,25 @@ public class VoiceCall {
         return state == VoiceCallState.CLOSED || state == VoiceCallState.CANCELLED;
     }
 
+    /**
+     * 회원이 통화를 끝냈다. 자리만 맡은 통화는 바로 취소하고, 진행 중이면 감시자가 끊는다.
+     * 연결을 준비하는 중이면 요청만 남겨 시작되자마자 끊기게 한다. 이미 끝난 통화면 false.
+     */
+    public boolean endByMember(Instant now) {
+        if (isFinished()) {
+            return false;
+        }
+        if (closeRequestedAt == null) {
+            closeRequestedAt = Objects.requireNonNull(now, "now");
+        }
+        if (state == VoiceCallState.RESERVED) {
+            state = VoiceCallState.CANCELLED;
+        } else if (state == VoiceCallState.ACTIVE) {
+            state = VoiceCallState.CLOSING;
+        }
+        return true;
+    }
+
     /** 지금 끊어야 하는지: 종료 요청이 있었거나, 마감이 지났거나, 회원이 탈퇴했다 */
     public boolean closeDue(Instant now, boolean memberActive) {
         return closeRequestedAt != null || !deadlineAt.isAfter(now) || !memberActive;

@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Component;
 import ur.here.memory.domain.ConversationMemory;
 import ur.here.memory.domain.dto.CandidateBatchResult;
@@ -71,10 +72,29 @@ class ConversationMemoryRepositoryImpl implements ConversationMemoryRepository {
         return conversationMemoryJpaRepository.findLatestMemories(userId, limit);
     }
 
+    /** 같은 임베딩 모델로 만든 기억끼리만 비교한다 */
+    @Override
+    public List<ConversationMemory> findSimilarMemories(UUID userId, float[] embedding, double minSimilarity, int limit) {
+        String vector = vectorLiteral(embedding);
+        return conversationMemoryJpaRepository.findSimilar(userId, vector, ConversationMemory.EMBEDDING_MODEL, minSimilarity, limit);
+    }
+
+    /** 완료된 기억을 최근 것부터 */
+    @Override
+    public List<ConversationMemory> findLatestReadyMemories(UUID userId, int limit) {
+        return conversationMemoryJpaRepository.findByUserIdAndStatusOrderByCreatedAtDesc(userId, MemoryStatus.READY, Limit.of(limit));
+    }
+
     /** 기억 키로 찾고 잠근다 */
     @Override
     public Optional<ConversationMemory> findWithLockBySourceKey(UUID userId, String sourceKey) {
         return conversationMemoryJpaRepository.findWithLockBySourceKey(userId, sourceKey);
+    }
+
+    /** 회원의 기억 모두 삭제 상태로 */
+    @Override
+    public void markAllDeleted(UUID userId, Instant now) {
+        conversationMemoryJpaRepository.markAllDeleted(userId, now);
     }
 
     /** ID로 찾고 잠근다 */

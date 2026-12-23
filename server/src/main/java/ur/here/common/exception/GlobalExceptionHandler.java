@@ -3,11 +3,13 @@ package ur.here.common.exception;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
@@ -29,8 +31,31 @@ public class GlobalExceptionHandler {
         return respond(code);
     }
 
+    @ExceptionHandler(RetryLaterException.class)
+    ResponseEntity<ErrorResponse> handleRetryLater(RetryLaterException e) {
+        ErrorCode code = e.getErrorCode();
+        String retryAfter = String.valueOf(e.getRetryAfterSeconds());
+        return ResponseEntity.status(code.getStatus())
+                .cacheControl(CacheControl.noStore())
+                .header(HttpHeaders.RETRY_AFTER, retryAfter)
+                .body(ErrorResponse.of(code));
+    }
+
+    @ExceptionHandler(VersionChangedException.class)
+    ResponseEntity<ErrorResponse> handleVersionChanged(VersionChangedException e) {
+        ErrorCode code = e.getErrorCode();
+        ErrorResponse response = ErrorResponse.of(code, e.getCurrentVersion());
+        return ResponseEntity.status(code.getStatus()).cacheControl(CacheControl.noStore()).body(response);
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<ErrorResponse> handleUnreadable(HttpMessageNotReadableException e) {
+        return respond(ErrorCode.BAD_REQUEST);
+    }
+
+    /** 주소에 적힌 값의 형식이 틀림(예: 기억 ID 자리에 다른 글자) */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    ResponseEntity<ErrorResponse> handleWrongPathValue(MethodArgumentTypeMismatchException e) {
         return respond(ErrorCode.BAD_REQUEST);
     }
 

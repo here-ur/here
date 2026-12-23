@@ -20,8 +20,15 @@ public final class ErrorResponse {
     private final String error;
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private final String code;
+    /** 앱이 예전 버전을 보고 있을 때만: 지금 버전 */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private final String version;
 
     public static ErrorResponse of(ErrorCode errorCode) {
-        return new ErrorResponse(errorCode.getMessage(), errorCode.getClientCode());
+        return new ErrorResponse(errorCode.getMessage(), errorCode.getClientCode(), null);
+    }
+
+    public static ErrorResponse of(ErrorCode errorCode, String currentVersion) {
+        return new ErrorResponse(errorCode.getMessage(), errorCode.getClientCode(), currentVersion);
     }
 }

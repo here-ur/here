@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.ObjectPostProcessor;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -31,7 +32,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import ur.here.member.service.port.MemberRepository;
 
 /**
- * 모든 요청은 기본으로 로그인이 필요하다(deny by default). 열어 두는 것은 헬스 체크뿐이다.
+ * 모든 요청은 기본으로 로그인이 필요하다(deny by default). 열어 두는 것은 헬스 체크와 아직 닫혀 있는 편지 API뿐이다.
  * 토큰은 서명 공개 키(JWKS)로 직접 검증하고, 알고리즘은 ES256 하나로 고정한다(다른 알고리즘·alg:none 거절).
  * 발급자(issuer)만 바꾸면 Supabase 토큰 → Spring 자체 토큰으로 넘어갈 수 있다.
  */
@@ -58,6 +59,8 @@ class SecurityConfig implements WebMvcConfigurer {
                 .requestCache(c -> c.disable())
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        // 준비 중이라 누가 불러도 404다. 기능을 열 때 이 줄을 지운다
+                        .requestMatchers(HttpMethod.POST, "/api/report-letter").permitAll()
                         // 크론 작업용 경로는 작업 토큰 확인을 만들기 전까지 막아 둔다
                         .requestMatchers("/api/internal/**").denyAll()
                         .anyRequest().authenticated())
