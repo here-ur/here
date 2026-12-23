@@ -21,7 +21,7 @@ import ur.here.memory.domain.enums.MessageRole;
 /**
  * 계정에 저장된 대화 원문 한 줄(conversation_messages).
  * 원문 ID는 앱이 만들어 보내므로 (회원 ID, 원문 ID) 복합키를 쓴다(DB PK와 같음). 원문 ID만 PK로 쓰면 다른 회원의 원문을 덮어쓸 수 있다.
- * 내용(content)은 암호문 그대로 읽는다. 푸는 건 MemoryCipher가 한다(aad에 회원 ID가 들어가 변환기로 풀 수 없음).
+ * 내용(content)은 암호문 그대로 읽는다. 복호화는 MemoryCipher가 한다(aad에 회원 ID가 들어가 JPA 컨버터로 처리할 수 없음).
  */
 @Entity
 @Table(name = "conversation_messages")

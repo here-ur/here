@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import ur.here.memory.domain.PrivacyConsent;
 import ur.here.memory.domain.PrivacyConsentEvent;
+import ur.here.memory.domain.enums.ConsentEventType;
 import ur.here.memory.infrastructure.jpa.PrivacyConsentEventJpaRepository;
 import ur.here.memory.infrastructure.jpa.PrivacyConsentJpaRepository;
 import ur.here.memory.service.port.PrivacyConsentRepository;
@@ -36,5 +37,11 @@ class PrivacyConsentRepositoryImpl implements PrivacyConsentRepository {
     @Override
     public PrivacyConsentEvent saveEvent(PrivacyConsentEvent privacyConsentEvent) {
         return privacyConsentEventJpaRepository.save(privacyConsentEvent);
+    }
+
+    /** 철회한 이력이 있는지 */
+    @Override
+    public boolean existsRevokedEvent(UUID userId) {
+        return privacyConsentEventJpaRepository.existsByUserIdAndEventType(userId, ConsentEventType.REVOKED);
     }
 }

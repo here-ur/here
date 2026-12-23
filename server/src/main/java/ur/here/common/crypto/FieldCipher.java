@@ -11,7 +11,7 @@ public interface FieldCipher {
     /** 지금 키로 암호화한다(매번 새 무작위 IV) */
     EncryptedField encrypt(String plain, String aad);
 
-    /** 키 버전에 맞는 키로 푼다. 키 버전 0은 암호화 전 평문이라 그대로 돌려준다 */
+    /** 키 버전에 맞는 키로 복호화한다. 키 버전 0은 암호화 전 평문이라 그대로 돌려준다 */
     String decrypt(String value, int keyVersion, String aad);
 
     /** 원문의 HMAC-SHA256(소문자 hex). 원문 없이 같은 내용인지 비교할 때 쓴다 */

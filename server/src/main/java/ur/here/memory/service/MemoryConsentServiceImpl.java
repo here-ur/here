@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import ur.here.common.exception.BusinessException;
 import ur.here.common.exception.ErrorCode;
 import ur.here.common.exception.VersionChangedException;
+import ur.here.memory.controller.port.LearnedPreferenceService;
 import ur.here.memory.controller.port.MemoryConsentService;
 import ur.here.memory.domain.PrivacyConsent;
 import ur.here.memory.domain.PrivacyConsentEvent;
@@ -34,6 +35,7 @@ public class MemoryConsentServiceImpl implements MemoryConsentService {
     private final ConversationMemoryRepository conversationMemoryRepository;
     private final MemoryOrganizeRepository memoryOrganizeRepository;
     private final ConversationRepository conversationRepository;
+    private final LearnedPreferenceService learnedPreferenceService;
     private final ActivityService activityService;
     private final MemoryProperties memoryProperties;
     private final Clock clock;
@@ -107,8 +109,10 @@ public class MemoryConsentServiceImpl implements MemoryConsentService {
             saveWithEvent(privacyConsent, now);
         }
 
+        // 철회하면 기억·정리 기록·선호·원문·활동을 모두 지운다(예전 DB 트리거가 하던 일, 멱등)
         conversationMemoryRepository.markAllDeleted(userId, now);
         memoryOrganizeRepository.deleteStateAndRuns(userId);
+        learnedPreferenceService.deletePreferences(userId);
         conversationRepository.deleteBatches(userId);
         activityService.deleteActivity(userId);
     }

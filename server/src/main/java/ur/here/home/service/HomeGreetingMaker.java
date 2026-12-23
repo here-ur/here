@@ -68,7 +68,7 @@ public class HomeGreetingMaker {
             log.warn("[홈 인사] 기억을 읽지 못함 cause={}", BusinessException.causeOf(e));
             return List.of();
         } catch (RuntimeException e) {
-            log.error("[홈 인사] 기억을 풀지 못함 cause={}", BusinessException.causeOf(e));
+            log.error("[홈 인사] 기억 복호화 실패 cause={}", BusinessException.causeOf(e));
             return List.of();
         }
     }

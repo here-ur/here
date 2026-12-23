@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import tools.jackson.databind.JsonNode;
@@ -227,8 +228,39 @@ class RunyourAiClientTest {
         assertThat(body.path("model").asString()).isEqualTo("chat-model");
     }
 
+    @Test
+    @Timeout(value = 10, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    void 답이_도중에_멈추면_정해진_시간까지만_기다린다() {
+        // given
+        server.reply(200, completed("{\"summary\":\"요약\"}"));
+        server.stallBody();
+        Duration shortTimeout = Duration.ofMillis(500);
+
+        // when / then
+        try {
+            assertThatThrownBy(() -> client.structuredResponse(summaryRequest(), shortTimeout))
+                    .extracting("errorCode").isEqualTo(ErrorCode.AI_TIMEOUT);
+        } finally {
+            server.releaseBody();
+        }
+    }
+
+    @Test
+    void 시간이_빠듯한_요약_모델_요청은_한_번만_보낸다() {
+        // given
+        server.reply(503, "{}");
+        StructuredRequest request = StructuredRequest.withoutRetry("backend_context", "분석해", "[]", SUMMARY_SCHEMA, ReasoningEffort.NONE, 4096);
+
+        // when / then
+        assertThatThrownBy(() -> client.structuredResponse(request, TIMEOUT))
+                .extracting("errorCode").isEqualTo(ErrorCode.AI_UNAVAILABLE);
+        assertThat(server.received()).hasSize(1);
+        JsonNode body = jsonMapper.readTree(server.received().getFirst().getBody());
+        assertThat(body.path("model").asString()).isEqualTo("openai/gpt-6-luna");
+    }
+
     @ParameterizedTest
-    @CsvSource({"401, AI_KEY_REJECTED", "403, AI_KEY_REJECTED", "504, AI_TIMEOUT", "500, AI_UNAVAILABLE", "400, AI_INVALID_RESPONSE"})
+    @CsvSource({"401, AI_KEY_REJECTED", "403, AI_KEY_REJECTED", "504, AI_TIMEOUT", "500, AI_UNAVAILABLE", "400, AI_REQUEST_REJECTED"})
     void AI_서버의_오류를_앱이_아는_오류로_바꾼다(int status, ErrorCode expected) {
         // given
         server.reply(status, "{}");
@@ -253,5 +285,26 @@ class RunyourAiClientTest {
         assertThat(body.path("tool_choice").asString()).isEqualTo("required");
         assertThat(body.path("max_tool_calls").asInt()).isEqualTo(1);
         assertThat(body.path("store").asBoolean()).isFalse();
+    }
+
+    @Test
+    void 대화의_답은_제공사에_저장하지_않게_요청한다() {
+        // given
+        server.reply(200, completed("그랬구나"));
+        AiReplyRequest request = AiReplyRequest.builder()
+                .instructions("답해")
+                .input(jsonMapper.createArrayNode())
+                .toolAllowed(false)
+                .effort(ReasoningEffort.MEDIUM)
+                .build();
+
+        // when
+        client.reply(request, TIMEOUT);
+
+        // then
+        JsonNode body = jsonMapper.readTree(server.received().getFirst().getBody());
+        assertThat(body.path("store").asBoolean(true)).isFalse();
+        assertThat(body.path("reasoning").path("effort").asString()).isEqualTo("medium");
+        assertThat(body.path("tool_choice").asString()).isEqualTo("none");
     }
 }

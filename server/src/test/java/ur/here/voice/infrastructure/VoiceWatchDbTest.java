@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -28,8 +29,13 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.support.TransactionTemplate;
+import ur.here.common.fake.FakeClock;
 import ur.here.voice.controller.port.VoiceWatchService;
+import ur.here.voice.domain.dto.CallCheckResult;
 import ur.here.voice.domain.dto.WatchTargetResult;
+import ur.here.voice.service.VoiceWatchServiceImpl;
+import ur.here.voice.service.port.VoiceCallRepository;
 
 /**
  * 실제 Postgres(17)에 이관 환경과 같은 테이블·제약·RLS를 만들고, Flyway 마이그레이션을 실제로 적용해 앱 계정(here_api)으로 확인한다.
@@ -83,6 +89,12 @@ class VoiceWatchDbTest {
 
     @Autowired
     private JdbcClient apiAccount;
+
+    @Autowired
+    private VoiceCallRepository voiceCallRepository;
+
+    @Autowired
+    private TransactionTemplate transactionTemplate;
 
     private final UUID userId = UUID.randomUUID();
 
@@ -296,26 +308,33 @@ class VoiceWatchDbTest {
 
     @Test
     void 통화가_시작되면_오늘_쓴_만큼_빼고_마감을_정한다() {
-        // given: 오늘 8분 쓴 통화 + 준비 중인 새 통화
-        UUID otherUser = UUID.randomUUID();
-        ADMIN.sql("insert into public.members (user_id) values (:u)").param("u", otherUser).update();
-        UUID past = UUID.randomUUID();
-        ADMIN.sql("""
-                insert into public.voice_usage_sessions
-                  (id, user_id, token_hash, state, reserved_at, reservation_expires_at, provider_session_id, started_at, deadline_at, ended_at)
-                values (:id, :u, repeat('b', 64), 'closed', now() - interval '20 minutes', now(), 'sess_old',
-                        now() - interval '19 minutes', now() - interval '14 minutes', now() - interval '11 minutes')""")
-                .param("id", past).param("u", otherUser).update();
-        UUID callId = insertActiveCall(otherUser, 1, 19);
-        ADMIN.sql("update public.voice_usage_sessions set metering_start_confirmed = false where id = :id").param("id", callId).update();
-        WatchTargetResult target = service.claimUnwatched(20).getFirst();
+        // given: 한국 낮 12시로 고정(자정 근처에 돌려도 "오늘"이 바뀌지 않게). 오늘 8분 쓴 통화 + 준비 중인 새 통화
+        Instant noon = Instant.parse("2026-12-16T03:00:00Z");
+        VoiceWatchService noonService = new VoiceWatchServiceImpl(voiceCallRepository, new FakeClock(noon));
+        insertCallAt("closed", noon.minusSeconds(1140), noon.minusSeconds(840), noon.minusSeconds(660), true);
+        UUID callId = insertCallAt("active", noon.minusSeconds(1), noon.plusSeconds(19), null, false);
+        WatchTargetResult target = transactionTemplate.execute(status -> noonService.claimUnwatched(20).getFirst());
 
         // when
-        var check = service.confirmStarted(target.getWatchId(), callId);
+        CallCheckResult check = transactionTemplate.execute(
+                status -> noonService.confirmStarted(target.getWatchId(), callId));
 
-        // then: 하루 10분 - 8분 = 2분 (한국 날짜가 바뀌는 순간에 돌면 다를 수 있어 1분 남짓 범위로 확인)
-        Instant startedAt = ADMIN.sql("select started_at from public.voice_usage_sessions where id = :id").param("id", callId)
-                .query(java.sql.Timestamp.class).single().toInstant();
-        assertThat(java.time.Duration.between(startedAt, check.getDeadlineAt()).toSeconds()).isBetween(119L, 120L);
+        // then: 하루 10분 - 8분 = 2분
+        assertThat(check.getDeadlineAt()).isEqualTo(noon.plusSeconds(120));
+    }
+
+    private UUID insertCallAt(String state, Instant startedAt, Instant deadlineAt, Instant endedAt, boolean startConfirmed) {
+        UUID id = UUID.randomUUID();
+        Timestamp started = Timestamp.from(startedAt);
+        Timestamp ended = endedAt == null ? null : Timestamp.from(endedAt);
+        ADMIN.sql("""
+                insert into public.voice_usage_sessions
+                  (id, user_id, token_hash, state, reserved_at, reservation_expires_at, provider_session_id,
+                   started_at, deadline_at, ended_at, metering_start_confirmed)
+                values (:id, :u, repeat('b', 64), :state, :started, :started, 'sess_fixed', :started, :deadline, :ended, :confirmed)""")
+                .param("id", id).param("u", userId).param("state", state).param("started", started)
+                .param("deadline", Timestamp.from(deadlineAt)).param("ended", ended).param("confirmed", startConfirmed)
+                .update();
+        return id;
     }
 }

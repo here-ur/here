@@ -32,7 +32,7 @@ public class VoiceWatchServiceImpl implements VoiceWatchService {
     private final VoiceCallRepository voiceCallRepository;
     private final Clock clock;
 
-    /** 감시자 없는 통화를 찾아 이 서버가 맡는다고 감시 기록을 만든다 */
+    /** 감시자 없는 통화를 선점하고 감시 기록을 만든다 */
     @Override
     @Transactional
     public List<WatchTargetResult> claimUnwatched(int limit) {
@@ -43,19 +43,54 @@ public class VoiceWatchServiceImpl implements VoiceWatchService {
                 .map(VoiceCall::getUserId)
                 .collect(Collectors.toSet());
 
+        // 탈퇴 여부를 한 번에 조회(N+1 방지)
         Set<UUID> activeMemberIds = voiceCallRepository.findActiveMemberIds(userIds);
 
         List<WatchTargetResult> targets = new ArrayList<>();
         for (VoiceCall call : unwatchedCalls) {
-            VoiceWatch newWatch = VoiceWatch.start(call.getId(), now);
-            VoiceWatch watch = voiceCallRepository.saveVoiceWatch(newWatch);
             boolean memberActive = activeMemberIds.contains(call.getUserId());
-            boolean closeDue = call.closeDue(now, memberActive);
-            boolean awaitingStart = !call.isMeteringStartConfirmed();
-            targets.add(WatchTargetResult.of(watch.getId(), call.getId(), call.getProviderSessionId(),
-                    awaitingStart, call.getDeadlineAt(), closeDue));
+            WatchTargetResult target = startWatch(call, now, memberActive);
+            targets.add(target);
         }
         return targets;
+    }
+
+    /** 방금 만든 통화 하나를 이 서버가 선점한다 */
+    @Override
+    @Transactional
+    public Optional<WatchTargetResult> claim(UUID callId) {
+        Instant now = clock.instant();
+        VoiceCall call = findOpenCallWithLock(callId).orElse(null);
+        if (call == null) {
+            return Optional.empty();
+        }
+        List<VoiceWatch> watches = voiceCallRepository.findUnfinishedWatches(callId);
+        // 하트비트가 살아 있는 감시자가 이미 있으면 선점하지 않는다
+        boolean watched = watches.stream().anyMatch(watch -> watch.isAlive(now));
+        if (watched) {
+            return Optional.empty();
+        }
+        boolean memberActive = voiceCallRepository.existsActiveMember(call.getUserId());
+        WatchTargetResult target = startWatch(call, now, memberActive);
+        return Optional.of(target);
+    }
+
+    /** 감시자가 OpenAI 통화에 붙어 지키고 있는지 */
+    @Override
+    @Transactional(readOnly = true)
+    public boolean isAttached(UUID callId) {
+        Instant now = clock.instant();
+        List<VoiceWatch> watches = voiceCallRepository.findUnfinishedWatches(callId);
+        return watches.stream().anyMatch(watch -> watch.isAttached(now));
+    }
+
+    private WatchTargetResult startWatch(VoiceCall call, Instant now, boolean memberActive) {
+        VoiceWatch newWatch = VoiceWatch.start(call.getId(), now);
+        VoiceWatch watch = voiceCallRepository.saveVoiceWatch(newWatch);
+        boolean closeDue = call.closeDue(now, memberActive);
+        boolean awaitingStart = !call.isMeteringStartConfirmed();
+        return WatchTargetResult.of(watch.getId(), call.getId(), call.getProviderSessionId(),
+                awaitingStart, call.getDeadlineAt(), closeDue);
     }
 
     /** 살아 있음을 남기고, 통화를 계속 지킬지·끊을지 알려 준다 */
@@ -70,10 +105,12 @@ public class VoiceWatchServiceImpl implements VoiceWatchService {
         }
         VoiceCall call = findOpenCallWithLock(callId).orElse(null);
         if (call == null) {
+            // 통화가 이미 닫혔으면 감시도 끝낸다
             watch.finish(VoiceWatchOutcome.CLOSED, now);
             voiceCallRepository.saveVoiceWatch(watch);
             return CallCheckResult.callClosed();
         }
+        // 하트비트를 남겨 다른 서버가 이 통화를 선점하지 않게 한다
         watch.heartbeat(now);
         voiceCallRepository.saveVoiceWatch(watch);
         boolean memberActive = voiceCallRepository.existsActiveMember(call.getUserId());
@@ -99,6 +136,7 @@ public class VoiceWatchServiceImpl implements VoiceWatchService {
         List<VoiceCall> callsThisMonth = voiceCallRepository.findUsageSince(call.getUserId(), monthStart);
         VoiceUsageLimits limits = voiceCallRepository.findUsageLimits();
         VoiceUsage usage = VoiceUsage.of(callsThisMonth, limits, now);
+        // 시작이 확인된 지금부터 남은 시간으로 진짜 마감을 다시 정한다(준비 시간은 사용 시간에 넣지 않음)
         long remainingSeconds = usage.remainingSeconds();
 
         call.confirmStart(now, remainingSeconds, memberActive);
@@ -116,6 +154,7 @@ public class VoiceWatchServiceImpl implements VoiceWatchService {
         if (watch == null) {
             return false;
         }
+        // 같은 닫힘 알림이 두 번 와도 성공으로 본다(멱등)
         if (watch.getOutcome() == VoiceWatchOutcome.CLOSED) {
             return true;
         }
@@ -126,6 +165,7 @@ public class VoiceWatchServiceImpl implements VoiceWatchService {
         if (call == null) {
             return false;
         }
+        // 통화 종료와 감시 종료를 같은 트랜잭션에서 남긴다
         call.closeObserved(now, usageSeconds);
         voiceCallRepository.saveVoiceCall(call);
         watch.finish(VoiceWatchOutcome.CLOSED, now);

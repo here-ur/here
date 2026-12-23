@@ -293,7 +293,7 @@ public final class VoiceWatcher {
         try {
             voiceWatchService.fail(target.getWatchId(), target.getCallId());
         } catch (RuntimeException e) {
-            // 기록하지 못해도 하트비트가 끊겨 다음 감시자가 다시 맡는다
+            // 기록하지 못해도 하트비트가 끊겨 다음 감시자가 다시 선점한다
             log.warn("[음성 감시] 실패 기록 못 함 cause={}", BusinessException.causeOf(e));
         }
         end();

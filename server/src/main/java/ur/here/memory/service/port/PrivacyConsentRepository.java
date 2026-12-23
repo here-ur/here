@@ -18,4 +18,7 @@ public interface PrivacyConsentRepository {
 
     /** 동의 이력을 한 줄 쌓는다 */
     PrivacyConsentEvent saveEvent(PrivacyConsentEvent privacyConsentEvent);
+
+    /** 동의를 철회한 적이 있는지(그 뒤 다시 동의했어도 true) */
+    boolean existsRevokedEvent(UUID userId);
 }

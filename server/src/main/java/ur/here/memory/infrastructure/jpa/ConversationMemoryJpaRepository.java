@@ -225,6 +225,27 @@ public interface ConversationMemoryJpaRepository extends JpaRepository<Conversat
             select id from merged""", nativeQuery = true)
     List<UUID> findMergedInto(@Param("id") UUID id);
 
+    // 합친 이력을 위로 끝까지 따라간 뒤(targets), 거기서 다시 아래로 끝까지 따라간(sources) 회원의 기억 키
+    @Query(value = """
+            with recursive targets(id) as (
+              select cast(:id as uuid)
+              union
+              select s.target_id from public.memory_merge_sources s join targets on targets.id = s.source_id
+            ), sources(id) as (
+              select id from targets
+              union
+              select s.source_id from public.memory_merge_sources s join sources on sources.id = s.target_id)
+            select m.source_key from public.conversation_memories m join sources on sources.id = m.id
+            where m.user_id = :userId""", nativeQuery = true)
+    List<String> findMergedSourceKeys(@Param("userId") UUID userId, @Param("id") UUID id);
+
+    // 기억 키들 중 회원이 지운 기억의 것
+    @Query("""
+            select m.sourceKey from ConversationMemory m
+            where m.userId = :userId and m.sourceKey in :sourceKeys
+              and m.status = ur.here.memory.domain.enums.MemoryStatus.DELETED""")
+    List<String> findDeletedSourceKeys(@Param("userId") UUID userId, @Param("sourceKeys") Collection<String> sourceKeys);
+
     // 삭제 상태로: 요약·임베딩을 비운다(행은 남겨 같은 묶음이 다시 요약되지 않게)
     @Modifying
     @Query(value = """

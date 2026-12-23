@@ -9,6 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import ur.here.common.exception.BusinessException;
 import ur.here.common.exception.ErrorCode;
 import ur.here.member.domain.Member;
+import ur.here.member.domain.dto.CompanionProfile;
 import ur.here.member.service.port.MemberRepository;
 
 /**
@@ -89,5 +90,10 @@ public final class InMemoryMemberRepository implements MemberRepository {
     @Override
     public List<String> findProfileNames(UUID userId) {
         return profileNames.getOrDefault(userId, List.of());
+    }
+
+    @Override
+    public CompanionProfile findCompanionProfile(UUID userId) {
+        return CompanionProfile.empty();
     }
 }

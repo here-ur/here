@@ -2,6 +2,7 @@ package ur.here;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.UUID;
 import org.springframework.test.context.TestPropertySource;
 import ur.here.common.crypto.EncryptedField;
@@ -73,5 +74,13 @@ abstract class MemoryApiDbTest extends ApiDbTest {
                 values (:id, :u, repeat(replace(cast(:id as text), '-', ''), 2), :s, :at, :at)""")
                 .param("id", id).param("u", owner).param("s", status).param("at", Timestamp.from(at)).update();
         return id;
+    }
+
+    /** 뜻으로 찾을 수 있는 기억 */
+    protected void saveMemory(UUID owner, String summary, float[] embedding) {
+        UUID memoryId = insertReadyMemory(owner, summary, NOW);
+        String vector = Arrays.toString(embedding);
+        ADMIN.sql("update public.conversation_memories set embedding = cast(:e as extensions.vector) where id = :id")
+                .param("e", vector).param("id", memoryId).update();
     }
 }

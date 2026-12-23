@@ -3,6 +3,7 @@ package ur.here.voice.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -148,6 +149,42 @@ class VoiceCallTest {
     }
 
     @Test
+    void 결과를_모르는_생성은_예약_마감_1분_뒤까지_새_통화를_막는다() {
+        // given
+        VoiceCall call = creatingCall();
+        Instant givenUpAt = call.getReservationExpiresAt().plusSeconds(60);
+
+        // when / then
+        assertThat(call.blocksNewCall(givenUpAt.minusMillis(1))).isTrue();
+        assertThat(call.blocksNewCall(givenUpAt)).isFalse();
+    }
+
+    @Test
+    void 시간이_지난_생성은_풀린다() {
+        // given
+        VoiceCall call = creatingCall();
+        Instant givenUpAt = call.getReservationExpiresAt().plusSeconds(60);
+
+        // when
+        call.releaseAbandoned(givenUpAt);
+
+        // then
+        assertThat(call.getState()).isEqualTo(VoiceCallState.CANCELLED);
+    }
+
+    @Test
+    void 기다리는_중인_생성은_풀지_않는다() {
+        // given
+        VoiceCall call = creatingCall();
+
+        // when
+        call.releaseAbandoned(now.plusSeconds(30));
+
+        // then
+        assertThat(call.getState()).isEqualTo(VoiceCallState.CREATING);
+    }
+
+    @Test
     void 끝난_통화만_새_통화를_막지_않는다() {
         // given
         VoiceCall running = VoiceCallFixture.active(userId, now.minusSeconds(10), now.plusSeconds(290));
@@ -184,5 +221,77 @@ class VoiceCallTest {
         // then
         assertThat(requested).isFalse();
         assertThat(ended.getCloseRequestedAt()).isNull();
+    }
+
+    @Test
+    void 시작이_확인되고_마감이_남은_통화만_이야기_중이다() {
+        // given
+        VoiceCall talking = VoiceCallFixture.active(userId, now.minusSeconds(60), now.plusSeconds(240));
+        VoiceCall preparing = VoiceCallFixture.call(userId, VoiceCallState.ACTIVE, now.minusSeconds(3), now.plusSeconds(17), false);
+        VoiceCall expired = VoiceCallFixture.active(userId, now.minusSeconds(300), now);
+        VoiceCall reserved = VoiceCallFixture.reserved(userId, now.plusSeconds(60));
+
+        // when & then
+        assertThat(talking.isTalking(now, true)).isTrue();
+        assertThat(preparing.isTalking(now, true)).isFalse();
+        assertThat(expired.isTalking(now, true)).isFalse();
+        assertThat(reserved.isTalking(now, true)).isFalse();
+    }
+
+    @Test
+    void 끊어_달라고_했거나_탈퇴한_회원의_통화는_이야기_중이_아니다() {
+        // given
+        VoiceCall call = VoiceCallFixture.active(userId, now.minusSeconds(60), now.plusSeconds(240));
+        VoiceCall closeRequested = VoiceCallFixture.active(userId, now.minusSeconds(60), now.plusSeconds(240));
+        closeRequested.endByMember(now);
+
+        // when & then
+        assertThat(call.isTalking(now, false)).isFalse();
+        assertThat(closeRequested.isTalking(now, true)).isFalse();
+    }
+
+    private VoiceCall creatingCall() {
+        return VoiceCall.startCreation(UUID.randomUUID(), userId, now, Duration.ofSeconds(60));
+    }
+
+    @Test
+    void 만들어진_통화는_시작이_확인될_때까지_정해진_시간만_기다린다() {
+        // given
+        VoiceCall call = creatingCall();
+
+        // when
+        boolean prepared = call.prepare("sess_1", now, Duration.ofSeconds(20));
+
+        // then
+        assertThat(prepared).isTrue();
+        assertThat(call.getState()).isEqualTo(VoiceCallState.ACTIVE);
+        assertThat(call.getDeadlineAt()).isEqualTo(now.plusSeconds(20));
+    }
+
+    @Test
+    void 같은_통화를_다시_준비해도_마감이_늘어나지_않는다() {
+        // given
+        VoiceCall call = creatingCall();
+        call.prepare("sess_1", now, Duration.ofSeconds(20));
+
+        // when
+        boolean prepared = call.prepare("sess_1", now.plusSeconds(5), Duration.ofSeconds(20));
+
+        // then
+        assertThat(prepared).isTrue();
+        assertThat(call.getDeadlineAt()).isEqualTo(now.plusSeconds(20));
+    }
+
+    @Test
+    void 만드는_사이_끝낸_통화는_준비되자마자_끊는_중으로_둔다() {
+        // given
+        VoiceCall call = creatingCall();
+        call.endByMember(now);
+
+        // when
+        call.prepare("sess_1", now, Duration.ofSeconds(20));
+
+        // then
+        assertThat(call.getState()).isEqualTo(VoiceCallState.CLOSING);
     }
 }

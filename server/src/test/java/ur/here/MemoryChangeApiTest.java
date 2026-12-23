@@ -312,7 +312,7 @@ class MemoryChangeApiTest extends MemoryApiDbTest {
 
     private static final List<String> ERASED_TABLES = List.of(
             "conversation_batches", "conversation_messages", "activity_days", "activity_choices", "practice_events",
-            "chat_context_state", "chat_context_sources", "context_worker_runs");
+            "chat_context_state", "chat_context_sources", "context_worker_runs", "conversation_preferences");
 
     private HttpResponse<String> forget(UUID memoryId) {
         return delete("/api/memories/" + memoryId);
@@ -333,6 +333,10 @@ class MemoryChangeApiTest extends MemoryApiDbTest {
         ADMIN.sql("""
                 insert into public.practice_events (user_id, day, practice_id, action)
                 values (:u, current_date, 'walk', 'done')""").param("u", owner).update();
+        ADMIN.sql("""
+                insert into public.conversation_preferences (user_id, preference, bucket, source_id, source_batch, source_at)
+                values (:u, 'support', '-infinity', gen_random_uuid(), gen_random_uuid(), now())""")
+                .param("u", owner).update();
     }
 
     private void insertContextState(UUID owner, int revision) {

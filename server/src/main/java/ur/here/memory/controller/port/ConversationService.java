@@ -12,6 +12,9 @@ import ur.here.memory.domain.dto.KeptMessageStats;
  */
 public interface ConversationService {
 
+    /** 최근 원문 limit개, 말한 순서대로. 회원이 지운 기억의 원문은 뺀다. 동의는 부르는 쪽이 확인한다 */
+    List<HistoryMessageResult> findRecentMessages(UUID userId, int limit);
+
     /** 대화를 저장하고 볼 수 있는 상태인지 확인한다. 기능 꺼짐 404, 동의 없음 403, 확인 실패·암호화 키 없음 503 */
     void requireAccess(UUID userId);
 

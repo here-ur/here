@@ -43,6 +43,12 @@ class ConversationRepositoryImpl implements ConversationRepository {
         conversationMessageJpaRepository.deleteBatches(userId);
     }
 
+    /** 회원의 최근 원문(지운 기억에 든 것은 제외) */
+    @Override
+    public List<ConversationMessage> findLatestRememberedMessages(UUID userId, Instant keptAfter, int limit) {
+        return conversationMessageJpaRepository.findLatestRememberedMessages(userId, keptAfter, limit);
+    }
+
     /** 회원의 최근 원문 */
     @Override
     public List<ConversationMessage> findLatestMessages(UUID userId, Instant keptAfter, int limit) {

@@ -36,7 +36,7 @@ public final class VoiceCallFixture {
         return call;
     }
 
-    /** 자리만 맡고 아직 연결하지 않은 통화 */
+    /** 예약만 되고 생성 전인 통화(Next가 만든 행) */
     public static VoiceCall reserved(UUID userId, Instant expiresAt) {
         VoiceCall call = call(userId, VoiceCallState.RESERVED, null, null, false);
         ReflectionTestUtils.setField(call, "reservationExpiresAt", expiresAt);

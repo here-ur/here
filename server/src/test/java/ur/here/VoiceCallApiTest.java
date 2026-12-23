@@ -254,39 +254,4 @@ class VoiceCallApiTest extends ApiDbTest {
         return ADMIN.sql("select state from public.voice_usage_sessions where id = :id")
                 .param("id", callId).query(String.class).single();
     }
-
-    private UUID insertActiveCall(UUID owner, Instant startedAt, Instant deadlineAt) {
-        return insertCall(owner, "active", startedAt, deadlineAt, null);
-    }
-
-    private void insertEndedCall(UUID owner, Instant startedAt, int seconds) {
-        Instant endedAt = startedAt.plusSeconds(seconds);
-        insertCall(owner, "closed", startedAt, endedAt, endedAt);
-    }
-
-    private UUID insertCall(UUID owner, String state, Instant startedAt, Instant deadlineAt, Instant endedAt) {
-        UUID id = UUID.randomUUID();
-        Timestamp ended = endedAt == null ? null : Timestamp.from(endedAt);
-        ADMIN.sql("""
-                insert into public.voice_usage_sessions
-                  (id, user_id, token_hash, state, reserved_at, reservation_expires_at, provider_session_id, started_at, deadline_at, ended_at)
-                values (:id, :u, repeat('a', 64), :state, :started, :started, 'sess_test', :started, :deadline, :ended)""")
-                .param("id", id).param("u", owner).param("state", state)
-                .param("started", Timestamp.from(startedAt)).param("deadline", Timestamp.from(deadlineAt)).param("ended", ended)
-                .update();
-        return id;
-    }
-
-    /** 자리만 맡고 아직 연결하지 않은 통화 */
-    private UUID insertReservedCall(UUID owner, Instant expiresAt) {
-        UUID id = UUID.randomUUID();
-        ADMIN.sql("""
-                insert into public.voice_usage_sessions
-                  (id, user_id, token_hash, state, reserved_at, reservation_expires_at, metering_start_confirmed)
-                values (:id, :u, repeat('a', 64), 'reserved', :now, :expires, false)""")
-                .param("id", id).param("u", owner)
-                .param("now", Timestamp.from(NOW)).param("expires", Timestamp.from(expiresAt))
-                .update();
-        return id;
-    }
 }

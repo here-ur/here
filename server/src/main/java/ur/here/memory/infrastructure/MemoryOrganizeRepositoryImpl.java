@@ -74,6 +74,21 @@ class MemoryOrganizeRepositoryImpl implements MemoryOrganizeRepository {
         return conversationMemoryJpaRepository.findMergedInto(memoryId);
     }
 
+    /** 합치기로 이어진 기억들의 기억 키 */
+    @Override
+    public List<String> findMergedSourceKeys(UUID userId, UUID memoryId) {
+        return conversationMemoryJpaRepository.findMergedSourceKeys(userId, memoryId);
+    }
+
+    /** 지운 기억의 기억 키 */
+    @Override
+    public List<String> findDeletedSourceKeys(UUID userId, Collection<String> sourceKeys) {
+        if (sourceKeys.isEmpty()) {
+            return List.of();
+        }
+        return conversationMemoryJpaRepository.findDeletedSourceKeys(userId, sourceKeys);
+    }
+
     /** 회원의 정리 작업 기록 삭제 */
     @Override
     public void deleteRuns(UUID userId) {
@@ -86,6 +101,11 @@ class MemoryOrganizeRepositoryImpl implements MemoryOrganizeRepository {
         chatContextStateJpaRepository.deleteSourcesByUserId(userId);
         chatContextStateJpaRepository.deleteStateByUserId(userId);
         memoryOrganizeRunJpaRepository.deleteByUserId(userId);
+    }
+
+    @Override
+    public Optional<ChatContextState> findState(UUID userId) {
+        return chatContextStateJpaRepository.findById(userId);
     }
 
     /** 대화 요약을 찾고 잠근다 */

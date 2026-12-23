@@ -92,4 +92,17 @@ class MemoryDisabledApiTest extends ApiDbTest {
             assertBody(response, "{\"error\":\"편지 기능은 준비 중이에요.\"}");
         }
     }
+
+    @Test
+    void AI_키가_없으면_위기_여부와_함께_답할_수_없다고_알려_준다() {
+        // given
+        String body = "{\"messages\":[{\"role\":\"user\",\"content\":\"죽고 싶어\"}]}";
+
+        // when
+        HttpResponse<String> response = post("/api/chat", body);
+
+        // then
+        assertThat(response.statusCode()).isEqualTo(503);
+        assertBody(response, "{\"error\":\"채팅 연결이 아직 설정되지 않았어요.\",\"crisis\":true,\"suggest\":false}");
+    }
 }

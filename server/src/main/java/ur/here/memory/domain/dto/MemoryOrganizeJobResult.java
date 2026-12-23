@@ -14,7 +14,7 @@ import ur.here.memory.domain.ConversationMemory;
 
 /**
  * 시작한 새벽 정리 작업 하나. memories는 AI에게 보여 줄 기억(오늘 안 본 것 + 가장 비슷한 것), messages는 대화 요약에 반영할 대화.
- * 요약·원문은 DB에 있는 그대로 암호문이다(푸는 건 AI에 보내기 직전).
+ * 요약·원문은 DB에 있는 그대로 암호문이다(복호화는 AI에 보내기 직전).
  * 저장할 때 대화 요약 버전(revision)과 기억들의 마지막 변경 시각이 그대로인지 다시 확인한다.
  */
 @Getter

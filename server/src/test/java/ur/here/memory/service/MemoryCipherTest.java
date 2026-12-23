@@ -11,6 +11,8 @@ import ur.here.common.exception.BusinessException;
 import ur.here.common.crypto.TestCiphers;
 import ur.here.memory.domain.dto.BatchMessage;
 import ur.here.memory.domain.dto.EncryptedContent;
+import ur.here.memory.domain.enums.PreferenceKey;
+import ur.here.memory.domain.enums.PreferenceKind;
 import ur.here.memory.domain.enums.SummaryTable;
 
 class MemoryCipherTest {
@@ -79,6 +81,50 @@ class MemoryCipherTest {
 
         // when / then
         assertThatThrownBy(() -> userB.decryptSummary(SummaryTable.CONVERSATION_MEMORIES, memory.getValue(), memory.getKeyVersion()))
+                .isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void 선호를_암호화했다가_다시_푼다() {
+        // given
+        UUID sourceId = UUID.randomUUID();
+        EncryptedField preference =
+                userA.encryptPreference(PreferenceKey.SUPPORT, PreferenceKind.EXPLICIT, sourceId, "{}");
+
+        // when
+        String plain = userA.decryptPreference(PreferenceKey.SUPPORT, PreferenceKind.EXPLICIT, sourceId,
+                preference.getValue(), preference.getKeyVersion());
+
+        // then
+        assertThat(plain).isEqualTo("{}");
+    }
+
+    @Test
+    void 선호를_다른_항목이나_다른_말의_것으로_옮기면_풀리지_않는다() {
+        // given
+        UUID sourceId = UUID.randomUUID();
+        EncryptedField preference =
+                userA.encryptPreference(PreferenceKey.SUPPORT, PreferenceKind.EXPLICIT, sourceId, "{}");
+        String value = preference.getValue();
+        int keyVersion = preference.getKeyVersion();
+
+        // when / then
+        assertThatThrownBy(() -> userA.decryptPreference(
+                PreferenceKey.SUGGESTIONS, PreferenceKind.EXPLICIT, sourceId, value, keyVersion))
+                .isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> userA.decryptPreference(
+                PreferenceKey.SUPPORT, PreferenceKind.FEEDBACK, sourceId, value, keyVersion))
+                .isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> userA.decryptPreference(
+                PreferenceKey.SUPPORT, PreferenceKind.EXPLICIT, UUID.randomUUID(), value, keyVersion))
+                .isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void 암호화되지_않은_선호는_받지_않는다() {
+        // when / then
+        assertThatThrownBy(() -> userA.decryptPreference(
+                PreferenceKey.SUPPORT, PreferenceKind.EXPLICIT, UUID.randomUUID(), "{}", 0))
                 .isInstanceOf(BusinessException.class);
     }
 }

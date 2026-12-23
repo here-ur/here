@@ -179,7 +179,7 @@ class VoiceWatcherTest {
         assertThat(afterFail.getCloseRequestedAt()).isNotNull();
         assertThat(repositories.watch(target.getWatchId()).getOutcome()).isEqualTo(VoiceWatchOutcome.FAILED);
 
-        // then: 다음 확인 때 이 통화를 다시 맡는다(요금 보호: 풀지 않음)
+        // then: 다음 실행 때 이 통화를 다시 선점한다(요금 보호: 해제하지 않음)
         assertThat(service.claimUnwatched(20)).extracting(WatchTargetResult::getCallId).containsExactly(call.getId());
     }
 

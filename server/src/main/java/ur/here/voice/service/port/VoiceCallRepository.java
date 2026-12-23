@@ -54,4 +54,13 @@ public interface VoiceCallRepository {
 
     /** 끝난 통화(closed·cancelled)의 감시 기록 중 expiresAt이 cutoff보다 이른 것을 지우고, 지운 개수를 돌려준다 */
     int deleteFinishedWatchesExpiredBefore(Instant cutoff);
+
+    /** 회원 단위 advisory lock. 트랜잭션이 끝나면 해제된다(동시에 두 통화를 시작하지 못하게) */
+    void lockMember(UUID userId);
+
+    /** 저장하고 바로 DB에 반영한다. 뒤이은 insert가 DB 제약에 걸리지 않게 순서를 지켜야 할 때 쓴다 */
+    void saveVoiceCallNow(VoiceCall call);
+
+    /** 통화의 끝나지 않은 감시 기록 */
+    List<VoiceWatch> findUnfinishedWatches(UUID callId);
 }

@@ -137,4 +137,21 @@ public final class InMemoryVoiceCallRepository implements VoiceCallRepository {
         watches.put(watch.getId(), watch);
         return watch;
     }
+
+    /** 테스트는 한 스레드라 잠글 것이 없다 */
+    @Override
+    public void lockMember(UUID userId) {
+    }
+
+    @Override
+    public void saveVoiceCallNow(VoiceCall call) {
+        saveVoiceCall(call);
+    }
+
+    @Override
+    public List<VoiceWatch> findUnfinishedWatches(UUID callId) {
+        return watches.values().stream()
+                .filter(w -> w.getCallId().equals(callId) && !w.isFinished())
+                .toList();
+    }
 }

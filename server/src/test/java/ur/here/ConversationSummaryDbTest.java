@@ -114,6 +114,26 @@ class ConversationSummaryDbTest {
     }
 
     @Test
+    void 방금_저장한_대화만_바로_요약할_수_있다() {
+        // given
+        UUID savedBatch = insertBatch(userId);
+        insertMessage(userId, savedBatch, "user", "주말에 한강에서 산책했어", minutesAgo(1));
+        UUID otherBatch = insertBatch(userId);
+        insertMessage(userId, otherBatch, "user", "어제 책을 읽었어", minutesAgo(10));
+        replySummary("사용자는 산책했다고 말했다.");
+        replyEmbedding();
+
+        // when
+        conversationSummaryWorker.runFor(userId, savedBatch);
+
+        // then
+        assertThat(memoryOf(savedBatch)).containsEntry("status", "ready");
+        int memoryCount = ADMIN.sql("select count(*) from public.conversation_memories where user_id = :u")
+                .param("u", userId).query(Integer.class).single();
+        assertThat(memoryCount).isEqualTo(1);
+    }
+
+    @Test
     void 동의한_회원의_대화를_요약해_암호화해_저장한다() {
         // given
         UUID batch = insertBatch(userId);

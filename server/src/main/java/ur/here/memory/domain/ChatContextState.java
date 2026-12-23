@@ -42,6 +42,11 @@ public class ChatContextState {
     public void rewrite(String encryptedSummary, int keyVersion, Instant now) {
         this.summary = encryptedSummary;
         this.summaryKeyVersion = (short) keyVersion;
+        raiseRevision(now);
+    }
+
+    /** 요약은 그대로 두고 버전만 올린다. 이 회원의 대화 맥락을 예전 버전으로 읽은 곳이 다시 읽게 된다 */
+    public void raiseRevision(Instant now) {
         this.revision = revision + 1;
         this.updatedAt = now;
     }

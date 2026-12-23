@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ur.here.member.controller.port.MemberService;
 import ur.here.member.domain.Member;
+import ur.here.member.domain.dto.CompanionProfile;
 import ur.here.member.service.port.MemberRepository;
 
 /**
@@ -45,5 +46,12 @@ public class MemberServiceImpl implements MemberService {
     @Transactional(readOnly = true)
     public List<String> findProfileNames(UUID userId) {
         return memberRepository.findProfileNames(userId);
+    }
+
+    /** 캐릭터 만나기에서 정한 이름, 대화 방식, 질문의 답 */
+    @Override
+    @Transactional(readOnly = true)
+    public CompanionProfile findCompanionProfile(UUID userId) {
+        return memberRepository.findCompanionProfile(userId);
     }
 }

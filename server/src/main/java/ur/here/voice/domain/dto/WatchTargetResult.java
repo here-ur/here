@@ -9,7 +9,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.ToString;
 
 /**
- * 감시자가 맡은 통화 정보(감시를 맡은 순간의 값).
+ * 감시자가 선점한 통화 정보(선점한 순간의 값).
  */
 @Getter
 @EqualsAndHashCode
@@ -24,7 +24,7 @@ public final class WatchTargetResult {
     private final Instant deadlineAt;
     private final boolean closeDue;
 
-    /** 감시를 맡은 순간의 통화 정보 */
+    /** 선점한 순간의 통화 정보 */
     public static WatchTargetResult of(UUID watchId, UUID callId, String providerSessionId, boolean awaitingStart,
             Instant deadlineAt, boolean closeDue) {
         return new WatchTargetResult(watchId, callId, providerSessionId, awaitingStart, deadlineAt, closeDue);

@@ -29,7 +29,7 @@ import ur.here.member.fake.InMemoryMemberRepository;
 
 /**
  * 로그인 확인이 Next의 requireMember와 같은 상태 코드·문구로 답하는지 확인한다.
- * 공개 키는 로컬 Fake 서버가, 회원 상태는 인메모리 Fake가 맡는다.
+ * 공개 키는 로컬 Fake 서버가, 회원 상태는 인메모리 Fake가 담당한다.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"HERE_DB_URL=jdbc:postgresql://127.0.0.1:1/none", "management.health.db.enabled=false"})

@@ -23,6 +23,7 @@ import ur.here.memory.controller.response.HistoryResponse;
 import ur.here.memory.controller.response.SavedResponse;
 import ur.here.memory.domain.dto.ConversationBatchRequest;
 import ur.here.memory.domain.dto.HistoryPageResult;
+import ur.here.memory.service.ConversationSummaryQueue;
 import ur.here.report.service.ActivitySyncWorker;
 
 /**
@@ -38,6 +39,7 @@ public class ConversationController {
 
     private final ConversationService conversationService;
     private final ActivitySyncWorker activitySyncWorker;
+    private final ConversationSummaryQueue conversationSummaryQueue;
     private final RequestQuota requestQuota;
     private final JsonBodyReader jsonBodyReader;
     private final Clock clock;
@@ -70,6 +72,7 @@ public class ConversationController {
             throw BusinessException.orElse(e, ErrorCode.CONVERSATION_SAVE_FAILED);
         }
         activitySyncWorker.recountLater(userId);
+        conversationSummaryQueue.add(userId, batchRequest.getId());
         SavedResponse response = SavedResponse.create();
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(response);
     }

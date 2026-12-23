@@ -36,11 +36,20 @@ public interface MemoryOrganizeRepository {
     /** 이 기억이 합쳐져 들어간 기억들(여러 번 합쳤으면 끝까지 따라간다) */
     List<UUID> findMergedInto(UUID memoryId);
 
+    /** 이 기억과, 합치기로 이어진 기억들의 기억 키(합쳐져 들어간 기억, 그 기억에 합쳐진 다른 기억까지) */
+    List<String> findMergedSourceKeys(UUID userId, UUID memoryId);
+
+    /** 기억 키들 중 지운 기억의 것 */
+    List<String> findDeletedSourceKeys(UUID userId, Collection<String> sourceKeys);
+
     /** 회원의 정리 작업 기록을 모두 지운다(진행 중이던 정리는 결과를 저장하지 못한다) */
     void deleteRuns(UUID userId);
 
     /** 회원의 대화 요약, 반영한 묶음 기록, 정리 작업 기록을 모두 지운다 */
     void deleteStateAndRuns(UUID userId);
+
+    /** 회원의 대화 요약 */
+    Optional<ChatContextState> findState(UUID userId);
 
     /** 회원의 대화 요약을 찾고 잠근다 */
     Optional<ChatContextState> findStateWithLock(UUID userId);

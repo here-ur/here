@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import ur.here.member.domain.Member;
+import ur.here.member.domain.dto.CompanionProfile;
 
 /**
  * 회원을 읽는 포트. 구현은 infrastructure의 MemberRepositoryImpl(JPA)다.
@@ -22,4 +23,7 @@ public interface MemberRepository {
 
     /** 회원이 정한 캐릭터 이름과 자기 이름. 정하지 않은 이름은 뺀다 */
     List<String> findProfileNames(UUID userId);
+
+    /** 캐릭터 만나기에서 정한 것. 저장한 것이 없으면 기본값 */
+    CompanionProfile findCompanionProfile(UUID userId);
 }

@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import ur.here.common.crypto.FieldCipher;
 import ur.here.common.exception.BusinessException;
 import ur.here.common.exception.ErrorCode;
+import ur.here.memory.controller.port.LearnedPreferenceService;
 import ur.here.memory.controller.port.MemoryService;
 import ur.here.memory.domain.ChatContextState;
 import ur.here.memory.domain.ConversationMemory;
@@ -37,11 +38,12 @@ public class MemoryServiceImpl implements MemoryService {
 
     private final ConversationMemoryRepository conversationMemoryRepository;
     private final MemoryOrganizeRepository memoryOrganizeRepository;
+    private final LearnedPreferenceService learnedPreferenceService;
     private final FieldCipher fieldCipher;
     private final MemoryProperties memoryProperties;
     private final Clock clock;
 
-    /** 요약을 풀어 돌려준다. 하나라도 풀지 못하면 전체가 실패한다 */
+    /** 요약을 복호화해 돌려준다. 하나라도 복호화에 실패하면 전체가 실패한다 */
     @Override
     @Transactional(readOnly = true, timeout = TIMEOUT_SECONDS)
     public MemoryListResult findMemories(UUID userId) {
@@ -77,7 +79,7 @@ public class MemoryServiceImpl implements MemoryService {
         return decryptMemories(userId, readyMemories);
     }
 
-    /** 이 기억이 합쳐져 들어간 기억도 함께 지운다. 대화 요약에도 그 내용이 남아 있을 수 있어 비우고, 진행 중이던 정리는 취소한다 */
+    /** 이 기억이 합쳐져 들어간 기억과, 그 대화에서 배운 선호도 함께 지운다. 대화 요약에도 그 내용이 남아 있을 수 있어 비우고, 진행 중이던 정리는 취소한다 */
     @Override
     @Transactional(timeout = TIMEOUT_SECONDS)
     public void forgetMemory(UUID userId, UUID memoryId) {
@@ -93,6 +95,7 @@ public class MemoryServiceImpl implements MemoryService {
         List<UUID> mergedIntoIds = memoryOrganizeRepository.findMergedInto(memoryId);
         memoryIds.addAll(mergedIntoIds);
         memoryOrganizeRepository.markDeleted(userId, memoryIds, now);
+        learnedPreferenceService.forgetLearnedWith(userId, memoryId);
 
         memoryOrganizeRepository.createStateIfMissing(userId);
         ChatContextState chatContextState = memoryOrganizeRepository.findStateWithLock(userId).orElseThrow();

@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -64,13 +65,7 @@ public class ConversationSummaryWorker {
 
     /** 멈춘 행을 정리하고, 차례인 묶음을 하나씩 요약한다 */
     public void run() {
-        // 키가 없으면 요약을 시작하기 전에 멈춘다(시작한 뒤 실패하면 다섯 번의 시도를 헛되이 쓴다)
-        if (!aiClient.isConfigured()) {
-            log.warn("[대화 요약] 건너뜀: AI 키 없음");
-            return;
-        }
-        if (!fieldCipher.isConfigured()) {
-            log.warn("[대화 요약] 건너뜀: 암호화 키 없음");
+        if (!hasKeys()) {
             return;
         }
         // 서버가 도중에 꺼져 멈춘 마지막 시도부터 정리
@@ -81,16 +76,36 @@ public class ConversationSummaryWorker {
         List<CandidateBatchResult> batches = conversationMemoryService.findDueBatches(BATCH_LIMIT);
         // 앞 묶음의 AI를 기다리는 동안 뒤 묶음의 2분이 흐르지 않게, 요약 시작은 처리 직전에 하나씩 한다
         for (CandidateBatchResult batch : batches) {
-            summarize(batch);
+            summarize(batch.getUserId(), batch.getBatchId());
         }
     }
 
+    /** 방금 저장한 묶음 하나를 요약한다 */
+    public void runFor(UUID userId, UUID batchId) {
+        if (hasKeys()) {
+            summarize(userId, batchId);
+        }
+    }
+
+    /** 키가 없으면 요약을 시작하기 전에 멈춘다(시작한 뒤 실패하면 다섯 번의 시도를 헛되이 쓴다) */
+    private boolean hasKeys() {
+        if (!aiClient.isConfigured()) {
+            log.warn("[대화 요약] 건너뜀: AI 키 없음");
+            return false;
+        }
+        if (!fieldCipher.isConfigured()) {
+            log.warn("[대화 요약] 건너뜀: 암호화 키 없음");
+            return false;
+        }
+        return true;
+    }
+
     /** 묶음 하나: 요약 시작 → 요약 → 임베딩 → 저장. 시작한 뒤 실패하면 실패로 남겨 나중에 다시 시도하게 한다 */
-    private void summarize(CandidateBatchResult batch) {
+    private void summarize(UUID userId, UUID batchId) {
         // 1. 요약 시작("처리 중" 표시). 짧은 트랜잭션
         Optional<SummaryJobResult> optionalJobResult;
         try {
-            optionalJobResult = conversationMemoryService.claim(batch.getUserId(), batch.getBatchId());
+            optionalJobResult = conversationMemoryService.claim(userId, batchId);
         } catch (RuntimeException e) {
             log.error("[대화 요약] 시작 실패 cause={}", BusinessException.causeOf(e));
             return;
@@ -121,9 +136,9 @@ public class ConversationSummaryWorker {
         }
     }
 
-    /** 원문을 풀어 AI에 요약을 받는다. 요약은 앞뒤 공백을 지운 1~850자 */
+    /** 원문을 복호화해 AI에 요약을 받는다. 요약은 앞뒤 공백을 지운 1~850자 */
     private String requestSummary(SummaryJobResult jobResult, Instant deadline) {
-        // 원문을 풀어 {context, messages} JSON으로 만든다
+        // 원문을 복호화해 {context, messages} JSON으로 만든다
         MemoryCipher cipher = MemoryCipher.of(fieldCipher, jobResult.getUserId());
         ObjectNode input = jsonMapper.createObjectNode();
         // 키 순서도 Next와 같게(context 먼저)
@@ -157,7 +172,7 @@ public class ConversationSummaryWorker {
         return trimmedSummary;
     }
 
-    /** 원문을 풀어 role·content 한 줄씩 붙인다 */
+    /** 원문을 복호화해 role·content 한 줄씩 붙인다 */
     private static void addPlain(ArrayNode target, List<SummaryMessage> messages, MemoryCipher cipher) {
         for (SummaryMessage message : messages) {
             String content = cipher.decryptContent(message.getContent(), message.getContentKeyVersion());

@@ -69,7 +69,7 @@ class AesGcmFieldCipher implements FieldCipher {
         }
     }
 
-    /** 키 버전에 맞는 키로 푼다. 키가 다르거나, 다른 aad이거나, 값이 바뀌었으면 실패한다 */
+    /** 키 버전에 맞는 키로 복호화한다. 키가 다르거나, 다른 aad이거나, 값이 바뀌었으면 실패한다 */
     @Override
     public String decrypt(String value, int keyVersion, String aad) {
         if (keyVersion == 0) {

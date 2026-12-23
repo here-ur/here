@@ -21,6 +21,6 @@ public interface MemoryConsentService {
     /** 지금 버전에 동의한다. 화면이 예전 버전이거나 필수 항목이 빠졌으면 거절한다 */
     void acceptConsent(UUID userId, ConsentRequest consentRequest);
 
-    /** 동의를 철회하고 저장해 둔 기억·대화·대화 요약·활동 기록을 지운다 */
+    /** 동의를 철회하고 저장해 둔 기억·대화·대화 요약·배운 선호·활동 기록을 지운다 */
     void withdrawConsent(UUID userId);
 }

@@ -8,7 +8,7 @@ import ur.here.memory.domain.ConversationMessage;
 
 /**
  * 요약할 대화 한 줄(DB에 있는 그대로 암호문). role은 "user" 또는 "assistant".
- * 푸는 건 AI에 보내기 직전에 한다(풀다 실패해도 요약 시작 기록은 남아 시도 횟수가 쌓이게).
+ * 복호화는 AI에 보내기 직전에 한다(복호화에 실패해도 요약 시작 기록은 남아 시도 횟수가 쌓이게).
  */
 @Getter
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)

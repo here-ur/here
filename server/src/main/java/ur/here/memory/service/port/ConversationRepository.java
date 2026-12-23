@@ -24,6 +24,9 @@ public interface ConversationRepository {
     /** 회원의 대화를 묶음째 모두 지운다 */
     void deleteBatches(UUID userId);
 
+    /** 회원의 원문(keptAfter 이후) 중 지운 기억에 든 것을 빼고 최근 것부터 limit개 */
+    List<ConversationMessage> findLatestRememberedMessages(UUID userId, Instant keptAfter, int limit);
+
     /** 회원의 원문(keptAfter 이후)을 최근 것부터 limit개 */
     List<ConversationMessage> findLatestMessages(UUID userId, Instant keptAfter, int limit);
 

@@ -67,8 +67,12 @@ here:
     # 이 서버에서 동시에 도는 감시자 최대 수(메모리 보호, 감시자 하나는 넉넉히 200KB)
     max-watchers: 200
   openai:
-    # 음성 감시용 OpenAI 키. 비밀값 파일(here.openai.api-key)로만 받는다
+    # 음성 통화용 OpenAI 키. 비밀값 파일(here.openai.api-key)로만 받는다
     api-key: ""
+    # 통화를 만드는 주소(테스트에서만 바꾼다)
+    base-url: https://api.openai.com/v1
+    live-model: gpt-live-1
+    live-voice: noeul
   auth:
     # 로그인 토큰 발급자. 지금은 Supabase Auth(https://<프로젝트>.supabase.co/auth/v1), 로그인을 옮기면 Spring 주소로 바꾼다.
     issuer: ${HERE_AUTH_ISSUER}

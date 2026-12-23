@@ -41,6 +41,31 @@ public enum ErrorCode {
     VOICE_STATUS_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "voice_status_unavailable"),
     VOICE_CLOSE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "voice_close_unavailable"),
     QUOTA_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "남은 대화량을 확인하지 못했어요."),
+    VOICE_CALL_REQUIRED(HttpStatus.CONFLICT, "음성 대화를 먼저 연결해 주세요.", "voice_call_required"),
+    VOICE_CALL_ENDED(HttpStatus.CONFLICT, "음성 대화가 종료됐어요.", "voice_call_ended"),
+    VOICE_CONTROL_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "음성 이용량을 확인하지 못했어요. 잠시 뒤 다시 연결해 주세요.",
+            "voice_control_unavailable"),
+    INVALID_VOICE_REQUEST(HttpStatus.BAD_REQUEST, "음성 연결 요청을 확인해 주세요."),
+    VOICE_CLIENT_OUTDATED(HttpStatus.CONFLICT, "화면을 새로고침한 뒤 음성을 다시 시작해 주세요.", "voice_client_outdated"),
+    VOICE_START_CONTEXT_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "대화 맥락을 불러오지 못했어요. 잠시 뒤 다시 연결해 주세요.",
+            "context_unavailable"),
+    VOICE_CALL_ACTIVE(HttpStatus.TOO_MANY_REQUESTS, "이전 음성 연결이 아직 종료되지 않았어요. 잠시 뒤 다시 눌러 주세요.",
+            "voice_call_active"),
+    VOICE_DAILY_LIMIT(HttpStatus.TOO_MANY_REQUESTS,
+            "오늘 음성 대화 10분을 모두 이용했어요. 한국 시간 자정에 다시 이야기할 수 있어요.", "voice_daily_limit"),
+    VOICE_MONTHLY_LIMIT(HttpStatus.TOO_MANY_REQUESTS,
+            "이번 달 음성 대화 30분을 모두 이용했어요. 다음 달 1일에 다시 이야기할 수 있어요.", "voice_monthly_limit"),
+    // OpenAI의 거절. 429로 받은 것만 429로, 나머지는 502로 알린다
+    VOICE_PROVIDER_QUOTA(HttpStatus.TOO_MANY_REQUESTS, "음성 서비스 이용 한도로 연결할 수 없어요. 글 대화를 이용해 주세요.",
+            "voice_provider_quota"),
+    VOICE_PROVIDER_BILLING(HttpStatus.BAD_GATEWAY, "음성 서비스 이용 한도로 연결할 수 없어요. 글 대화를 이용해 주세요.",
+            "voice_provider_quota"),
+    VOICE_PROVIDER_BUSY(HttpStatus.TOO_MANY_REQUESTS, "지금 음성 연결이 몰리고 있어요. 잠시 후 다시 눌러 주세요.",
+            "voice_provider_busy"),
+    VOICE_PROVIDER_UNAVAILABLE(HttpStatus.BAD_GATEWAY, "음성 대화를 연결하지 못했어요. 잠시 후 다시 눌러 주세요.",
+            "voice_unavailable"),
+    LIVE_CONTEXT_DISABLED(HttpStatus.NOT_FOUND, "disabled"),
+    LIVE_CONTEXT_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "context_unavailable"),
 
     // 기억·대화 기록
     CONSENT_STATUS_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "동의 상태를 확인하지 못했어요."),
@@ -61,6 +86,13 @@ public enum ErrorCode {
     INVALID_CONVERSATION_BATCH(HttpStatus.BAD_REQUEST, "대화 기록 형식을 확인해 주세요."),
     CONVERSATION_SAVE_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "대화 기록을 저장하지 못했어요."),
 
+    // 글·음성 대화
+    INVALID_MESSAGES(HttpStatus.BAD_REQUEST, "invalid_messages"),
+    CHAT_JSON_REQUIRED(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "JSON 형식의 메시지를 보내 주세요."),
+    CHAT_TOO_LONG(HttpStatus.CONTENT_TOO_LARGE, "대화 내용이 너무 길어요. 내용을 줄여서 다시 보내 주세요."),
+    INVALID_CHAT_REQUEST(HttpStatus.BAD_REQUEST, "메시지 형식을 확인해 주세요."),
+    CONTEXT_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "대화 맥락을 불러오지 못했어요. 잠시 뒤 다시 보내 주세요."),
+
     // 리포트
     ACTIVITY_DISABLED(HttpStatus.NOT_FOUND, "활동 기록 동기화가 꺼져 있어요."),
     ACTIVITY_CONSENT_REQUIRED(HttpStatus.FORBIDDEN, "개인정보 이용 동의가 필요해요."),
@@ -75,11 +107,15 @@ public enum ErrorCode {
     SKY_FAILED(HttpStatus.BAD_GATEWAY, "하늘을 고르지 못했어요. 잠시 뒤 다시 시도해 주세요."),
 
     // AI 호출 (Runyour)
+    AI_KEY_MISSING(HttpStatus.SERVICE_UNAVAILABLE, "채팅 연결이 아직 설정되지 않았어요."),
+    AI_ADDRESS_INVALID(HttpStatus.SERVICE_UNAVAILABLE, "채팅 연결 설정을 확인해 주세요."),
     AI_KEY_REJECTED(HttpStatus.SERVICE_UNAVAILABLE, "채팅 연결 인증을 확인해 주세요."),
     AI_BUSY(HttpStatus.TOO_MANY_REQUESTS, "지금은 요청이 많아요. 잠시 뒤 다시 보내 주세요."),
     AI_TIMEOUT(HttpStatus.GATEWAY_TIMEOUT, "답변 시간이 길어졌어요. 잠시 뒤 다시 보내 주세요."),
     AI_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "채팅 서비스가 잠시 어려워요. 조금 뒤 다시 보내 주세요."),
-    AI_INVALID_RESPONSE(HttpStatus.BAD_GATEWAY, "요청을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+    AI_CONNECTION_FAILED(HttpStatus.BAD_GATEWAY, "채팅에 연결하지 못했어요. 잠시 뒤 다시 보내 주세요."),
+    AI_REQUEST_REJECTED(HttpStatus.BAD_GATEWAY, "채팅 모델 또는 연결 설정을 확인해 주세요."),
+    AI_INVALID_RESPONSE(HttpStatus.BAD_GATEWAY, "답변을 받지 못했어요. 잠시 뒤 다시 보내 주세요.");
 
     private final HttpStatus status;
     private final String message;

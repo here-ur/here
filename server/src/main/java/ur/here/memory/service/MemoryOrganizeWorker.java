@@ -33,7 +33,7 @@ import ur.here.memory.domain.dto.SummaryMessage;
 import ur.here.memory.domain.enums.SummaryTable;
 
 /**
- * 기억 정리 작업(Next의 context-maintenance.ts). 정리할 회원을 하나씩 맡아 AI에 정리 계획을 받고(합치기, 버리기, 대화 요약 다시 쓰기),
+ * 기억 정리 작업(Next의 context-maintenance.ts). 정리할 회원을 하나씩 선점해 AI에 정리 계획을 받고(합치기, 버리기, 대화 요약 다시 쓰기),
  * 합친 요약의 임베딩을 만들어 저장한다. 회원마다 시작 → AI(트랜잭션 밖) → 저장 순서이고, 한 회원이 실패해도 다음 회원은 계속한다.
  * 보낸 원문·받은 요약은 로그에 남기지 않는다.
  */
@@ -121,7 +121,7 @@ public class MemoryOrganizeWorker {
         }
     }
 
-    /** 원문을 풀어 AI에 정리 계획을 받는다. 보여 줄 기억도 새 대화도 없으면 AI를 부르지 않고 대화 요약을 그대로 둔다 */
+    /** 원문을 복호화해 AI에 정리 계획을 받는다. 보여 줄 기억도 새 대화도 없으면 AI를 부르지 않고 대화 요약을 그대로 둔다 */
     private MemoryOrganizePlan requestPlan(MemoryOrganizeJobResult jobResult, Instant deadline) {
         MemoryCipher cipher = MemoryCipher.of(fieldCipher, jobResult.getUserId());
         String chatSummary = cipher.decryptSummary(SummaryTable.CHAT_CONTEXT_STATE, jobResult.getChatSummary(), jobResult.getChatSummaryKeyVersion());

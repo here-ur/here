@@ -14,6 +14,8 @@ import ur.here.common.fake.FakeSerialScheduler;
 import ur.here.voice.domain.VoiceCallFixture;
 import ur.here.voice.fake.FakeLiveSessionObserver;
 import ur.here.voice.fake.InMemoryVoiceCallRepository;
+import ur.here.voice.service.VoiceWatchLauncher;
+import ur.here.voice.service.VoiceWatchProperties;
 import ur.here.voice.service.VoiceWatchServiceImpl;
 
 class VoiceWatchSchedulerTest {
@@ -25,6 +27,7 @@ class VoiceWatchSchedulerTest {
     private InMemoryVoiceCallRepository repository;
     /** 감시자마다 하나씩 만든 가짜 실행기 */
     private final List<FakeSerialScheduler> createdSchedulers = new ArrayList<>();
+    private VoiceWatchLauncher voiceWatchLauncher;
     private VoiceWatchScheduler voiceWatchScheduler;
 
     @BeforeEach
@@ -33,7 +36,9 @@ class VoiceWatchSchedulerTest {
         repository = new InMemoryVoiceCallRepository();
         VoiceWatchServiceImpl service = new VoiceWatchServiceImpl(repository, clock);
         FakeLiveSessionObserver openai = new FakeLiveSessionObserver();
-        voiceWatchScheduler = new VoiceWatchScheduler(service, openai, this::newScheduler, clock, MAX_WATCHERS);
+        VoiceWatchProperties properties = new VoiceWatchProperties(true, MAX_WATCHERS, Duration.ofSeconds(8));
+        voiceWatchLauncher = new VoiceWatchLauncher(service, openai, this::newScheduler, clock, properties);
+        voiceWatchScheduler = new VoiceWatchScheduler(service, voiceWatchLauncher);
     }
 
     private FakeSerialScheduler newScheduler() {
@@ -60,7 +65,7 @@ class VoiceWatchSchedulerTest {
         voiceWatchScheduler.watchUnattended();
 
         // then: 감시자는 2개만 만들어짐
-        assertThat(voiceWatchScheduler.runningWatchers()).isEqualTo(MAX_WATCHERS);
+        assertThat(voiceWatchLauncher.runningWatchers()).isEqualTo(MAX_WATCHERS);
         assertThat(createdSchedulers).hasSize(MAX_WATCHERS);
     }
 
@@ -74,14 +79,14 @@ class VoiceWatchSchedulerTest {
         List<FakeSerialScheduler> firstRound = List.copyOf(createdSchedulers);
         firstRound.forEach(scheduler -> scheduler.advance(OPEN_TIMEOUT));
 
-        // then: 자리가 비었다
-        assertThat(voiceWatchScheduler.runningWatchers()).isZero();
+        // then: 감시자 슬롯이 비었다
+        assertThat(voiceWatchLauncher.runningWatchers()).isZero();
 
         // when: 다음 차례
         voiceWatchScheduler.watchUnattended();
 
-        // then: 다시 상한까지 맡는다
-        assertThat(voiceWatchScheduler.runningWatchers()).isEqualTo(MAX_WATCHERS);
+        // then: 다시 상한까지 선점한다
+        assertThat(voiceWatchLauncher.runningWatchers()).isEqualTo(MAX_WATCHERS);
         assertThat(createdSchedulers).hasSize(MAX_WATCHERS * 2);
     }
 }

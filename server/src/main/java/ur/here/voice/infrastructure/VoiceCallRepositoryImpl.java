@@ -108,4 +108,22 @@ class VoiceCallRepositoryImpl implements VoiceCallRepository {
     public VoiceWatch saveVoiceWatch(VoiceWatch watch) {
         return voiceWatchJpaRepository.save(watch);
     }
+
+    /** 회원 단위 advisory lock */
+    @Override
+    public void lockMember(UUID userId) {
+        voiceCallJpaRepository.lockMember(userId);
+    }
+
+    /** 저장하고 바로 DB에 반영한다 */
+    @Override
+    public void saveVoiceCallNow(VoiceCall call) {
+        voiceCallJpaRepository.saveAndFlush(call);
+    }
+
+    /** 통화의 끝나지 않은 감시 기록 */
+    @Override
+    public List<VoiceWatch> findUnfinishedWatches(UUID callId) {
+        return voiceWatchJpaRepository.findUnfinishedWatches(callId);
+    }
 }

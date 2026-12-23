@@ -2,9 +2,7 @@ package ur.here;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.Arrays;
 import java.util.List;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import ur.here.common.ai.FakeAiReplies;
@@ -61,12 +59,5 @@ class RelatedMemoryDbTest extends MemoryApiDbTest {
 
         // then
         assertThat(relatedMemories).isEmpty();
-    }
-
-    private void saveMemory(UUID owner, String summary, float[] embedding) {
-        UUID memoryId = insertReadyMemory(owner, summary, NOW);
-        String vector = Arrays.toString(embedding);
-        ADMIN.sql("update public.conversation_memories set embedding = cast(:e as extensions.vector) where id = :id")
-                .param("e", vector).param("id", memoryId).update();
     }
 }

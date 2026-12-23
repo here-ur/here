@@ -4,10 +4,8 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.HexFormat;
 import java.util.Objects;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -17,7 +15,7 @@ import ur.here.voice.domain.enums.VoiceWatchOutcome;
 
 /**
  * "이 통화는 지금 이 감시자가 지킨다"는 기록(voice_watch_jobs). 감시자는 살아 있는 동안 하트비트를 갱신하고,
- * 갱신이 STALE_AFTER보다 오래 끊기면 다른 감시자가 이 통화를 다시 맡는다.
+ * 갱신이 STALE_AFTER보다 오래 끊기면 다른 감시자가 이 통화를 다시 선점한다.
  */
 @Entity
 @Table(name = "voice_watch_jobs")
@@ -31,7 +29,6 @@ public class VoiceWatch {
     private static final Duration KEEP_FOR = Duration.ofMinutes(6);
     /** 끝난 통화의 감시 기록은 유효 기간(expiresAt)에서 이만큼 더 지나면 지운다(예전 DB 함수와 같은 기준) */
     public static final Duration DELETE_AFTER_EXPIRY = Duration.ofDays(1);
-    private static final SecureRandom RANDOM = new SecureRandom();
 
     @Id
     private UUID id;
@@ -39,7 +36,7 @@ public class VoiceWatch {
     @Column(name = "call_id")
     private UUID callId;
 
-    /** 예전 Vercel 방식의 작업 토큰 자리(열이 필수라 무작위 값을 넣는다). Spring 감시자는 쓰지 않는다 */
+    /** 예전 Vercel 방식의 작업 토큰 컬럼(NOT NULL이라 무작위 값을 넣는다). Spring 감시자는 쓰지 않는다 */
     @Column(name = "token_hash")
     private String tokenHash;
 
@@ -69,7 +66,7 @@ public class VoiceWatch {
     private VoiceWatch(UUID callId, Instant now) {
         this.id = UUID.randomUUID();
         this.callId = Objects.requireNonNull(callId, "callId");
-        this.tokenHash = randomHex();
+        this.tokenHash = UnusedTokenHash.random();
         this.createdAt = now;
         this.claimedAt = now;
         this.heartbeatAt = now;
@@ -77,7 +74,7 @@ public class VoiceWatch {
         this.runUntil = expiresAt;
     }
 
-    /** 감시를 맡는다. 같은 통화에 살아 있는 감시자가 없는지는 맡기 전에 저장소가 확인한다(findUnwatchedCallsWithLock). */
+    /** 감시를 선점한다. 같은 통화에 살아 있는 감시자가 없는지는 선점 전에 저장소가 확인한다(findUnwatchedCallsWithLock). */
     public static VoiceWatch start(UUID callId, Instant now) {
         return new VoiceWatch(callId, Objects.requireNonNull(now, "now"));
     }
@@ -85,6 +82,16 @@ public class VoiceWatch {
     /** 감시가 끝났는지 */
     public boolean isFinished() {
         return finishedAt != null;
+    }
+
+    /** 살아 있는 감시자인지: 끝나지 않았고 하트비트가 끊기지 않았다 */
+    public boolean isAlive(Instant now) {
+        return !isFinished() && heartbeatAt.isAfter(now.minus(STALE_AFTER));
+    }
+
+    /** 살아 있고 OpenAI 통화에 붙었는지 */
+    public boolean isAttached(Instant now) {
+        return attachedAt != null && isAlive(now);
     }
 
     /** OpenAI에 붙었고 아직 지키고 있음 */
@@ -105,12 +112,5 @@ public class VoiceWatch {
         }
         outcome = Objects.requireNonNull(result, "result");
         finishedAt = now;
-    }
-
-    /** 예전 열(token_hash)을 채울 무작위 값 */
-    private static String randomHex() {
-        byte[] bytes = new byte[32];
-        RANDOM.nextBytes(bytes);
-        return HexFormat.of().formatHex(bytes);
     }
 }

@@ -21,6 +21,8 @@ import org.hibernate.annotations.Immutable;
 public class VoiceUsageLimits {
 
     private static final short SINGLE_ROW_ID = 1;
+    private static final int DEFAULT_RESERVATION_SECONDS = 60;
+    private static final int DEFAULT_PREPARATION_SECONDS = 20;
 
     @Id
     private short id;
@@ -34,6 +36,12 @@ public class VoiceUsageLimits {
     @Column(name = "per_month_seconds")
     private int perMonthSeconds;
 
+    @Column(name = "reservation_seconds")
+    private int reservationSeconds;
+
+    @Column(name = "preparation_seconds")
+    private int preparationSeconds;
+
     /** 관리 화면에서 마지막으로 바꾼 시각 */
     @Column(name = "updated_at")
     private Instant updatedAt;
@@ -46,6 +54,8 @@ public class VoiceUsageLimits {
         this.perCallSeconds = perCall;
         this.perDaySeconds = perDay;
         this.perMonthSeconds = perMonth;
+        this.reservationSeconds = DEFAULT_RESERVATION_SECONDS;
+        this.preparationSeconds = DEFAULT_PREPARATION_SECONDS;
     }
 
     /** 초 단위 한도로 만든다(테스트용. 실제 값은 DB에서 읽음) */
@@ -66,6 +76,16 @@ public class VoiceUsageLimits {
     /** 한 달 한도 */
     public Duration getPerMonth() {
         return Duration.ofSeconds(perMonthSeconds);
+    }
+
+    /** 예약 유지 시간 */
+    public Duration getReservation() {
+        return Duration.ofSeconds(reservationSeconds);
+    }
+
+    /** 통화 시작이 확인될 때까지 기다리는 시간 */
+    public Duration getPreparation() {
+        return Duration.ofSeconds(preparationSeconds);
     }
 
     public Instant getUpdatedAt() {

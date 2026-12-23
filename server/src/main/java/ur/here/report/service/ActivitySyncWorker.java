@@ -26,7 +26,7 @@ import ur.here.report.domain.dto.RecountSource;
 
 /**
  * 활동 기록 동기화 순서: 앱이 보낸 기록 저장 → 계정에 있는 대화를 다시 세어 합치기 → 합친 기록 돌려주기.
- * 대화 복호화와 단어 세기가 오래 걸릴 수 있어 트랜잭션 밖에서 하고, 저장만 ActivitySyncService에 맡긴다.
+ * 대화 복호화와 단어 세기가 오래 걸릴 수 있어 트랜잭션 밖에서 하고, 저장만 ActivitySyncService에 위임한다.
  */
 @Slf4j
 @Component

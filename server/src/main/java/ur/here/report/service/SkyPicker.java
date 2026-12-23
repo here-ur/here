@@ -88,7 +88,8 @@ public class SkyPicker {
         } catch (BusinessException e) {
             switch (e.getErrorCode()) {
                 case AI_TIMEOUT -> throw new BusinessException(ErrorCode.SKY_TIMEOUT, e);
-                case AI_INVALID_RESPONSE -> throw new BusinessException(ErrorCode.SKY_FAILED, e);
+                case AI_INVALID_RESPONSE, AI_CONNECTION_FAILED, AI_REQUEST_REJECTED ->
+                        throw new BusinessException(ErrorCode.SKY_FAILED, e);
                 default -> throw e;
             }
         }

@@ -112,7 +112,7 @@ public class ConversationMemoryServiceImpl implements ConversationMemoryService 
             memory = conversationMemoryRepository.save(newMemory);
         }
 
-        // 원문은 암호문 그대로 넘긴다(푸는 건 AI에 보내기 직전, 트랜잭션 밖에서)
+        // 원문은 암호문 그대로 넘긴다(복호화는 AI에 보내기 직전, 트랜잭션 밖에서)
         List<SummaryMessage> jobMessages = toSummaryMessages(messages);
         List<SummaryMessage> jobContextMessages = toSummaryMessages(contextMessages);
         SummaryJobResult jobResult = SummaryJobResult.of(memory.getId(), userId, memory.getLease(), jobMessages, jobContextMessages);

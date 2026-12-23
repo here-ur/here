@@ -41,6 +41,19 @@ public class VoiceCallServiceImpl implements VoiceCallService {
         return CallStatusResult.of(call.isMeteringStartConfirmed(), call.isClosedForApp(), call.getDeadlineAt(), now);
     }
 
+    /** 통화에 딸린 요청(맥락, 답변)은 이야기 중인 통화에서만 받는다. 남의 통화는 끝난 통화로 답한다 */
+    @Override
+    @Transactional(readOnly = true, timeout = TIMEOUT_SECONDS)
+    public void requireTalkingCall(UUID userId, UUID callId) {
+        VoiceCall call = voiceCallRepository.findCallByIdAndUserId(callId, userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.VOICE_CALL_ENDED));
+        Instant now = clock.instant();
+        boolean memberActive = voiceCallRepository.existsActiveMember(userId);
+        if (!call.isTalking(now, memberActive)) {
+            throw new BusinessException(ErrorCode.VOICE_CALL_ENDED);
+        }
+    }
+
     /** 내 통화를 끊어 달라고 남긴다. 실제로 끊는 것은 감시자(VoiceWatcher)다 */
     @Override
     @Transactional(timeout = TIMEOUT_SECONDS)
@@ -70,6 +83,7 @@ public class VoiceCallServiceImpl implements VoiceCallService {
         UsagePeriodResult month = UsagePeriodResult.of(
                 limits.getPerMonth(), usage.usedSecondsThisMonth(), usage.nextMonthStart());
 
+        // 통화 시작과 같은 기준(blocksNewCall)으로 통화 중인지 판단
         List<VoiceCall> unfinishedCalls = voiceCallRepository.findUnfinishedCalls(userId);
         boolean activeCall = unfinishedCalls.stream().anyMatch(call -> call.blocksNewCall(now));
         return VoiceQuotaResult.of(limits.getPerCall(), activeCall, day, month, now);

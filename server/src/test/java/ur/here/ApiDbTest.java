@@ -10,6 +10,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
@@ -138,6 +139,17 @@ abstract class ApiDbTest {
         return send(request);
     }
 
+    /** 회원(userId)으로 로그인해 헤더 하나를 더 붙여 JSON을 보낸다 */
+    protected HttpResponse<String> postWithHeader(String path, String json, String name, String value) {
+        HttpRequest request = requestTo(path)
+                .header("Authorization", "Bearer " + TOKENS.validFor(userId))
+                .header("Content-Type", "application/json")
+                .header(name, value)
+                .POST(HttpRequest.BodyPublishers.ofString(json))
+                .build();
+        return send(request);
+    }
+
     /** 회원(userId)으로 로그인해 지운다 */
     protected HttpResponse<String> delete(String path) {
         HttpRequest request = requestTo(path)
@@ -190,6 +202,15 @@ abstract class ApiDbTest {
         }
     }
 
+    protected HttpResponse<String> postWhileTableIsMissing(String table, String path, String json, String name, String value) {
+        ADMIN.sql("alter table public." + table + " rename to missing_table").update();
+        try {
+            return postWithHeader(path, json, name, value);
+        } finally {
+            ADMIN.sql("alter table public.missing_table rename to " + table).update();
+        }
+    }
+
     protected HttpResponse<String> deleteWhileTableIsMissing(String table, String path) {
         ADMIN.sql("alter table public." + table + " rename to missing_table").update();
         try {
@@ -217,5 +238,41 @@ abstract class ApiDbTest {
 
     private void insertMember(UUID id) {
         ADMIN.sql("insert into public.members (user_id) values (:u)").param("u", id).update();
+    }
+
+    /** 이야기 중인 통화 */
+    protected UUID insertActiveCall(UUID owner, Instant startedAt, Instant deadlineAt) {
+        return insertCall(owner, "active", startedAt, deadlineAt, null);
+    }
+
+    protected void insertEndedCall(UUID owner, Instant startedAt, int seconds) {
+        Instant endedAt = startedAt.plusSeconds(seconds);
+        insertCall(owner, "closed", startedAt, endedAt, endedAt);
+    }
+
+    protected UUID insertCall(UUID owner, String state, Instant startedAt, Instant deadlineAt, Instant endedAt) {
+        UUID id = UUID.randomUUID();
+        Timestamp ended = endedAt == null ? null : Timestamp.from(endedAt);
+        ADMIN.sql("""
+                insert into public.voice_usage_sessions
+                  (id, user_id, token_hash, state, reserved_at, reservation_expires_at, provider_session_id, started_at, deadline_at, ended_at)
+                values (:id, :u, repeat('a', 64), :state, :started, :started, 'sess_test', :started, :deadline, :ended)""")
+                .param("id", id).param("u", owner).param("state", state)
+                .param("started", Timestamp.from(startedAt)).param("deadline", Timestamp.from(deadlineAt)).param("ended", ended)
+                .update();
+        return id;
+    }
+
+    /** 예약만 되고 생성 전인 통화(Next가 만든 행) */
+    protected UUID insertReservedCall(UUID owner, Instant expiresAt) {
+        UUID id = UUID.randomUUID();
+        ADMIN.sql("""
+                insert into public.voice_usage_sessions
+                  (id, user_id, token_hash, state, reserved_at, reservation_expires_at, metering_start_confirmed)
+                values (:id, :u, repeat('a', 64), 'reserved', :now, :expires, false)""")
+                .param("id", id).param("u", owner)
+                .param("now", Timestamp.from(NOW)).param("expires", Timestamp.from(expiresAt))
+                .update();
+        return id;
     }
 }

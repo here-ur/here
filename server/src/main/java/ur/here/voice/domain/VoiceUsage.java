@@ -53,6 +53,12 @@ public final class VoiceUsage {
         return Math.max(0, (long) Math.floor(remaining));
     }
 
+    /** 이번 달 한도를 다 썼는지(1초 미만으로 남은 것도 다 쓴 것으로 본다) */
+    public boolean isMonthUsedUp() {
+        double leftThisMonth = limits.getPerMonth().toSeconds() - usedSecondsThisMonth();
+        return leftThisMonth < 1;
+    }
+
     /** 오늘 쓴 초 */
     public double usedSecondsToday() {
         Instant dayStart = now.atZone(KOREA).truncatedTo(ChronoUnit.DAYS).toInstant();

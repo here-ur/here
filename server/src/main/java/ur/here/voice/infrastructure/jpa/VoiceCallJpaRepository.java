@@ -43,7 +43,7 @@ public interface VoiceCallJpaRepository extends JpaRepository<VoiceCall, UUID> {
             nativeQuery = true)
     List<UUID> findActiveMemberIds(@Param("userIds") Collection<UUID> userIds);
 
-    // 살아 있는 감시자가 없는 열린 통화. 다른 서버가 잠근 통화는 건너뛴다(같은 통화를 두 감시자가 맡지 않게)
+    // 살아 있는 감시자가 없는 열린 통화. 다른 서버가 잠근 통화는 건너뛴다(같은 통화를 두 감시자가 선점하지 않게)
     @Query(value = """
             select s.* from public.voice_usage_sessions s
             where s.state in ('active', 'closing')
@@ -57,4 +57,9 @@ public interface VoiceCallJpaRepository extends JpaRepository<VoiceCall, UUID> {
 
     @Query("select l from VoiceUsageLimits l where l.id = 1")
     Optional<VoiceUsageLimits> findUsageLimits();
+
+    // 회원 단위 advisory lock. 31은 예전 DB 함수(reserve_voice_usage)와 같은 값이라 옮기는 동안에도 서로 기다린다
+    @Query(value = "select 1 from (select pg_advisory_xact_lock(hashtextextended(cast(:userId as text), 31))) l",
+            nativeQuery = true)
+    int lockMember(@Param("userId") UUID userId);
 }

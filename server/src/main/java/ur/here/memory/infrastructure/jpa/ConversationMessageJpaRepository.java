@@ -43,6 +43,19 @@ public interface ConversationMessageJpaRepository extends JpaRepository<Conversa
     List<ConversationMessage> findLatestMessages(@Param("userId") UUID userId, @Param("keptAfter") Instant keptAfter,
             @Param("limit") int limit);
 
+    // 위와 같되, 회원이 지운 기억(status = 'deleted')의 묶음에 든 원문은 뺀다
+    @Query(value = """
+            select m.* from public.conversation_messages m
+            where m.user_id = :userId and m.created_at > :keptAfter
+              and not exists (
+                select 1 from public.conversation_memories d
+                where d.user_id = m.user_id and d.status = 'deleted'
+                  and d.source_key = encode(sha256(convert_to('conversation:' || m.batch_id::text, 'UTF8')), 'hex'))
+            order by m.created_at desc, m.id desc
+            limit :limit""", nativeQuery = true)
+    List<ConversationMessage> findLatestRememberedMessages(@Param("userId") UUID userId,
+            @Param("keptAfter") Instant keptAfter, @Param("limit") int limit);
+
     // 이미 보여 준 마지막 원문(before, id)보다 앞선 것. 같은 시각의 원문이 빠지거나 겹치지 않게 id까지 비교한다
     @Query(value = """
             select * from public.conversation_messages

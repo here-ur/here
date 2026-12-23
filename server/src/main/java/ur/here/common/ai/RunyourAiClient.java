@@ -22,6 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 import ur.here.common.exception.BusinessException;
 import ur.here.common.exception.ErrorCode;
+import ur.here.common.http.TimedBodyReader;
 
 /**
  * Runyour 호출(Next의 memory.ts·context-model.ts와 같은 요청·검사).
@@ -36,6 +37,9 @@ class RunyourAiClient implements AiClient {
     private static final String EMBEDDING_REQUEST_MODEL = "openai/" + EMBEDDING_MODEL;
     private static final int MAX_EMBEDDING_INPUT_CHARS = 1600;
     private static final int MAX_RESPONSE_BYTES = 128 * 1024;
+    /** 대화 답에는 암호화된 생각 과정이 함께 와서 크다 */
+    private static final int MAX_REPLY_RESPONSE_BYTES = 1024 * 1024;
+    private static final int REPLY_MAX_OUTPUT_TOKENS = 4096;
     private static final int MAX_ATTEMPTS = 3;
     private static final int SINGLE_ATTEMPT = 1;
     /** 웹 검색을 지원하는 모델 */
@@ -61,7 +65,7 @@ class RunyourAiClient implements AiClient {
     /** JSON 스키마에 맞는 답을 받는다(Responses API, 저장하지 않음) */
     @Override
     public JsonNode structuredResponse(StructuredRequest request, Duration timeout) {
-        String model = request.isMemberWaiting() ? properties.getChatModel() : properties.getSummaryModel();
+        String model = request.isChatModelUsed() ? properties.getChatModel() : properties.getSummaryModel();
         ObjectNode body = jsonMapper.createObjectNode();
         body.put("model", model);
         body.put("store", false);
@@ -79,10 +83,28 @@ class RunyourAiClient implements AiClient {
         JsonNode schema = jsonMapper.valueToTree(request.getSchema());
         format.set("schema", schema);
 
-        int maxAttempts = request.isMemberWaiting() ? SINGLE_ATTEMPT : MAX_ATTEMPTS;
+        int maxAttempts = request.isRetryable() ? MAX_ATTEMPTS : SINGLE_ATTEMPT;
         JsonNode response = post("/responses", body, timeout, maxAttempts);
         String text = outputText(response);
         return parse(text);
+    }
+
+    /** 회원이 기다리는 답이라 재시도하지 않는다. 저장하지 않는 대신 생각 과정을 암호화된 채로 받아 다음 요청에 돌려보낸다 */
+    @Override
+    public JsonNode reply(AiReplyRequest request, Duration timeout) {
+        ObjectNode body = jsonMapper.createObjectNode();
+        body.put("model", properties.getChatModel());
+        body.put("instructions", request.getInstructions());
+        body.set("input", request.getInput());
+        body.put("stream", false);
+        body.put("store", false);
+        body.putObject("reasoning").put("effort", request.getEffort().apiValue());
+        body.putArray("include").add("reasoning.encrypted_content");
+        body.put("max_output_tokens", REPLY_MAX_OUTPUT_TOKENS);
+        JsonNode tools = jsonMapper.valueToTree(request.getTools());
+        body.set("tools", tools);
+        body.put("tool_choice", request.isToolAllowed() ? "auto" : "none");
+        return post("/responses", body, timeout, SINGLE_ATTEMPT, MAX_REPLY_RESPONSE_BYTES);
     }
 
     /** 검색을 꼭 한 번 하게 한다. 동기 응답이라 재시도하지 않는다 */
@@ -183,8 +205,12 @@ class RunyourAiClient implements AiClient {
 
     /** 보내고, 429·5xx면 maxAttempts번까지 다시 보낸다 */
     private JsonNode post(String path, ObjectNode body, Duration timeout, int maxAttempts) {
+        return post(path, body, timeout, maxAttempts, MAX_RESPONSE_BYTES);
+    }
+
+    private JsonNode post(String path, ObjectNode body, Duration timeout, int maxAttempts, int maxResponseBytes) {
         if (properties.getApiKey().isEmpty()) {
-            throw new BusinessException(ErrorCode.AI_UNAVAILABLE);
+            throw new BusinessException(ErrorCode.AI_KEY_MISSING);
         }
         URI uri = endpoint(path);
         String json = jsonMapper.writeValueAsString(body);
@@ -197,7 +223,8 @@ class RunyourAiClient implements AiClient {
             HttpResponse<InputStream> response = send(uri, json, remaining);
             int status = response.statusCode();
             if (status >= 200 && status < 300) {
-                byte[] bytes = readLimited(response);
+                Duration bodyTimeout = Duration.between(clock.instant(), deadline);
+                byte[] bytes = readLimited(response, maxResponseBytes, bodyTimeout);
                 return parse(bytes);
             }
             closeQuietly(response);
@@ -224,7 +251,7 @@ class RunyourAiClient implements AiClient {
             case 401, 403 -> ErrorCode.AI_KEY_REJECTED;
             case 429 -> ErrorCode.AI_BUSY;
             case 408, 504 -> ErrorCode.AI_TIMEOUT;
-            default -> status >= 500 ? ErrorCode.AI_UNAVAILABLE : ErrorCode.AI_INVALID_RESPONSE;
+            default -> status >= 500 ? ErrorCode.AI_UNAVAILABLE : ErrorCode.AI_REQUEST_REJECTED;
         };
     }
 
@@ -240,7 +267,7 @@ class RunyourAiClient implements AiClient {
         } catch (HttpTimeoutException e) {
             throw new BusinessException(ErrorCode.AI_TIMEOUT, e);
         } catch (IOException e) {
-            throw new BusinessException(ErrorCode.AI_UNAVAILABLE, e);
+            throw new BusinessException(ErrorCode.AI_CONNECTION_FAILED, e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new BusinessException(ErrorCode.AI_UNAVAILABLE, e);
@@ -249,28 +276,42 @@ class RunyourAiClient implements AiClient {
 
     /** 주소 확인: https만(테스트용 내 컴퓨터 주소만 http 허용), 계정 정보·쿼리 없이 */
     private URI endpoint(String path) {
-        URI base = URI.create(properties.getBaseUrl());
+        URI base = baseUri();
         boolean loopback = "127.0.0.1".equals(base.getHost()) || "localhost".equals(base.getHost());
         boolean secure = "https".equals(base.getScheme()) || ("http".equals(base.getScheme()) && loopback);
         boolean clean = base.getUserInfo() == null && base.getQuery() == null && base.getFragment() == null;
         if (!secure || !clean) {
-            throw new BusinessException(ErrorCode.AI_UNAVAILABLE);
+            throw new BusinessException(ErrorCode.AI_ADDRESS_INVALID);
         }
         String basePath = base.getPath().replaceAll("/+$", "");
         return base.resolve(basePath + path);
     }
 
-    /** 응답은 128KB까지만 읽는다 */
-    private byte[] readLimited(HttpResponse<InputStream> response) {
-        try (InputStream body = response.body()) {
-            byte[] bytes = body.readNBytes(MAX_RESPONSE_BYTES + 1);
-            if (bytes.length > MAX_RESPONSE_BYTES) {
-                throw new BusinessException(ErrorCode.AI_INVALID_RESPONSE);
-            }
-            return bytes;
+    private URI baseUri() {
+        try {
+            return URI.create(properties.getBaseUrl());
+        } catch (IllegalArgumentException e) {
+            throw new BusinessException(ErrorCode.AI_ADDRESS_INVALID, e);
+        }
+    }
+
+    /** 응답은 maxBytes까지만, timeout 안에서만 읽는다 */
+    private byte[] readLimited(HttpResponse<InputStream> response, int maxBytes, Duration timeout) {
+        byte[] bytes;
+        try {
+            bytes = TimedBodyReader.read(response.body(), maxBytes + 1, timeout);
+        } catch (HttpTimeoutException e) {
+            throw new BusinessException(ErrorCode.AI_TIMEOUT, e);
         } catch (IOException e) {
+            throw new BusinessException(ErrorCode.AI_CONNECTION_FAILED, e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
             throw new BusinessException(ErrorCode.AI_UNAVAILABLE, e);
         }
+        if (bytes.length > maxBytes) {
+            throw new BusinessException(ErrorCode.AI_INVALID_RESPONSE);
+        }
+        return bytes;
     }
 
     /** Retry-After: 초 또는 날짜. 없으면 null */

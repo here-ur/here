@@ -24,10 +24,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BusinessException.class)
     ResponseEntity<ErrorResponse> handleBusiness(BusinessException e) {
         ErrorCode code = e.getErrorCode();
-        if (code.getStatus().is5xxServerError()) {
-            // 원인 메시지에는 쿼리 값(회원 ID 등)이 들어갈 수 있어 오류 코드와 원인 종류만 남긴다
-            log.error("[요청 오류] code={} cause={}", code, causeType(e));
-        }
+        logServerError(code, e);
         return respond(code);
     }
 
@@ -48,12 +45,21 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(code.getStatus()).cacheControl(CacheControl.noStore()).body(response);
     }
 
+    /** 답하지 못했어도 앱이 109를 띄울 수 있게 위기 여부를 함께 준다 */
+    @ExceptionHandler(ReplyFailedException.class)
+    ResponseEntity<ReplyErrorResponse> handleReplyFailed(ReplyFailedException e) {
+        ErrorCode code = e.getErrorCode();
+        logServerError(code, e);
+        ReplyErrorResponse response = ReplyErrorResponse.of(code, e.isCrisis());
+        return ResponseEntity.status(code.getStatus()).cacheControl(CacheControl.noStore()).body(response);
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<ErrorResponse> handleUnreadable(HttpMessageNotReadableException e) {
         return respond(ErrorCode.BAD_REQUEST);
     }
 
-    /** 주소에 적힌 값의 형식이 틀림(예: 기억 ID 자리에 다른 글자) */
+    /** 주소에 적힌 값의 형식이 틀림(예: 기억 ID path variable이 UUID가 아님) */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     ResponseEntity<ErrorResponse> handleWrongPathValue(MethodArgumentTypeMismatchException e) {
         return respond(ErrorCode.BAD_REQUEST);
@@ -73,6 +79,13 @@ public class GlobalExceptionHandler {
     ResponseEntity<ErrorResponse> handleUnexpected(Exception e) {
         log.error("[요청 오류] 예상 못 한 오류 code={} cause={}", ErrorCode.INTERNAL_ERROR, causeType(e), e);
         return respond(ErrorCode.INTERNAL_ERROR);
+    }
+
+    private static void logServerError(ErrorCode code, BusinessException e) {
+        if (code.getStatus().is5xxServerError()) {
+            // 원인 메시지에는 쿼리 값(회원 ID 등)이 들어갈 수 있어 오류 코드와 원인 종류만 남긴다
+            log.error("[요청 오류] code={} cause={}", code, causeType(e));
+        }
     }
 
     private static ResponseEntity<ErrorResponse> respond(ErrorCode code) {
