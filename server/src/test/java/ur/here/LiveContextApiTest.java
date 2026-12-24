@@ -119,7 +119,13 @@ class LiveContextApiTest extends AiApiDbTest {
             "{}",
             "{\"messages\":[]}",
             "{\"messages\":[{\"role\":\"assistant\",\"content\":\"안녕\"}]}",
-            "{\"messages\":[{\"role\":\"user\",\"content\":\"안녕\"}],\"pendingPreferenceTurns\":{}}"
+            "{\"messages\":{}}",
+            "{\"messages\":[{\"role\":\"user\",\"content\":1}]}",
+            "{\"messages\":[{\"role\":\"user\",\"content\":\"안녕\"}],\"pendingPreferenceTurns\":{}}",
+            "{\"messages\":[{\"role\":\"user\",\"content\":\"안녕\"}],\"pendingPreferenceTurns\":null}",
+            "{\"messages\":[{\"role\":\"user\",\"content\":\"안녕\"}],\"pendingPreferenceTurns\":[1]}",
+            "{\"messages\":[{\"role\":\"user\",\"content\":\"안녕\"}],\"pendingPreferenceTurns\":[{\"id\":\"1-1-1-1-1\",\"content\":\"가\",\"at\":1}]}",
+            "{\"messages\":[{\"role\":\"user\",\"content\":\"안녕\"}],\"pendingPreferenceTurns\":[{\"id\":\"00000000-0000-4000-8000-000000000001\",\"content\":\"가\",\"at\":1.5}]}"
     })
     void 대화_형식이_틀리면_400으로_답한다(String body) {
         // when

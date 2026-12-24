@@ -1,4 +1,4 @@
-package ur.here.chat.controller;
+package ur.here.chat.controller.request;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -9,24 +9,24 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import ur.here.chat.domain.ChatMessage;
+import ur.here.common.config.TestJsonMappers;
 import ur.here.common.exception.ErrorCode;
 import ur.here.memory.domain.enums.MessageRole;
 
-class ContextMessageReaderTest {
+class LiveContextRequestTest {
 
-    private final JsonMapper jsonMapper = JsonMapper.builder().build();
+    private final JsonMapper jsonMapper = TestJsonMappers.requestMapper();
 
     @Test
     void 대화를_순서대로_읽는다() {
         // given
-        JsonNode messageNodes = jsonMapper.readTree("""
+        LiveContextRequest request = requestOf("""
                 [{"role":"assistant","content":"뭐 했어?"},{"role":"user","content":"산책"}]""");
 
         // when
-        List<ChatMessage> messages = ContextMessageReader.read(messageNodes);
+        List<ChatMessage> messages = request.toChatMessages();
 
         // then
         assertThat(messages).containsExactly(ChatMessage.of(MessageRole.ASSISTANT, "뭐 했어?"),
@@ -35,18 +35,17 @@ class ContextMessageReaderTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "null", "{}", "[]",
+            "null", "[]", "[null]",
             "[{\"role\":\"user\",\"content\":\" \"}]",
-            "[{\"role\":\"user\",\"content\":1}]",
             "[{\"role\":\"system\",\"content\":\"산책\"}]",
             "[{\"role\":\"assistant\",\"content\":\"뭐 했어?\"}]"
     })
     void 형식이_다른_대화는_거절한다(String messagesJson) {
         // given
-        JsonNode messageNodes = jsonMapper.readTree(messagesJson);
+        LiveContextRequest request = requestOf(messagesJson);
 
         // when / then
-        assertInvalid(messageNodes);
+        assertInvalid(request);
     }
 
     @Test
@@ -57,16 +56,21 @@ class ContextMessageReaderTest {
         assertInvalid(messagesOf(6, 7000));
     }
 
-    private void assertInvalid(JsonNode messageNodes) {
-        assertThatThrownBy(() -> ContextMessageReader.read(messageNodes))
+    private void assertInvalid(LiveContextRequest request) {
+        assertThatThrownBy(() -> request.toChatMessages())
                 .extracting("errorCode").isEqualTo(ErrorCode.INVALID_MESSAGES);
     }
 
-    private JsonNode messagesOf(int count, int chars) {
+    private LiveContextRequest messagesOf(int count, int chars) {
         List<Map<String, String>> messages = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             messages.add(Map.of("role", "user", "content", "가".repeat(chars)));
         }
-        return jsonMapper.valueToTree(messages);
+        String messagesJson = jsonMapper.writeValueAsString(messages);
+        return requestOf(messagesJson);
+    }
+
+    private LiveContextRequest requestOf(String messagesJson) {
+        return jsonMapper.readValue("{\"messages\":" + messagesJson + "}", LiveContextRequest.class);
     }
 }

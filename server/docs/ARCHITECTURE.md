@@ -8,6 +8,7 @@ src/main/java/ur/here/
                         (프론트 src/features/<기능>과 같은 이름)
     controller/         컨트롤러(요청·응답)
       port/             서비스 인터페이스 (VoiceWatchService)
+      request/          컨트롤러만 쓰는 요청 본문 `…Request` (서비스가 받는 값으로 바꿔서 넘긴다)
       response/         HTTP 응답 JSON 전용 `…Response` (컨트롤러가 서비스 결과를 바꿔 만든다)
     service/            서비스 구현 (VoiceWatchServiceImpl) + 서비스 안의 흐름 (VoiceWatcher)
       <역할>/           역할이 셋 이상 섞이고 파일이 많을 때만 (아래 "역할 폴더")

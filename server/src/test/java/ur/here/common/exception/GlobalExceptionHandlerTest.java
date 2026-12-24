@@ -35,7 +35,6 @@ class GlobalExceptionHandlerTest {
         // then
         assertThat(result.getResponse().getStatus()).isEqualTo(401);
         assertThat(result.getResponse().getContentAsString()).isEqualTo("{\"error\":\"로그인이 필요해요.\"}");
-        assertThat(result.getResponse().getHeader("Cache-Control")).isEqualTo("no-store");
     }
 
     @Test
@@ -67,7 +66,7 @@ class GlobalExceptionHandlerTest {
 
         // then
         assertThat(result.getResponse().getStatus()).isEqualTo(400);
-        assertThat(result.getResponse().getContentAsString()).isEqualTo("{\"error\":\"" + ErrorCode.BAD_REQUEST.getMessage() + "\"}");
+        assertThat(result.getResponse().getContentAsString()).isEqualTo("{\"error\":\"" + ErrorCode.INVALID_BODY.getMessage() + "\"}");
     }
 
     @RestController

@@ -108,7 +108,7 @@ class ProfileApiTest extends ApiDbTest {
     void 이상한_값은_버리고_나머지만_저장한다() {
         // given / when
         HttpResponse<String> response = put(PATH, """
-                {"companion":"나비<b>","nickname":"민\\n수","shape":"<script>","style":"unknown","color":7,
+                {"companion":"나비<b>","nickname":"민\\n수","shape":"<script>","style":"unknown","color":"7",
                  "onboardingAnswers":{"lately":"없는 선택지"}}""");
 
         // then

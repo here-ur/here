@@ -266,6 +266,7 @@ class ChatApiTest extends AiApiDbTest {
             "{\"messages\":[{\"role\":\"assistant\",\"content\":\"안녕\"}]}",
             "{\"messages\":[{\"role\":\"user\",\"content\":\"안녕\"}],\"previousMessages\":\"안녕\"}",
             "{\"messages\":[{\"role\":\"user\",\"content\":\"안녕\"}],\"nickname\":null}",
+            "{\"messages\":[{\"role\":\"user\",\"content\":1}]}",
             "{잘못된 JSON"})
     void 형식이_잘못된_대화는_AI에_보내지_않는다(String body) {
         // given / when

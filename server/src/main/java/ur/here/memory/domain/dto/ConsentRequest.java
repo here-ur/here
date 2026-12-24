@@ -1,37 +1,30 @@
 package ur.here.memory.domain.dto;
 
 import lombok.AccessLevel;
-import lombok.EqualsAndHashCode;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-import lombok.ToString;
+import lombok.NoArgsConstructor;
+import ur.here.common.exception.ErrorCode;
+import ur.here.common.request.RequestBodyRule;
 
 /**
  * 앱이 보낸 동의. 버전은 앱이 화면에 보여 준 문구의 버전이다.
  */
 @Getter
-@EqualsAndHashCode
-@ToString
-@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-public final class ConsentRequest {
+@NoArgsConstructor(access = AccessLevel.PRIVATE) // Jackson 전용
+@RequestBodyRule(maxBytes = 1024, invalid = ErrorCode.CONSENT_ITEMS_REQUIRED)
+public class ConsentRequest {
 
-    /** 버전을 보냈는지. 보냈는데 글자가 아니면 version은 비어 있다 */
-    private final boolean versionSent;
-    private final String version;
-    private final boolean privacyAccepted;
-    private final boolean sensitiveAccepted;
-
-    public static ConsentRequest of(boolean versionSent, String version, boolean privacyAccepted, boolean sensitiveAccepted) {
-        return new ConsentRequest(versionSent, version, privacyAccepted, sensitiveAccepted);
-    }
+    private String version;
+    private boolean privacy;
+    private boolean sensitive;
 
     /** 지금 문구가 아닌 다른 문구를 보고 보냈는지 */
     public boolean isForOtherVersion(String currentVersion) {
-        return versionSent && !currentVersion.equals(version);
+        return version != null && !currentVersion.equals(version);
     }
 
     /** 문구 버전과 필수 두 항목이 모두 있는지 */
     public boolean isComplete() {
-        return versionSent && privacyAccepted && sensitiveAccepted;
+        return version != null && privacy && sensitive;
     }
 }

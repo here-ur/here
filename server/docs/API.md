@@ -20,17 +20,26 @@
 
 ## 요청 받기
 
-- 새 API의 본문은 `@Valid @RequestBody XxxRequest`로 받는다. 형식 415, 크기(16KB) 413, 시간 408, 틀린 값 400은 공통 코드가 답한다.
-- `JsonBodyReader`와 `…Reader`는 Next에서 옮긴 API 중 오류 문구·예전 앱 호환·합계 글자 수처럼 `@Valid`로 나타내기 어려운 규칙이 있는 곳에만 쓴다.
+- 본문은 `@RequestBody XxxRequest`로 받는다. 본문을 직접 읽는 클래스를 만들지 않는다. 형식 415, 크기(16KB) 413, 시간(5초) 408, 틀린 값 400은 공통 코드가 답한다.
+- 크기·시간·오류 문구가 다른 API는 요청 클래스에 `@RequestBodyRule`을 붙인다.
+- 값 하나만 보면 되는 규칙은 `@Valid`와 `@NotNull` 같은 어노테이션으로, 여러 값을 같이 보는 규칙(합계 글자 수, 겹친 날짜)은 요청 클래스의 `to…` 메서드에 둔다. 컨트롤러가 동의·횟수 확인을 마친 뒤 부른다.
+- JSON 값의 종류는 바꿔 읽지 않는다(글자 `"true"`는 `true`가 아니다. `JsonConfig`).
+- UUID 글자는 `UuidText.find`로 읽는다.
+- 암호화 키가 필요한 API는 `fieldCipher.requireConfigured()`를 부른다.
 - 횟수 한도가 있는 API는 `RequestQuota.use(회원 ID, RequestKind.X)`를 부른다. 한도 숫자는 코드가 아니라 `request_limits` 테이블에 있다.
 - 기억 기능 API는 `MemoryConsentGate`로 기능이 켜졌는지와 동의를 확인한다.
+
+## 응답
+
+- 컨트롤러는 응답 객체를 그대로 돌려준다. 본문이 없으면 `void`에 `@ResponseStatus(HttpStatus.NO_CONTENT)`.
+- `Cache-Control: no-store`는 `SecurityConfig`가 모든 응답에 붙인다. 컨트롤러에서 붙이지 않는다.
 
 ## 실패 응답
 
 - 실패는 `throw new BusinessException(ErrorCode.X)` 하나로. 도메인별 예외 클래스를 만들지 않는다.
 - DB 연결 끊김 같은 예상 못 한 실패도 Next처럼 API마다 정한 문구로 답한다. 컨트롤러에서 `BusinessException.orElse(e, ErrorCode.X)`로 바꾼다.
 - 새 실패는 `common/exception/ErrorCode`에 상태 코드·사용자 문구를 추가한다.
-- 응답은 `GlobalExceptionHandler`만 만든다(`{"error": "..."}`, `Cache-Control: no-store`). 앱이 실패 종류를 구분해야 하면 `ErrorCode`의 셋째 값으로 `code`를 붙인다(예: `conversation_disabled`). 스택·쿼리·내부 경로를 응답에 넣지 않는다.
+- 응답은 `GlobalExceptionHandler`만 만든다(`{"error": "..."}`). 앱이 실패 종류를 구분해야 하면 `ErrorCode`의 셋째 값으로 `code`를 붙인다(예: `conversation_disabled`). 스택·쿼리·내부 경로를 응답에 넣지 않는다.
 
 ## 로그
 
