@@ -62,13 +62,7 @@ public class ConversationServiceImpl implements ConversationService {
         if (!memoryConsentGate.hasConversationConsent(userId)) {
             throw new BusinessException(ErrorCode.CONSENT_REQUIRED);
         }
-        requireCipher();
-    }
-
-    private void requireCipher() {
-        if (!fieldCipher.isConfigured()) {
-            throw new BusinessException(ErrorCode.DATA_PROTECTION_UNAVAILABLE);
-        }
+        fieldCipher.requireConfigured();
     }
 
     /** 회원 단위 잠금을 잡고 저장한다. 그사이 동의를 철회했으면 저장하지 않는다. 이미 저장한 묶음이 다시 와도 선호는 확인한다 */
@@ -154,7 +148,7 @@ public class ConversationServiceImpl implements ConversationService {
     @Override
     @Transactional(readOnly = true, timeout = TIMEOUT_SECONDS)
     public List<HistoryMessageResult> findRecentMessages(UUID userId, int limit) {
-        requireCipher();
+        fieldCipher.requireConfigured();
         Instant keptAfter = ConversationMessage.keptAfter(clock.instant());
         List<ConversationMessage> latestFirst =
                 conversationRepository.findLatestRememberedMessages(userId, keptAfter, limit);
@@ -165,7 +159,7 @@ public class ConversationServiceImpl implements ConversationService {
     @Override
     @Transactional(readOnly = true, timeout = TIMEOUT_SECONDS)
     public List<HistoryMessageResult> findKeptMessages(UUID userId) {
-        requireCipher();
+        fieldCipher.requireConfigured();
         Instant keptAfter = ConversationMessage.keptAfter(clock.instant());
         List<ConversationMessage> keptMessages = conversationRepository.findKeptMessages(userId, keptAfter);
         return decrypt(userId, keptMessages);

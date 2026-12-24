@@ -5,7 +5,6 @@ import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.regex.Pattern;
 import lombok.AccessLevel;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -13,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.ToString;
 import ur.here.common.exception.BusinessException;
 import ur.here.common.exception.ErrorCode;
+import ur.here.common.request.UuidText;
 
 /**
  * 이전 대화를 어디까지 보여 줬는지: 보여 준 원문 중 가장 오래된 것이 만들어진 시각과 ID.
@@ -23,9 +23,6 @@ import ur.here.common.exception.ErrorCode;
 @ToString
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class HistoryCursor {
-
-    private static final Pattern MESSAGE_ID_FORMAT =
-            Pattern.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
 
     private final Instant createdAt;
     private final UUID messageId;
@@ -41,11 +38,12 @@ public final class HistoryCursor {
         if (noCreatedAt && noMessageId) {
             return Optional.empty();
         }
-        if (noCreatedAt || noMessageId || !MESSAGE_ID_FORMAT.matcher(messageIdText).matches()) {
+        if (noCreatedAt || noMessageId) {
             throw new BusinessException(ErrorCode.INVALID_HISTORY_CURSOR);
         }
+        UUID messageId = UuidText.find(messageIdText)
+                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_HISTORY_CURSOR));
         Instant createdAt = parseTime(createdAtText);
-        UUID messageId = UUID.fromString(messageIdText);
         return Optional.of(new HistoryCursor(createdAt, messageId));
     }
 

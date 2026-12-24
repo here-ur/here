@@ -50,9 +50,7 @@ public class MemoryServiceImpl implements MemoryService {
         if (!memoryProperties.isEnabled()) {
             return MemoryListResult.unavailable();
         }
-        if (!fieldCipher.isConfigured()) {
-            throw new BusinessException(ErrorCode.DATA_PROTECTION_UNAVAILABLE);
-        }
+        fieldCipher.requireConfigured();
         boolean consented = conversationMemoryRepository.existsMemoryConsent(userId);
         List<ConversationMemory> latestMemories = conversationMemoryRepository.findLatestMemories(userId, MAX_MEMORIES);
 

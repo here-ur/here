@@ -3,8 +3,6 @@ package ur.here.home.controller;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.CacheControl;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -29,7 +27,7 @@ public class HomeGreetingController {
 
     /** 내 기억에서 고른 소재로 건네는 인사말 */
     @GetMapping("/home-greeting")
-    public ResponseEntity<HomeGreetingResponse> getGreeting(AuthenticatedMember member) {
+    public HomeGreetingResponse getGreeting(AuthenticatedMember member) {
         UUID userId = member.getUserId();
         if (!memoryConsentGate.isMemoryEnabled()) {
             return respond(Optional.empty());
@@ -40,8 +38,8 @@ public class HomeGreetingController {
         return respond(headline);
     }
 
-    private static ResponseEntity<HomeGreetingResponse> respond(Optional<String> headline) {
+    private static HomeGreetingResponse respond(Optional<String> headline) {
         HomeGreetingResponse response = HomeGreetingResponse.of(headline);
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(response);
+        return response;
     }
 }

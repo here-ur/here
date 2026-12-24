@@ -76,9 +76,7 @@ public class LiveStartupLoader {
         if (!memoryConsentGate.isMemoryEnabled()) {
             return LiveStartup.empty();
         }
-        if (!fieldCipher.isConfigured()) {
-            throw new BusinessException(ErrorCode.DATA_PROTECTION_UNAVAILABLE);
-        }
+        fieldCipher.requireConfigured();
         if (!memoryConsentGate.hasConversationConsent(userId)) {
             throw new IllegalStateException("conversation consent missing");
         }

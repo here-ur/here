@@ -1,5 +1,7 @@
 package ur.here.common.crypto;
 
+import ur.here.common.exception.BusinessException;
+import ur.here.common.exception.ErrorCode;
 
 /**
  * DB에 넣는 민감한 값(대화 원문, 기억 요약)의 암호화. 형식은 Next와 같아 같은 행을 서로 읽을 수 있다(docs/ENCRYPTION.md).
@@ -19,4 +21,11 @@ public interface FieldCipher {
 
     /** 키가 제대로 들어 있는지. 없으면 암호화가 필요한 작업을 시작하지 않는다 */
     boolean isConfigured();
+
+    /** 키가 없으면 지금은 할 수 없다고 답한다 */
+    default void requireConfigured() {
+        if (!isConfigured()) {
+            throw new BusinessException(ErrorCode.DATA_PROTECTION_UNAVAILABLE);
+        }
+    }
 }

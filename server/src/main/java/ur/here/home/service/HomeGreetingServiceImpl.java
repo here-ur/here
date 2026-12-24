@@ -12,7 +12,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.TransactionException;
 import ur.here.common.crypto.FieldCipher;
 import ur.here.common.exception.BusinessException;
-import ur.here.common.exception.ErrorCode;
 import ur.here.home.controller.port.HomeGreetingService;
 import ur.here.home.domain.GreetingCandidates;
 import ur.here.home.domain.GreetingDay;
@@ -40,9 +39,7 @@ public class HomeGreetingServiceImpl implements HomeGreetingService {
 
     @Override
     public Optional<String> findHeadline(UUID userId) {
-        if (!fieldCipher.isConfigured()) {
-            throw new BusinessException(ErrorCode.DATA_PROTECTION_UNAVAILABLE);
-        }
+        fieldCipher.requireConfigured();
         GreetingDay today = GreetingDay.of(userId, clock.instant());
         if (!today.isMemoryDay()) {
             return Optional.empty();

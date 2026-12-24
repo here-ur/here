@@ -198,7 +198,7 @@ public class LearnedPreferenceServiceImpl implements LearnedPreferenceService {
         if (memberPreferences.isEmpty() && pendingChanges.isEmpty()) {
             return LearnedPreferences.empty();
         }
-        requireCipher();
+        fieldCipher.requireConfigured();
 
         MemoryCipher memoryCipher = MemoryCipher.of(fieldCipher, userId);
         List<PreferenceValue> preferenceValues = new ArrayList<>();
@@ -211,12 +211,6 @@ public class LearnedPreferenceServiceImpl implements LearnedPreferenceService {
             preferenceValue.ifPresent(preferenceValues::add);
         }
         return LearnedPreferences.of(preferenceValues);
-    }
-
-    private void requireCipher() {
-        if (!fieldCipher.isConfigured()) {
-            throw new BusinessException(ErrorCode.DATA_PROTECTION_UNAVAILABLE);
-        }
     }
 
     /** 선호를 말했고, 아직 저장되지 않았고, 근거로 쓸 수 있는 시각인 말 */
