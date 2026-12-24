@@ -16,6 +16,9 @@ import ur.here.voice.domain.VoiceWatch;
  */
 public interface VoiceCallRepository {
 
+    /** 통화를 읽기만 한다. 고칠 때는 findCallWithLockById를 쓴다 */
+    Optional<VoiceCall> findCallById(UUID callId);
+
     /** 다른 감시자와 동시에 고치지 않도록 통화를 잠그고 읽는다 */
     Optional<VoiceCall> findCallWithLockById(UUID callId);
 

@@ -98,7 +98,7 @@ public class MemoryServiceImpl implements MemoryService {
         learnedPreferenceService.forgetLearnedWith(userId, memoryId);
 
         memoryOrganizeRepository.createStateIfMissing(userId);
-        ChatContextState chatContextState = memoryOrganizeRepository.findStateWithLock(userId).orElseThrow();
+        ChatContextState chatContextState = memoryOrganizeRepository.findState(userId).orElseThrow();
         chatContextState.rewrite("", 0, now);
         memoryOrganizeRepository.deleteRuns(userId);
     }

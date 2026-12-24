@@ -86,10 +86,10 @@ public class ConversationMemoryServiceImpl implements ConversationMemoryService 
             return Optional.empty();
         }
 
-        // 이 묶음의 기억 행을 잠그고, 그새 다른 곳이 시작했거나 다시 시작할 때가 아니면 그만둔다
+        // 이 묶음의 기억 행을 보고, 그새 다른 곳이 시작했거나 다시 시작할 때가 아니면 그만둔다
         Instant now = clock.instant();
         String sourceKey = ConversationMemory.sourceKeyOfBatch(batchId);
-        Optional<ConversationMemory> optionalMemory = conversationMemoryRepository.findWithLockBySourceKey(userId, sourceKey);
+        Optional<ConversationMemory> optionalMemory = conversationMemoryRepository.findBySourceKey(userId, sourceKey);
         if (optionalMemory.isPresent() && !optionalMemory.get().isRetryDue(now)) {
             return Optional.empty();
         }
@@ -130,7 +130,7 @@ public class ConversationMemoryServiceImpl implements ConversationMemoryService 
             return false;
         }
         // 작업 번호가 다르거나(그새 다른 곳이 다시 시작) 2분이 지났으면 버린다
-        Optional<ConversationMemory> optionalMemory = conversationMemoryRepository.findWithLockById(jobResult.getMemoryId());
+        Optional<ConversationMemory> optionalMemory = conversationMemoryRepository.findById(jobResult.getMemoryId());
         Instant now = clock.instant();
         boolean canComplete = optionalMemory.isPresent() && optionalMemory.get().canComplete(jobResult.getLease(), now);
         if (!canComplete) {
@@ -149,7 +149,7 @@ public class ConversationMemoryServiceImpl implements ConversationMemoryService 
     @Transactional
     public void fail(SummaryJobResult jobResult) {
         conversationMemoryRepository.lockMember(jobResult.getUserId());
-        Optional<ConversationMemory> optionalMemory = conversationMemoryRepository.findWithLockById(jobResult.getMemoryId());
+        Optional<ConversationMemory> optionalMemory = conversationMemoryRepository.findById(jobResult.getMemoryId());
         Instant now = clock.instant();
         // 실패로 바꾸면 1분·5분·30분·2시간 뒤 다시 후보가 된다. 작업 번호가 다르면 엔티티가 그대로 둔다
         optionalMemory.ifPresent(memory -> memory.fail(jobResult.getLease(), now));

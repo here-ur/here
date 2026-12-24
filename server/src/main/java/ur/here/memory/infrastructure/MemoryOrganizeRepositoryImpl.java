@@ -50,10 +50,10 @@ class MemoryOrganizeRepositoryImpl implements MemoryOrganizeRepository {
         return memoryOrganizeRunJpaRepository.findSince(userIds, since);
     }
 
-    /** 작업 기록을 찾고 잠근다 */
+    /** 작업 기록을 찾는다 */
     @Override
-    public Optional<MemoryOrganizeRun> findRunWithLock(UUID runId) {
-        return memoryOrganizeRunJpaRepository.findWithLockById(runId);
+    public Optional<MemoryOrganizeRun> findRun(UUID runId) {
+        return memoryOrganizeRunJpaRepository.findById(runId);
     }
 
     /** 작업 기록 저장 */
@@ -106,12 +106,6 @@ class MemoryOrganizeRepositoryImpl implements MemoryOrganizeRepository {
     @Override
     public Optional<ChatContextState> findState(UUID userId) {
         return chatContextStateJpaRepository.findById(userId);
-    }
-
-    /** 대화 요약을 찾고 잠근다 */
-    @Override
-    public Optional<ChatContextState> findStateWithLock(UUID userId) {
-        return chatContextStateJpaRepository.findWithLockByUserId(userId);
     }
 
     /** 오늘 안 본 기억과 가장 비슷한 기억 */

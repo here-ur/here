@@ -22,6 +22,7 @@
 - 쿼리는 모두 `infrastructure/jpa/*JpaRepository`에 둔다(네이티브 쿼리도 `@Query(nativeQuery = true)`). 포트 구현(`…RepositoryImpl`)에서 `EntityManager`로 쿼리를 만들지 않는다.
 - 저장소 포트의 메서드 이름도 Spring Data 규칙을 따른다: `find…`, `exists…`, `save`. 잠그는 조회는 `…WithLock`(예: `findCallWithLockById`). `lockCall`처럼 따로 짓지 않는다.
 - 동시에 같은 행을 고칠 수 있으면 잠근다: `@Lock(PESSIMISTIC_WRITE)` 또는 `select … for update skip locked`(여러 작업자가 나눠 가질 때).
+- 회원 단위 락(`lockMember`)을 이미 잡았으면 그 안에서 행을 또 잠그지 않는다. 읽기만 할 때도 잠그지 않는다.
 - SQL이 꼭 필요한 곳(pgvector 기억 검색, `skip locked`)만 네이티브 쿼리. 업무 규칙은 SQL에 넣지 않는다.
 - N+1 주의: 목록을 돌며 연관 엔티티를 하나씩 읽지 않는다.
 

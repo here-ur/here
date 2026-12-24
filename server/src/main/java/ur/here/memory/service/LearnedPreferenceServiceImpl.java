@@ -181,7 +181,7 @@ public class LearnedPreferenceServiceImpl implements LearnedPreferenceService {
     /** 글·음성 대화와 대화 요약 작업이 바뀐 선호를 알아채게 한다 */
     private void raiseContextRevision(UUID userId, Instant now) {
         memoryOrganizeRepository.createStateIfMissing(userId);
-        ChatContextState chatContextState = memoryOrganizeRepository.findStateWithLock(userId).orElseThrow();
+        ChatContextState chatContextState = memoryOrganizeRepository.findState(userId).orElseThrow();
         chatContextState.raiseRevision(now);
     }
 

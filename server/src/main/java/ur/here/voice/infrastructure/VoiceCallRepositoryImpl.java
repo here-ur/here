@@ -25,6 +25,11 @@ class VoiceCallRepositoryImpl implements VoiceCallRepository {
     private final VoiceCallJpaRepository voiceCallJpaRepository;
     private final VoiceWatchJpaRepository voiceWatchJpaRepository;
 
+    @Override
+    public Optional<VoiceCall> findCallById(UUID callId) {
+        return voiceCallJpaRepository.findById(callId);
+    }
+
     /** 통화를 잠그고 읽는다 */
     @Override
     public Optional<VoiceCall> findCallWithLockById(UUID callId) {

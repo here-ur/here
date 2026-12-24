@@ -39,14 +39,14 @@ public interface ConversationMemoryRepository {
     /** 회원의 완료된 기억을 최근에 만든 것부터 limit개 */
     List<ConversationMemory> findLatestReadyMemories(UUID userId, int limit);
 
-    /** 회원의 기억 행을 기억 키로 찾고 잠근다 */
-    Optional<ConversationMemory> findWithLockBySourceKey(UUID userId, String sourceKey);
+    /** 회원의 기억 행을 기억 키로 찾는다 */
+    Optional<ConversationMemory> findBySourceKey(UUID userId, String sourceKey);
 
     /** 회원의 지우지 않은 기억을 모두 삭제 상태로(요약·임베딩 비움) */
     void markAllDeleted(UUID userId, Instant now);
 
-    /** 기억 행을 ID로 찾고 잠근다 */
-    Optional<ConversationMemory> findWithLockById(UUID id);
+    /** 기억 행을 ID로 찾는다 */
+    Optional<ConversationMemory> findById(UUID id);
 
     /** 새 기억 행을 넣거나 바뀐 값을 저장한다 */
     ConversationMemory save(ConversationMemory memory);

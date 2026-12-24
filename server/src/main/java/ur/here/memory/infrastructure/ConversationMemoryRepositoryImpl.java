@@ -85,10 +85,10 @@ class ConversationMemoryRepositoryImpl implements ConversationMemoryRepository {
         return conversationMemoryJpaRepository.findByUserIdAndStatusOrderByCreatedAtDesc(userId, MemoryStatus.READY, Limit.of(limit));
     }
 
-    /** 기억 키로 찾고 잠근다 */
+    /** 기억 키로 찾는다 */
     @Override
-    public Optional<ConversationMemory> findWithLockBySourceKey(UUID userId, String sourceKey) {
-        return conversationMemoryJpaRepository.findWithLockBySourceKey(userId, sourceKey);
+    public Optional<ConversationMemory> findBySourceKey(UUID userId, String sourceKey) {
+        return conversationMemoryJpaRepository.findByUserIdAndSourceKey(userId, sourceKey);
     }
 
     /** 회원의 기억 모두 삭제 상태로 */
@@ -97,10 +97,10 @@ class ConversationMemoryRepositoryImpl implements ConversationMemoryRepository {
         conversationMemoryJpaRepository.markAllDeleted(userId, now);
     }
 
-    /** ID로 찾고 잠근다 */
+    /** ID로 찾는다 */
     @Override
-    public Optional<ConversationMemory> findWithLockById(UUID id) {
-        return conversationMemoryJpaRepository.findWithLockById(id);
+    public Optional<ConversationMemory> findById(UUID id) {
+        return conversationMemoryJpaRepository.findById(id);
     }
 
     /** 저장 */

@@ -103,7 +103,10 @@ public class VoiceWatchServiceImpl implements VoiceWatchService {
         if (watch == null) {
             return CallCheckResult.stopped();
         }
-        VoiceCall call = findOpenCallWithLock(callId).orElse(null);
+        // 통화는 읽기만 하므로 잠그지 않는다. 그사이 끝나도 다음 하트비트에서 알 수 있다
+        VoiceCall call = voiceCallRepository.findCallById(callId)
+                .filter(VoiceCall::isOpen)
+                .orElse(null);
         if (call == null) {
             // 통화가 이미 닫혔으면 감시도 끝낸다
             watch.finish(VoiceWatchOutcome.CLOSED, now);

@@ -24,8 +24,8 @@ public interface MemoryOrganizeRepository {
     /** 회원들의 since 이후 작업 기록 */
     List<MemoryOrganizeRun> findRunsSince(Collection<UUID> userIds, Instant since);
 
-    /** 작업 기록을 찾고 잠근다 */
-    Optional<MemoryOrganizeRun> findRunWithLock(UUID runId);
+    /** 작업 기록을 찾는다 */
+    Optional<MemoryOrganizeRun> findRun(UUID runId);
 
     /** 새 작업 기록을 넣거나 바뀐 값을 저장한다 */
     MemoryOrganizeRun saveRun(MemoryOrganizeRun run);
@@ -50,9 +50,6 @@ public interface MemoryOrganizeRepository {
 
     /** 회원의 대화 요약 */
     Optional<ChatContextState> findState(UUID userId);
-
-    /** 회원의 대화 요약을 찾고 잠근다 */
-    Optional<ChatContextState> findStateWithLock(UUID userId);
 
     /** 오늘 안 본 기억(최대 seedLimit개)과 각각 가장 비슷한 기억(최대 neighborLimit개씩)을 만든 순서로 */
     List<ConversationMemory> findMemoriesToReview(UUID userId, Instant dayStart, int seedLimit, int neighborLimit);

@@ -43,6 +43,11 @@ public final class InMemoryVoiceCallRepository implements VoiceCallRepository {
     }
 
     @Override
+    public Optional<VoiceCall> findCallById(UUID callId) {
+        return Optional.ofNullable(calls.get(callId));
+    }
+
+    @Override
     public Optional<VoiceCall> findCallWithLockById(UUID callId) {
         return Optional.ofNullable(calls.get(callId));
     }

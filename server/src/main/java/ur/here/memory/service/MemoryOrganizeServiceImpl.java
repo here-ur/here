@@ -106,7 +106,7 @@ public class MemoryOrganizeServiceImpl implements MemoryOrganizeService {
 
         // 대화 요약(없으면 빈 행을 만듦)과 지금 버전
         memoryOrganizeRepository.createStateIfMissing(userId);
-        ChatContextState state = memoryOrganizeRepository.findStateWithLock(userId).orElseThrow();
+        ChatContextState state = memoryOrganizeRepository.findState(userId).orElseThrow();
 
         // AI에 보낼 재료: 오늘 안 본 기억 + 각각 가장 비슷한 기억, 대화 요약에 반영 안 된 대화 묶음 2개의 원문
         List<ConversationMemory> memories = memoryOrganizeRepository.findMemoriesToReview(userId, dayStart, SEED_MEMORIES,
@@ -139,13 +139,13 @@ public class MemoryOrganizeServiceImpl implements MemoryOrganizeService {
         }
         // 처리 제한 시간(2분) 안이고 아직 끝나지 않았는지
         Instant now = clock.instant();
-        Optional<MemoryOrganizeRun> optionalRun = memoryOrganizeRepository.findRunWithLock(jobResult.getRunId());
+        Optional<MemoryOrganizeRun> optionalRun = memoryOrganizeRepository.findRun(jobResult.getRunId());
         boolean canComplete = optionalRun.isPresent() && optionalRun.get().canComplete(now);
         if (!canComplete) {
             return false;
         }
         // 그사이 대화 요약이 다시 쓰였으면(대화 직후 정리 등) 버린다
-        ChatContextState state = memoryOrganizeRepository.findStateWithLock(userId).orElseThrow();
+        ChatContextState state = memoryOrganizeRepository.findState(userId).orElseThrow();
         if (state.getRevision() != jobResult.getRevision()) {
             return false;
         }
@@ -189,8 +189,9 @@ public class MemoryOrganizeServiceImpl implements MemoryOrganizeService {
     @Override
     @Transactional
     public void fail(MemoryOrganizeJobResult jobResult) {
+        conversationMemoryRepository.lockMember(jobResult.getUserId());
         Instant now = clock.instant();
-        Optional<MemoryOrganizeRun> optionalRun = memoryOrganizeRepository.findRunWithLock(jobResult.getRunId());
+        Optional<MemoryOrganizeRun> optionalRun = memoryOrganizeRepository.findRun(jobResult.getRunId());
         optionalRun.ifPresent(run -> run.fail(now));
     }
 

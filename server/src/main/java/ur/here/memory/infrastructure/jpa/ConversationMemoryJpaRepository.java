@@ -1,6 +1,5 @@
 package ur.here.memory.infrastructure.jpa;
 
-import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -8,7 +7,6 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -93,15 +91,7 @@ public interface ConversationMemoryJpaRepository extends JpaRepository<Conversat
 
     List<ConversationMemory> findByUserIdAndStatusOrderByCreatedAtDesc(UUID userId, MemoryStatus status, Limit limit);
 
-    // 요약을 시작하기 전에 행을 잠가 같은 묶음을 두 곳에서 시작하지 않게 한다
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select m from ConversationMemory m where m.userId = :userId and m.sourceKey = :sourceKey")
-    Optional<ConversationMemory> findWithLockBySourceKey(@Param("userId") UUID userId, @Param("sourceKey") String sourceKey);
-
-    // 저장·실패 기록 전에 행을 잠근다
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select m from ConversationMemory m where m.id = :id")
-    Optional<ConversationMemory> findWithLockById(@Param("id") UUID id);
+    Optional<ConversationMemory> findByUserIdAndSourceKey(UUID userId, String sourceKey);
 
     // 임베딩(pgvector)은 엔티티에 없어 요약과 함께 한 문장으로 쓴다. DB 제약상 ready는 요약·임베딩이 같이 있어야 한다
     @Modifying
