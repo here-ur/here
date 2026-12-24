@@ -15,11 +15,13 @@
 
 - 모든 경로는 기본으로 로그인이 필요하다. 열린 것은 `/actuator/health`뿐. `/api/internal/**`는 막혀 있다.
 - 로그인한 회원이 필요한 컨트롤러는 매개변수로 `AuthenticatedMember`를 받는다(토큰 검증·회원·탈퇴 확인은 이미 끝남).
+- 회원이 아니거나 탈퇴한 사람도 부르는 API(가입 확인·가입·탈퇴·탈퇴 취소)만 `AuthenticatedAccount`를 받는다. 토큰만 확인된 상태라 회원 여부는 서비스가 본다. 경로는 `MemberGateFilter.ACCOUNT_PATHS`에 있다.
 - 토큰 발급자는 설정값(`HERE_AUTH_ISSUER`). 코드에 Supabase 전용 코드를 두지 않는다.
 
 ## 요청 받기
 
-- 본문은 `JsonBodyReader`로 크기 한도를 정해 읽는다(형식 415, 크기 413, 시간 408, 깨진 JSON 400). 값 확인은 `…Reader`에 모은다.
+- 새 API의 본문은 `@Valid @RequestBody XxxRequest`로 받는다. 형식 415, 크기(16KB) 413, 시간 408, 틀린 값 400은 공통 코드가 답한다.
+- `JsonBodyReader`와 `…Reader`는 Next에서 옮긴 API 중 오류 문구·예전 앱 호환·합계 글자 수처럼 `@Valid`로 나타내기 어려운 규칙이 있는 곳에만 쓴다.
 - 횟수 한도가 있는 API는 `RequestQuota.use(회원 ID, RequestKind.X)`를 부른다. 한도 숫자는 코드가 아니라 `request_limits` 테이블에 있다.
 - 기억 기능 API는 `MemoryConsentGate`로 기능이 켜졌는지와 동의를 확인한다.
 

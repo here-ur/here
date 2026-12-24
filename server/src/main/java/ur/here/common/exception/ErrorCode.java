@@ -31,6 +31,21 @@ public enum ErrorCode {
     ACCOUNT_CHECK_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "계정 상태를 확인하지 못했어요."),
     ACCOUNT_CHECK_UNEXPECTED(HttpStatus.SERVICE_UNAVAILABLE, "계정 상태를 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요."),
 
+    // 가입·탈퇴·회원 정보. 앱은 code로 실패 종류를 구분한다
+    REGISTER_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "가입을 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요."),
+    WITHDRAW_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "탈퇴하지 못했어요. 잠시 뒤 다시 시도해 주세요."),
+    WITHDRAWAL_CANCEL_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "탈퇴를 취소하지 못했어요. 잠시 뒤 다시 시도해 주세요."),
+    WITHDRAWAL_EXPIRED(HttpStatus.CONFLICT, "탈퇴를 취소할 수 있는 기간이 지났어요.", "expired"),
+    NOT_WITHDRAWN(HttpStatus.CONFLICT, "탈퇴를 신청한 계정이 아니에요.", "not_withdrawn"),
+    INVALID_BASICS(HttpStatus.BAD_REQUEST, "생년월일을 다시 확인해 주세요.", "invalid"),
+    UNDER_AGE(HttpStatus.BAD_REQUEST, "만 14세 이상부터 쓸 수 있어요.", "under_14"),
+    BASICS_SAVE_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "저장하지 못했어요. 연결을 확인하고 다시 시도해 주세요."),
+    INVALID_DISPLAY_NAME(HttpStatus.BAD_REQUEST, "이름을 다시 확인해 주세요."),
+    DISPLAY_NAME_SAVE_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "이름을 저장하지 못했어요."),
+    INVALID_PROFILE(HttpStatus.BAD_REQUEST, "캐릭터 설정을 다시 확인해 주세요."),
+    PROFILE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "캐릭터 설정을 불러오지 못했어요."),
+    PROFILE_SAVE_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "캐릭터 설정을 저장하지 못했어요. 다시 시도해 주세요."),
+
     // 대화 암호화 (Next의 requireCipher와 같은 문구)
     DATA_PROTECTION_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "대화 보호 설정을 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요."),
     DATA_DECRYPT_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "요청을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요."),

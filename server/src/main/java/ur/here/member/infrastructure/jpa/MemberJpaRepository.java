@@ -1,11 +1,12 @@
 package ur.here.member.infrastructure.jpa;
 
+import jakarta.persistence.LockModeType;
 import jakarta.persistence.QueryHint;
 import java.time.Instant;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.QueryHints;
@@ -43,30 +44,24 @@ public interface MemberJpaRepository extends JpaRepository<Member, UUID> {
               and m.withdrawn_at <= :withdrawnBefore""", nativeQuery = true)
     int deleteWithdrawnBefore(@Param("withdrawnBefore") Instant withdrawnBefore);
 
-    // 앱이 로그인 계정에 저장한 프로필(here_profile_v1)의 캐릭터 이름과 회원 이름
-    @Query(value = """
-            select profile_name.name
-            from auth.users u
-            cross join lateral (values
-                (u.raw_user_meta_data -> 'here_profile_v1' -> 'profile' ->> 'companion'),
-                (u.raw_user_meta_data -> 'here_profile_v1' -> 'profile' ->> 'nickname')) as profile_name(name)
-            where u.id = :userId and profile_name.name <> ''""", nativeQuery = true)
-    List<String> findProfileNames(@Param("userId") UUID userId);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Member> findWithLockByUserId(UUID userId);
 
-    // 앱이 로그인 계정에 저장한 프로필(here_profile_v1). 아는 버전만 읽는다
+    // 로그인 계정이 있고 차단되지 않았으며 카카오나 구글로 확인됐는지
     @Query(value = """
-            select saved.profile ->> 'companion' as "companion",
-                   saved.profile ->> 'nickname' as "nickname",
-                   saved.profile ->> 'style' as "style",
-                   saved.profile -> 'onboardingAnswers' ->> 'lately' as "lately",
-                   saved.profile -> 'onboardingAnswers' ->> 'concern' as "concern",
-                   saved.profile -> 'onboardingAnswers' ->> 'want' as "want",
-                   saved.profile -> 'onboardingAnswers' ->> 'support' as "support",
-                   saved.profile ->> 'concern' as "concernCode",
-                   saved.profile ->> 'support' as "supportCode"
-            from auth.users u
-            cross join lateral (values (u.raw_user_meta_data -> 'here_profile_v1' -> 'profile')) as saved(profile)
-            where u.id = :userId
-              and u.raw_user_meta_data -> 'here_profile_v1' -> 'version' = cast('1' as jsonb)""", nativeQuery = true)
-    Optional<ProfileRow> findProfile(@Param("userId") UUID userId);
+            select exists (
+              select 1
+              from auth.users u
+              join auth.identities i on i.user_id = u.id
+              where u.id = :userId
+                and (u.banned_until is null or u.banned_until <= :now)
+                and i.provider in ('google', 'kakao'))""", nativeQuery = true)
+    boolean existsSocialAccount(@Param("userId") UUID userId, @Param("now") Instant now);
+
+    @Modifying
+    @Query(value = """
+            insert into public.members (user_id, joined_at)
+            values (:userId, :joinedAt)
+            on conflict (user_id) do nothing""", nativeQuery = true)
+    int insertIfAbsent(@Param("userId") UUID userId, @Param("joinedAt") Instant joinedAt);
 }

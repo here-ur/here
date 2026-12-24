@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
@@ -27,6 +28,10 @@ import ur.here.member.service.port.MemberRepository;
 final class MemberGateFilter extends OncePerRequestFilter {
 
     static final String ATTRIBUTE = AuthenticatedMember.class.getName();
+    static final String ACCOUNT_ATTRIBUTE = AuthenticatedAccount.class.getName();
+
+    /** 회원이 아니거나 탈퇴한 사람도 부르는 경로: 가입 확인·가입·탈퇴, 탈퇴 취소. 로그인 토큰은 똑같이 필요하다 */
+    private static final Set<String> ACCOUNT_PATHS = Set.of("/api/member", "/api/member/withdrawal");
 
     private final MemberRepository memberRepository;
     private final HandlerExceptionResolver handlerExceptionResolver;
@@ -49,17 +54,25 @@ final class MemberGateFilter extends OncePerRequestFilter {
 
         try {
             UUID userId = parseUserId(jwt.getToken().getSubject());
-            Member member = find(userId);
-            if (member.isWithdrawn()) {
-                throw new BusinessException(ErrorCode.WITHDRAWN);
+            if (ACCOUNT_PATHS.contains(request.getRequestURI())) {
+                request.setAttribute(ACCOUNT_ATTRIBUTE, AuthenticatedAccount.of(userId));
+            } else {
+                requireActiveMember(userId);
+                request.setAttribute(ATTRIBUTE, AuthenticatedMember.of(userId));
             }
-            request.setAttribute(ATTRIBUTE, AuthenticatedMember.of(userId));
         } catch (BusinessException e) {
             // 응답은 GlobalExceptionHandler가 만든다
             handlerExceptionResolver.resolveException(request, response, null, e);
             return;
         }
         chain.doFilter(request, response);
+    }
+
+    private void requireActiveMember(UUID userId) {
+        Member member = find(userId);
+        if (member.isWithdrawn()) {
+            throw new BusinessException(ErrorCode.WITHDRAWN);
+        }
     }
 
     private Member find(UUID userId) {

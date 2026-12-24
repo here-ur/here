@@ -7,14 +7,19 @@ import jakarta.persistence.Table;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import ur.here.common.exception.BusinessException;
+import ur.here.common.exception.ErrorCode;
 import ur.here.member.domain.enums.Gender;
+import ur.here.member.domain.enums.MemberStatus;
 
 /**
  * 회원(members). 로그인 계정(auth.users)에 딸리고, 계정을 지우면 함께 지워진다.
@@ -31,6 +36,13 @@ public class Member {
     public static final int KEEP_YEARS_AFTER_FINAL = 1;
     /** 탈퇴 확정 때 로그인을 막는 햇수(사실상 영구) */
     public static final int BAN_YEARS = 100;
+    /** 법정대리인 동의 절차가 없어 이 나이 미만은 받지 않는다 */
+    public static final int MIN_AGE = 14;
+
+    private static final ZoneId KOREA = ZoneId.of("Asia/Seoul");
+    private static final LocalDate EARLIEST_BIRTH_DATE = LocalDate.of(1900, 1, 1);
+    private static final int MAX_DISPLAY_NAME_LETTERS = 20;
+    private static final Pattern CONTROL_LETTER = Pattern.compile("\\p{Cntrl}");
 
     @Id
     @Column(name = "user_id")
@@ -93,5 +105,59 @@ public class Member {
             return;
         }
         this.withdrawnAt = Objects.requireNonNull(at, "at");
+    }
+
+    /** 유예기간 안의 탈퇴 신청을 취소한다 */
+    public void cancelWithdrawal(Instant now) {
+        MemberStatus status = statusAt(now);
+        if (status == MemberStatus.MEMBER) {
+            throw new BusinessException(ErrorCode.NOT_WITHDRAWN);
+        }
+        if (status == MemberStatus.WITHDRAWN) {
+            throw new BusinessException(ErrorCode.WITHDRAWAL_EXPIRED);
+        }
+        this.withdrawnAt = null;
+    }
+
+    public MemberStatus statusAt(Instant now) {
+        if (!isWithdrawn()) {
+            return MemberStatus.MEMBER;
+        }
+        boolean cancelable = now.isBefore(withdrawalDeadline());
+        return cancelable ? MemberStatus.WITHDRAWAL_PENDING : MemberStatus.WITHDRAWN;
+    }
+
+    /** 탈퇴를 취소할 수 있는 마지막 때. 탈퇴를 신청하지 않았으면 null */
+    public Instant withdrawalDeadline() {
+        return isWithdrawn() ? withdrawnAt.plus(WITHDRAWAL_GRACE) : null;
+    }
+
+    /** 성별·생년월일을 아직 물어야 하는지 */
+    public boolean needsBasics() {
+        return basicsRequired && (gender == null || birthDate == null);
+    }
+
+    /** 성별·생년월일을 적는다. 나이는 한국 날짜로 센다(2월 29일생은 평년에 2월 28일) */
+    public void enterBasics(Gender gender, LocalDate birthDate, Instant now) {
+        LocalDate today = LocalDate.ofInstant(now, KOREA);
+        if (gender == null || birthDate == null || birthDate.isBefore(EARLIEST_BIRTH_DATE) || birthDate.isAfter(today)) {
+            throw new BusinessException(ErrorCode.INVALID_BASICS);
+        }
+        LocalDate oldEnoughOn = birthDate.plusYears(MIN_AGE);
+        if (oldEnoughOn.isAfter(today)) {
+            throw new BusinessException(ErrorCode.UNDER_AGE);
+        }
+        this.gender = gender;
+        this.birthDate = birthDate;
+    }
+
+    /** 친구 목록에 보이는 이름을 바꾼다. 빈 이름이면 지운다 */
+    public void changeDisplayName(String name) {
+        String trimmed = name == null ? "" : name.strip();
+        boolean tooLong = trimmed.codePointCount(0, trimmed.length()) > MAX_DISPLAY_NAME_LETTERS;
+        if (tooLong || CONTROL_LETTER.matcher(trimmed).find()) {
+            throw new BusinessException(ErrorCode.INVALID_DISPLAY_NAME);
+        }
+        this.nickname = trimmed.isEmpty() ? null : trimmed;
     }
 }

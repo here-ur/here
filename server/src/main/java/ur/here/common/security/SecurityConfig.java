@@ -111,5 +111,6 @@ class SecurityConfig implements WebMvcConfigurer {
     @Override
     public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
         resolvers.add(new AuthenticatedMemberArgumentResolver());
+        resolvers.add(new AuthenticatedAccountArgumentResolver());
     }
 }

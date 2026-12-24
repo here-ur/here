@@ -159,6 +159,20 @@ abstract class ApiDbTest {
         return send(request);
     }
 
+    /** 회원(userId)으로 로그인해 JSON으로 바꾼다 */
+    protected HttpResponse<String> put(String path, String json) {
+        return putAs(userId, path, json);
+    }
+
+    protected HttpResponse<String> putAs(UUID owner, String path, String json) {
+        HttpRequest request = requestTo(path)
+                .header("Authorization", "Bearer " + TOKENS.validFor(owner))
+                .header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString(json))
+                .build();
+        return send(request);
+    }
+
     protected HttpResponse<String> deleteWithoutLogin(String path) {
         return send(requestTo(path).DELETE().build());
     }

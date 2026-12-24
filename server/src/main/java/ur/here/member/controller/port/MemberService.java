@@ -5,7 +5,8 @@ import java.util.UUID;
 import ur.here.member.domain.dto.CompanionProfile;
 
 /**
- * 회원. 지금은 탈퇴 정리(확정, 보관 기간 뒤 삭제)와 정한 이름 조회만 있다.
+ * 서버 안에서 쓰는 회원 기능: 탈퇴 정리(확정, 보관 기간 뒤 삭제)와 정한 이름 조회.
+ * 앱이 부르는 가입·탈퇴는 MemberAccountService, 프로필은 MemberProfileService에 있다.
  */
 public interface MemberService {
 

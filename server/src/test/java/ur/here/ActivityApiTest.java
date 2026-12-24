@@ -130,8 +130,8 @@ class ActivityApiTest extends MemoryApiDbTest {
     @Test
     void 계정에_저장된_대화를_모두_세어_돌려준다() {
         // given (암호화 전에 저장된 대화와 암호화한 대화가 섞여 있다)
-        ADMIN.sql("update auth.users set raw_user_meta_data = cast(:m as jsonb) where id = :u").param("u", userId)
-                .param("m", "{\"here_profile_v1\":{\"profile\":{\"companion\":\"호야\",\"nickname\":\"찬준\"}}}").update();
+        ADMIN.sql("insert into public.member_profiles (user_id, companion_name, nickname) values (:u, '호야', '찬준')")
+                .param("u", userId).update();
         insertMessage(userId, "user", "산책 호야 찬준", Instant.parse("2026-12-15T03:00:00Z"));
         insertPlainMessages(userId, "산책 호야 찬준", Instant.parse("2026-12-15T03:01:00Z"), 1002);
 
@@ -204,8 +204,8 @@ class ActivityApiTest extends MemoryApiDbTest {
         insertMessage(userId, "user", "산책 찬준", Instant.parse("2026-12-15T03:00:00Z"));
         get(PATH);
         deleteActivityDays();
-        ADMIN.sql("update auth.users set raw_user_meta_data = cast(:m as jsonb) where id = :u").param("u", userId)
-                .param("m", "{\"here_profile_v1\":{\"profile\":{\"nickname\":\"찬준\"}}}").update();
+        ADMIN.sql("insert into public.member_profiles (user_id, companion_name, nickname) values (:u, '호야', '찬준')")
+                .param("u", userId).update();
 
         // when
         HttpResponse<String> response = get(PATH);

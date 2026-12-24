@@ -45,16 +45,19 @@ public class JsonBodyReader {
         if (contentType == null || !JSON_CONTENT_TYPE.matcher(contentType).matches()) {
             throw new BusinessException(ErrorCode.JSON_REQUIRED);
         }
-        byte[] body = readBytes(request, maxBytes, timeout);
-        return parse(body);
+        try {
+            byte[] body = readBytes(request.getInputStream(), maxBytes, timeout);
+            return parse(body);
+        } catch (IOException e) {
+            throw new BusinessException(ErrorCode.BODY_TIMEOUT, e);
+        }
     }
 
-    private byte[] readBytes(HttpServletRequest request, int maxBytes, Duration timeout) {
+    static byte[] readBytes(InputStream input, int maxBytes, Duration timeout) {
         long startedAt = System.nanoTime();
         ByteArrayOutputStream body = new ByteArrayOutputStream();
         byte[] chunk = new byte[CHUNK_BYTES];
         try {
-            InputStream input = request.getInputStream();
             int read = input.read(chunk);
             while (read != -1) {
                 body.write(chunk, 0, read);

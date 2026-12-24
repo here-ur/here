@@ -4,12 +4,12 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import ur.here.common.exception.BusinessException;
 import ur.here.common.exception.ErrorCode;
 import ur.here.member.domain.Member;
-import ur.here.member.domain.dto.CompanionProfile;
 import ur.here.member.service.port.MemberRepository;
 
 /**
@@ -20,8 +20,8 @@ public final class InMemoryMemberRepository implements MemberRepository {
     private final Map<UUID, Member> members = new ConcurrentHashMap<>();
     /** 로그인 계정의 차단 기한(auth.users.banned_until) */
     private final Map<UUID, Instant> bannedUntil = new ConcurrentHashMap<>();
-    /** 회원이 정한 이름(캐릭터 이름, 자기 이름) */
-    private final Map<UUID, List<String>> profileNames = new ConcurrentHashMap<>();
+    /** 카카오·구글로 확인된 로그인 계정 */
+    private final Set<UUID> socialAccounts = ConcurrentHashMap.newKeySet();
     private volatile boolean failing;
 
     public void save(Member member) {
@@ -35,7 +35,7 @@ public final class InMemoryMemberRepository implements MemberRepository {
     public void clear() {
         members.clear();
         bannedUntil.clear();
-        profileNames.clear();
+        socialAccounts.clear();
         failing = false;
     }
 
@@ -83,17 +83,22 @@ public final class InMemoryMemberRepository implements MemberRepository {
         return until == null || !until.isAfter(now);
     }
 
-    public void saveProfileNames(UUID userId, List<String> names) {
-        profileNames.put(userId, names);
+    @Override
+    public Optional<Member> findWithLockByUserId(UUID userId) {
+        return findByUserId(userId);
     }
 
     @Override
-    public List<String> findProfileNames(UUID userId) {
-        return profileNames.getOrDefault(userId, List.of());
+    public boolean existsSocialAccount(UUID userId, Instant now) {
+        return socialAccounts.contains(userId) && isNotBanned(userId, now);
     }
 
     @Override
-    public CompanionProfile findCompanionProfile(UUID userId) {
-        return CompanionProfile.empty();
+    public void saveIfAbsent(UUID userId, Instant joinedAt) {
+        members.putIfAbsent(userId, Member.of(userId));
+    }
+
+    public void saveSocialAccount(UUID userId) {
+        socialAccounts.add(userId);
     }
 }

@@ -14,6 +14,11 @@ grant usage on schema public to anon, authenticated;
 
 -- 로그인 계정(Supabase Auth 복사본). 서버가 쓰는 열만
 create table auth.users (id uuid primary key, banned_until timestamptz, raw_user_meta_data jsonb);
+create table auth.identities (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  provider text not null
+);
 
 -- 실제 DB처럼 회원은 로그인 계정에 딸린다(계정을 지우면 회원과 회원 데이터가 함께 지워짐)
 create table public.members (
@@ -27,7 +32,7 @@ create table public.members (
   withdrawn_at timestamptz
 );
 -- 테스트 편의: 회원을 넣으면 로그인 계정을 자동으로 만든다(실제 DB에는 없는 트리거)
-create function public.test_create_auth_user() returns trigger language plpgsql as $$
+create function public.test_create_auth_user() returns trigger language plpgsql security definer as $$
 begin
   insert into auth.users (id) values (new.user_id) on conflict do nothing;
   return new;
