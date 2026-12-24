@@ -8,26 +8,27 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.TransactionException;
 import ur.here.common.crypto.FieldCipher;
 import ur.here.common.exception.BusinessException;
 import ur.here.common.exception.ErrorCode;
+import ur.here.home.controller.port.HomeGreetingService;
 import ur.here.home.domain.GreetingCandidates;
 import ur.here.home.domain.GreetingDay;
 import ur.here.home.domain.dto.GreetingMemory;
+import ur.here.memory.controller.port.MemoryConsentGate;
 import ur.here.memory.controller.port.MemoryService;
 import ur.here.memory.domain.dto.MemoryResult;
-import ur.here.memory.service.MemoryConsentGate;
 
 /**
  * 홈에서 먼저 건네는 인사말: 기억 읽기 → 소재 고르기(AI) → 그사이 동의나 기억이 바뀌었는지 확인.
  * AI 호출 중에 DB 커넥션을 점유하지 않게 트랜잭션 밖에서 호출한다.
  */
 @Slf4j
-@Component
+@Service
 @RequiredArgsConstructor
-public class HomeGreetingMaker {
+public class HomeGreetingServiceImpl implements HomeGreetingService {
 
     private static final int MAX_MEMORIES = 20;
 
@@ -37,7 +38,7 @@ public class HomeGreetingMaker {
     private final FieldCipher fieldCipher;
     private final Clock clock;
 
-    /** 인사말이 없으면(앱은 인사말을 띄우지 않는다) 비어 있다 */
+    @Override
     public Optional<String> findHeadline(UUID userId) {
         if (!fieldCipher.isConfigured()) {
             throw new BusinessException(ErrorCode.DATA_PROTECTION_UNAVAILABLE);

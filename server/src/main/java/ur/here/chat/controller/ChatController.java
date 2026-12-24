@@ -24,7 +24,7 @@ import ur.here.common.exception.ErrorCode;
 import ur.here.common.quota.RequestKind;
 import ur.here.common.quota.RequestQuota;
 import ur.here.common.security.AuthenticatedMember;
-import ur.here.memory.service.MemoryConsentGate;
+import ur.here.memory.controller.port.MemoryConsentGate;
 
 /**
  * 글 대화.

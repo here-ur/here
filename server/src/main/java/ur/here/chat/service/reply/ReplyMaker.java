@@ -40,7 +40,7 @@ import ur.here.common.exception.ReplyFailedException;
 import ur.here.common.safety.CrisisSignal;
 import ur.here.member.controller.port.MemberService;
 import ur.here.member.domain.dto.CompanionProfile;
-import ur.here.memory.service.MemoryConsentGate;
+import ur.here.memory.controller.port.MemoryConsentGate;
 
 /**
  * 고양이의 답을 만든다: 참고할 자료 모으기 → AI에 답 요청 → (AI가 원하면) 웹 검색 뒤 다시 요청 → 출처 정리.

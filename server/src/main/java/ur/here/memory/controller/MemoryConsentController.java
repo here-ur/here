@@ -14,12 +14,12 @@ import ur.here.common.exception.BusinessException;
 import ur.here.common.exception.ErrorCode;
 import ur.here.common.request.JsonBodyReader;
 import ur.here.common.security.AuthenticatedMember;
+import ur.here.memory.controller.port.MemoryConsentGate;
 import ur.here.memory.controller.port.MemoryConsentService;
 import ur.here.memory.controller.response.ConsentSavedResponse;
 import ur.here.memory.controller.response.ConsentStatusResponse;
 import ur.here.memory.domain.dto.ConsentRequest;
 import ur.here.memory.domain.dto.ConsentStatusResult;
-import ur.here.memory.service.MemoryConsentGate;
 
 /**
  * 기억 동의 API: 받아야 하는지 확인, 동의, 철회.

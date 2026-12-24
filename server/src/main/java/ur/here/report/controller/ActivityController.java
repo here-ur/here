@@ -15,7 +15,7 @@ import ur.here.common.exception.BusinessException;
 import ur.here.common.exception.ErrorCode;
 import ur.here.common.request.JsonBodyReader;
 import ur.here.common.security.AuthenticatedMember;
-import ur.here.memory.service.MemoryConsentGate;
+import ur.here.memory.controller.port.MemoryConsentGate;
 import ur.here.report.controller.response.ActivityResponse;
 import ur.here.report.domain.dto.ActivityRequest;
 import ur.here.report.domain.dto.ActivityResult;

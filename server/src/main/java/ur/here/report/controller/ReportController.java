@@ -16,7 +16,7 @@ import ur.here.common.quota.RequestKind;
 import ur.here.common.quota.RequestQuota;
 import ur.here.common.request.JsonBodyReader;
 import ur.here.common.security.AuthenticatedMember;
-import ur.here.memory.service.MemoryConsentGate;
+import ur.here.memory.controller.port.MemoryConsentGate;
 import ur.here.report.controller.response.ReportSkyResponse;
 import ur.here.report.domain.dto.DaySkyResult;
 import ur.here.report.domain.dto.DayTalkRequest;

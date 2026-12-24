@@ -11,9 +11,9 @@ import org.springframework.web.bind.annotation.RestController;
 import ur.here.common.quota.RequestKind;
 import ur.here.common.quota.RequestQuota;
 import ur.here.common.security.AuthenticatedMember;
+import ur.here.home.controller.port.HomeGreetingService;
 import ur.here.home.controller.response.HomeGreetingResponse;
-import ur.here.home.service.HomeGreetingMaker;
-import ur.here.memory.service.MemoryConsentGate;
+import ur.here.memory.controller.port.MemoryConsentGate;
 
 /**
  * 홈 인사말 API.
@@ -23,7 +23,7 @@ import ur.here.memory.service.MemoryConsentGate;
 @RequestMapping("/api")
 public class HomeGreetingController {
 
-    private final HomeGreetingMaker homeGreetingMaker;
+    private final HomeGreetingService homeGreetingService;
     private final MemoryConsentGate memoryConsentGate;
     private final RequestQuota requestQuota;
 
@@ -36,7 +36,7 @@ public class HomeGreetingController {
         }
         memoryConsentGate.requireConsent(userId);
         requestQuota.use(userId, RequestKind.HOME_GREETING);
-        Optional<String> headline = homeGreetingMaker.findHeadline(userId);
+        Optional<String> headline = homeGreetingService.findHeadline(userId);
         return respond(headline);
     }
 

@@ -18,6 +18,7 @@ import ur.here.common.exception.BusinessException;
 import ur.here.common.exception.ErrorCode;
 import ur.here.memory.controller.port.ConversationService;
 import ur.here.memory.controller.port.LearnedPreferenceService;
+import ur.here.memory.controller.port.MemoryConsentGate;
 import ur.here.memory.domain.ConversationBatch;
 import ur.here.memory.domain.ConversationMessage;
 import ur.here.memory.domain.HistoryCursor;

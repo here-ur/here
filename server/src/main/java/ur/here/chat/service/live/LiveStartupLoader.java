@@ -26,11 +26,11 @@ import ur.here.common.quota.RequestQuota;
 import ur.here.memory.controller.port.ChatSummaryService;
 import ur.here.memory.controller.port.ConversationService;
 import ur.here.memory.controller.port.LearnedPreferenceService;
+import ur.here.memory.controller.port.MemoryConsentGate;
 import ur.here.memory.controller.port.MemoryService;
 import ur.here.memory.domain.LearnedPreferences;
 import ur.here.memory.domain.dto.HistoryMessageResult;
 import ur.here.memory.domain.dto.MemoryResult;
-import ur.here.memory.service.MemoryConsentGate;
 
 /**
  * 통화를 시작할 때 음성 모델에 미리 알려 줄 자료를 모은다: 지난 대화 요약, 최근 기억, 최근 대화, 대화 선호.

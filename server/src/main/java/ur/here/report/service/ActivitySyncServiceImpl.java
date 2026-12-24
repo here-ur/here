@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ur.here.common.exception.BusinessException;
 import ur.here.common.exception.ErrorCode;
-import ur.here.memory.service.MemoryConsentGate;
+import ur.here.memory.controller.port.MemoryConsentGate;
 import ur.here.report.controller.port.ActivitySyncService;
 import ur.here.report.domain.ActivityChoice;
 import ur.here.report.domain.ActivityDay;

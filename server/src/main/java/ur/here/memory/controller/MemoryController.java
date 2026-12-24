@@ -12,10 +12,10 @@ import org.springframework.web.bind.annotation.RestController;
 import ur.here.common.exception.BusinessException;
 import ur.here.common.exception.ErrorCode;
 import ur.here.common.security.AuthenticatedMember;
+import ur.here.memory.controller.port.MemoryConsentGate;
 import ur.here.memory.controller.port.MemoryService;
 import ur.here.memory.controller.response.MemoryListResponse;
 import ur.here.memory.domain.dto.MemoryListResult;
-import ur.here.memory.service.MemoryConsentGate;
 
 /**
  * 내 기억 보기와 지우기 API.
