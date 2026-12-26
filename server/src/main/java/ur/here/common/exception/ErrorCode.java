@@ -25,6 +25,8 @@ public enum ErrorCode {
     LOGIN_REQUIRED(HttpStatus.UNAUTHORIZED, "로그인이 필요해요."),
     LOGIN_EXPIRED(HttpStatus.UNAUTHORIZED, "로그인이 만료됐어요. 다시 로그인해 주세요."),
     LOGIN_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "로그인 상태를 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요."),
+    LOGIN_TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "요청이 많아요. 잠시 후 다시 시도해 주세요."),
+    LOGOUT_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "로그아웃하지 못했어요. 잠시 뒤 다시 시도해 주세요."),
     FORBIDDEN(HttpStatus.FORBIDDEN, "접근할 수 없어요."),
     NOT_MEMBER(HttpStatus.FORBIDDEN, "회원가입을 완료한 뒤 이용해 주세요."),
     WITHDRAWN(HttpStatus.FORBIDDEN, "탈퇴한 계정이에요."),

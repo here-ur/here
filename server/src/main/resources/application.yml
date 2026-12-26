@@ -78,6 +78,12 @@ here:
     issuer: ${HERE_AUTH_ISSUER}
     jwk-set-uri: ${HERE_AUTH_ISSUER}/.well-known/jwks.json
     audience: authenticated
+    # access token 서명 키(P-256 JWK). 비밀값 파일(here.auth.signing-key)로만 받는다.
+    # 넣는 순간 Supabase 토큰은 받지 않고 우리가 발급한 토큰만 받는다(로그인 전환 때 넣음)
+    signing-key: ""
+  web:
+    # 이 서버를 직접 부를 수 있는 화면 주소. 쉼표로 여러 개(예: https://here-ur.com). 비면 막는다.
+    allowed-origins: ${HERE_WEB_ORIGINS:}
 
 logging:
   pattern:
