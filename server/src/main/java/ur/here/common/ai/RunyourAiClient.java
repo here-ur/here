@@ -43,7 +43,7 @@ class RunyourAiClient implements AiClient {
     private static final int MAX_ATTEMPTS = 3;
     private static final int SINGLE_ATTEMPT = 1;
     /** 웹 검색을 지원하는 모델 */
-    private static final String SEARCH_MODEL = "openai/gpt-5.6-sol";
+    private static final String SEARCH_MODEL = "openai/gpt-6-sol";
     private static final int SEARCH_MAX_OUTPUT_TOKENS = 1600;
     private static final Duration FIRST_RETRY_WAIT = Duration.ofMillis(250);
     private static final Duration LONGEST_RETRY_AFTER = Duration.ofSeconds(5);
