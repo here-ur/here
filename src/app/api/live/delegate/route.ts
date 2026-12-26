@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   if (memoryEnabled(process.env)) {
     const guard = requireCipher(access.userId);
     if (guard.response) { after(() => reportError(access.supabase, 'cipher.keys', guard.error)); return guard.response; }
-    prepareContext = reportingFailures(createConversationContext(contextStore(access.supabase, guard.cipher), contextConfig(process.env), 4500, true),
+    prepareContext = reportingFailures(createConversationContext(contextStore(access, guard.cipher), contextConfig(process.env), 4500, true),
       e => after(() => reportError(access.supabase, 'live.context', e)));
   }
   const apiKey = process.env.RUNYOUR_API_KEY;

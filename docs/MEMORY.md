@@ -25,7 +25,7 @@
 | 처리 | 설정 |
 | --- | --- |
 | 답변 | Runyour Responses, `CHAT_MODEL`, 추론 medium |
-| 요약 | Runyour Responses, `MEMORY_SUMMARY_MODEL` → `openai/gpt-5.6-luna`, 추론 low, `store:false`. 채팅 모델과 독립 |
+| 요약 | Runyour Responses, `MEMORY_SUMMARY_MODEL` → `openai/gpt-6-luna`, 추론 low, `store:false`. 채팅 모델과 독립 |
 | 임베딩 | Runyour AI `/embeddings`로 OpenAI `text-embedding-3-large` 호출, float, 1536차원. 요청 ID는 `openai/text-embedding-3-large`, DB 모델명은 기존 `text-embedding-3-large` 유지 |
 | 키 | 요약·임베딩 모두 `RUNYOUR_API_KEY`·`RUNYOUR_BASE_URL`, 서버에서만 사용. `OPENAI_API_KEY`는 음성용 |
 | 검색 | 본인 ready 행만 cosine 유사도 > 0.30, 최대 5개. 임계값은 파일럿 값이며 품질 튜닝 전 |

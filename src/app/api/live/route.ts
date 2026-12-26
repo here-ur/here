@@ -5,6 +5,7 @@ import { requireApiQuota } from "@/lib/api-quota";
 import { readSmallJson, JsonRequestError } from "@/lib/request-json";
 import { liveSessionRequest } from "@/features/voice/live-session";
 import { memoryEnabled } from "@/features/memory/memory";
+import { readLearnedPreferences } from '@/features/memory/learned-preference-store';
 import { liveStartContext } from '@/features/voice/live-start-context';
 import { createMeteredVoice } from '@/features/voice/voice-quota';
 import { requireCipher } from '@/lib/conversation-cipher';
@@ -29,16 +30,29 @@ export async function POST(request: Request) {
     if (typeof callId !== 'string' || !/^[a-f0-9-]{36}$/i.test(callId)) throw new JsonRequestError(400, '음성 연결 요청을 확인해 주세요.');
     if ((input as { meteringVersion?: unknown }).meteringVersion !== 2) return Response.json({ error: '화면을 새로고침한 뒤 음성을 다시 시작해 주세요.', code: 'voice_client_outdated' }, { status: 409 });
     let body;
+    const loadStartup = async () => {
+      if (!memoryEnabled(process.env)) return;
+      const guard = requireCipher(access.userId);
+      if (!guard.cipher) {
+        after(() => reportError(access.supabase, 'cipher.keys', guard.error));
+        throw guard.error;
+      }
+      const [startup, learned] = await Promise.all([
+        liveStartContext(access.supabase, request.signal, guard.cipher),
+        readLearnedPreferences(access, AbortSignal.any([request.signal, AbortSignal.timeout(5000)])),
+      ]);
+      return { ...startup, context: { ...startup.context, learned_preferences: learned } };
+    };
     // Both checks must finish before creating a paid session; neither depends on the other.
     const [quota, snapshot] = await Promise.all([
       requireApiQuota(access.supabase, "realtime"),
-      memoryEnabled(process.env)
-        ? Promise.resolve(requireCipher(access.userId)).then(guard => { if (!guard.cipher) { after(() => reportError(access.supabase, 'cipher.keys', guard.error)); throw guard.error; } return liveStartContext(access.supabase, request.signal, guard.cipher); }).then(value => ({ value, failed: false, error: undefined as unknown })).catch((error: unknown) => ({ value: undefined, failed: true, error }))
-        : Promise.resolve({ value: undefined, failed: false, error: undefined as unknown }),
+      loadStartup().then(value => ({ value })).catch((error: unknown) => ({ error })),
     ]);
     if (quota) return quota;
-    if (snapshot.failed) after(() => reportError(access.supabase, 'live.context', snapshot.error));
-    if (snapshot.failed) return Response.json({ error: '대화 맥락을 불러오지 못했어요. 잠시 뒤 다시 연결해 주세요.', code: 'context_unavailable' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    if ('error' in snapshot) {
+      after(() => reportError(access.supabase, 'live.context', snapshot.error));
+      return Response.json({ error: '대화 맥락을 불러오지 못했어요. 잠시 뒤 다시 연결해 주세요.', code: 'context_unavailable' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    }
     const startup = snapshot.value;
     timed('context_quota');
     try { body = liveSessionRequest(input, process.env.LIVE_MODEL || "gpt-live-1", process.env.LIVE_VOICE || "noeul", access.onboardingAnswers, startup?.context, access.hereName, startup?.messages, access.user); }

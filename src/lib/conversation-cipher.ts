@@ -26,8 +26,18 @@ export function userCipher(userId: string, keys: CipherKeys = serverCipherKeys()
     const encrypted = encryptField(plain, contentAad, keys);
     return { content: encrypted.value, key_version: encrypted.keyVersion, hash: contentHash(plain, keys) };
   };
+  // Binding the original turn prevents copying an old encrypted preference into a newer turn.
+  const preferenceAad = (key: string, kind: string, sourceId: string) =>
+    fieldAad("conversation_preferences", `value.${key}.${kind}.${sourceId.toLowerCase()}`, userId);
   return {
     encryptContent,
+    encryptPreference(key: string, kind: string, sourceId: string, value: string) {
+      return encryptField(value, preferenceAad(key, kind, sourceId), keys);
+    },
+    decryptPreference(key: string, kind: string, sourceId: string, value: string, version: number) {
+      if (version < 1) throw new FieldCipherError("invalid_key_version");
+      return decryptField(value, version, preferenceAad(key, kind, sourceId), keys);
+    },
     /** save_conversation_batch에 넘길 메시지 배열과 원문 기준 배치 지문. */
     encryptBatch(messages: readonly PlainHistoryMessage[]): { messages: StoredHistoryMessage[]; fingerprint: string } {
       return {

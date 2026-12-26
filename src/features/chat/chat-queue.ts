@@ -69,7 +69,6 @@ export function queuedChatContext(all: Msg[], batch: HistoryMessage[]): Msg[] {
   const ids = new Set(batch.map(m => m.id));
   const lastAt = batch.at(-1)!.at;
   const previous = all.filter(m => !ids.has(m.id ?? "") && (m.role === "assistant" || (m.at ?? 0) <= lastAt));
-  const context = [...previous, ...batch].slice(-60);
-  while (context.length > batch.length && context.reduce((sum, m) => sum + m.content.length, 0) > 60000) context.shift();
-  return context;
+  // The request serializer partitions the raw timeline before applying the shared budget.
+  return [...previous, ...batch];
 }

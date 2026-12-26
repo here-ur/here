@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { livePreferenceTurns } from '@/features/voice/live-preference-turns';
 import { browserSupabase } from '@/lib/supabase';
 import { isHistoryDisabled, legacyHistoryBatches, mergeHistory, HISTORY_DAYS, type HistoryMessage, type HistoryBatch, type HistoryCursor } from '@/features/memory/conversation-history';
 import { loadStoredSessions, type Msg } from '@/lib/log';
@@ -114,6 +115,8 @@ export function useConversationHistory(userId: string, current: Msg[]) {
     window.addEventListener('online',online);window.addEventListener('pagehide',online);document.addEventListener('visibilitychange',hidden);
     return ()=>{mounted.current=false;clearTimeout(initial);clearInterval(retry);clearTimeout(timer.current);void flush();window.removeEventListener('online',online);window.removeEventListener('pagehide',online);document.removeEventListener('visibilitychange',hidden);};
   },[key,flush,load,persist]);
+  const beginVoicePreferences = useCallback(() =>
+    livePreferenceTurns(() => mounted.current && !disabled.current ? queue.current : []), []);
   const live=current.filter((m):m is HistoryMessage=>Boolean(m.id)&&typeof m.at==='number');
-  return {messages:mergeHistory(stored,live),append,flush,loaded,loading,error,saveError,hasMore:!!cursor,loadOlder:()=>load(loaded),retry:()=>load(false)};
+  return {messages:mergeHistory(stored,live),beginVoicePreferences,append,flush,loaded,loading,error,saveError,hasMore:!!cursor,loadOlder:()=>load(loaded),retry:()=>load(false)};
 }
