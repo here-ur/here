@@ -80,6 +80,26 @@ public class LoginSessionServiceImpl implements LoginSessionService {
         optionalSession.ifPresent(loginSession -> loginSession.revoke(now));
     }
 
+    @Override
+    @Transactional
+    public void logoutAllDevices(UUID userId) {
+        loginSessionRepository.revokeSessionsByUserId(userId, clock.instant());
+    }
+
+    /**
+     * 쓴 토큰은 쿠키의 유지 기간만큼 남긴다. 일찍 지우면 훔친 토큰이 먼저 쓰인 뒤 원래 기기가 며칠 만에 갱신할 때,
+     * 이미 쓴 토큰인지 알 수 없어 훔친 쪽의 세션이 끊기지 않는다.
+     */
+    @Override
+    @Transactional
+    public int deleteEndedSessions() {
+        Instant now = clock.instant();
+        int deletedSessions = loginSessionRepository.deleteSessionsEndedAt(now);
+        Instant usedBefore = now.minus(LoginSession.KEEP_FOR);
+        loginSessionRepository.deleteTokensUsedBefore(usedBefore);
+        return deletedSessions;
+    }
+
     private void requireRefreshAllowed(LoginSession loginSession, Instant now) {
         Instant windowStart = now.minus(REFRESH_WINDOW);
         int issuedCount = loginSessionRepository.countTokensIssuedAfter(loginSession.getId(), windowStart);

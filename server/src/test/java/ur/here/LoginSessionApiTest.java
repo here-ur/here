@@ -206,6 +206,64 @@ class LoginSessionApiTest extends ApiDbTest {
         assertThat(activeSessionsOf(otherUserId)).isEqualTo(1);
     }
 
+    @Test
+    void 탈퇴하면_모든_기기에서_로그아웃되고_다른_회원은_그대로다() throws Exception {
+        // given
+        RefreshTokenSecret phone = login(userId);
+        RefreshTokenSecret laptop = login(userId);
+        login(otherUserId);
+        String accessToken = accessTokenIn(postWithCookie(REFRESH, phone.getText()));
+
+        // when
+        HttpRequest request = HttpRequest.newBuilder(uri("/api/member"))
+                .header("Authorization", "Bearer " + accessToken)
+                .DELETE().build();
+        HttpResponse<String> withdrawn = send(request);
+
+        // then
+        assertThat(withdrawn.statusCode()).isEqualTo(204);
+        assertThat(postWithCookie(REFRESH, laptop.getText()).statusCode()).isEqualTo(401);
+        assertThat(activeSessionsOf(userId)).isZero();
+        assertThat(activeSessionsOf(otherUserId)).isEqualTo(1);
+    }
+
+    // ── 정리
+
+    @Test
+    void 만료되거나_끊긴_세션만_토큰과_함께_지운다() {
+        // given
+        login(userId);
+        RefreshTokenSecret loggedOut = login(userId);
+        loginSessionService.logout(loggedOut);
+        login(otherUserId);
+        ADMIN.sql("update public.login_sessions set expires_at = now() - interval '1 day' where user_id = :u")
+                .param("u", otherUserId).update();
+
+        // when
+        int deleted = loginSessionService.deleteEndedSessions();
+
+        // then
+        assertThat(deleted).isEqualTo(2);
+        assertThat(activeSessionsOf(userId)).isEqualTo(1);
+        assertThat(ADMIN.sql("select count(*) from public.refresh_tokens").query(Integer.class).single()).isEqualTo(1);
+    }
+
+    @Test
+    void 쓴_지_60일이_지난_토큰은_지우고_로그인은_유지한다() throws Exception {
+        // given
+        RefreshTokenSecret refreshToken = login(userId);
+        postWithCookie(REFRESH, refreshToken.getText());
+        ADMIN.sql("update public.refresh_tokens set used_at = used_at - interval '61 days' where used_at is not null")
+                .update();
+
+        // when
+        loginSessionService.deleteEndedSessions();
+
+        // then
+        assertThat(activeSessionsOf(userId)).isEqualTo(1);
+        assertThat(ADMIN.sql("select count(*) from public.refresh_tokens").query(Integer.class).single()).isEqualTo(1);
+    }
+
     // ── 부를 수 있는 화면 주소
 
     @Test

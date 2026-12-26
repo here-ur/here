@@ -43,4 +43,19 @@ class LoginSessionRepositoryImpl implements LoginSessionRepository {
     public int countTokensIssuedAfter(UUID sessionId, Instant issuedAfter) {
         return refreshTokenJpaRepository.countBySessionIdAndCreatedAtAfter(sessionId, issuedAfter);
     }
+
+    @Override
+    public void revokeSessionsByUserId(UUID userId, Instant revokedAt) {
+        loginSessionJpaRepository.revokeByUserId(userId, revokedAt);
+    }
+
+    @Override
+    public int deleteSessionsEndedAt(Instant now) {
+        return loginSessionJpaRepository.deleteEndedAt(now);
+    }
+
+    @Override
+    public void deleteTokensUsedBefore(Instant usedBefore) {
+        refreshTokenJpaRepository.deleteUsedBefore(usedBefore);
+    }
 }

@@ -6,7 +6,7 @@ import ur.here.auth.domain.RefreshTokenSecret;
 import ur.here.auth.domain.dto.LoginTokensResult;
 
 /**
- * 로그인 유지: 세션 시작, 토큰 갱신, 로그아웃.
+ * 로그인 유지: 세션 시작, 토큰 갱신, 로그아웃, 끝난 세션 정리.
  */
 public interface LoginSessionService {
 
@@ -18,4 +18,10 @@ public interface LoginSessionService {
 
     /** 이 기기의 세션만 끊는다. 이미 끊겼거나 모르는 토큰이면 아무 일도 하지 않는다 */
     void logout(RefreshTokenSecret refreshToken);
+
+    /** 이 회원의 모든 기기를 로그아웃한다(탈퇴) */
+    void logoutAllDevices(UUID userId);
+
+    /** 만료됐거나 끊긴 세션과, 다시 올 일이 없는 오래된 토큰을 지운다. 지운 세션 수를 돌려준다 */
+    int deleteEndedSessions();
 }

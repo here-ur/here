@@ -55,4 +55,31 @@ public final class InMemoryLoginSessionRepository implements LoginSessionReposit
         }
         return count;
     }
+
+    @Override
+    public void revokeSessionsByUserId(UUID userId, Instant revokedAt) {
+        for (LoginSession loginSession : loginSessions.values()) {
+            if (loginSession.getUserId().equals(userId)) {
+                loginSession.revoke(revokedAt);
+            }
+        }
+    }
+
+    @Override
+    public int deleteSessionsEndedAt(Instant now) {
+        int sizeBefore = loginSessions.size();
+        loginSessions.values().removeIf(loginSession -> !loginSession.isActive(now));
+        refreshTokens.values().removeIf(refreshToken -> !loginSessions.containsKey(refreshToken.getSessionId()));
+        return sizeBefore - loginSessions.size();
+    }
+
+    @Override
+    public void deleteTokensUsedBefore(Instant usedBefore) {
+        refreshTokens.values().removeIf(refreshToken -> isUsedBefore(refreshToken, usedBefore));
+    }
+
+    private static boolean isUsedBefore(RefreshToken refreshToken, Instant usedBefore) {
+        Instant usedAt = refreshToken.getUsedAt();
+        return usedAt != null && usedAt.isBefore(usedBefore);
+    }
 }

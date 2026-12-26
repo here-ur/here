@@ -8,6 +8,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import ur.here.auth.controller.port.LoginSessionService;
 import ur.here.common.exception.BusinessException;
 import ur.here.common.exception.ErrorCode;
 import ur.here.member.controller.port.MemberAccountService;
@@ -26,6 +27,7 @@ import ur.here.member.service.port.MemberRepository;
 public class MemberAccountServiceImpl implements MemberAccountService {
 
     private final MemberRepository memberRepository;
+    private final LoginSessionService loginSessionService;
     private final Clock clock;
 
     @Override
@@ -53,12 +55,13 @@ public class MemberAccountServiceImpl implements MemberAccountService {
         return true;
     }
 
-    /** 로그인 세션은 로그인 서비스가 갖고 있어 여기서 지우지 않는다. 남은 토큰은 MemberGateFilter가 막는다 */
+    /** 모든 기기를 로그아웃한다. 이미 발급한 access token은 MemberGateFilter가 막는다 */
     @Override
     @Transactional
     public void withdraw(UUID userId) {
         Member member = findMemberWithLock(userId);
         member.withdraw(clock.instant());
+        loginSessionService.logoutAllDevices(userId);
     }
 
     @Override

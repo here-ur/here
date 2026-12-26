@@ -173,6 +173,37 @@ class LoginSessionServiceImplTest {
         assertThat(loginSessionService.refresh(lastToken)).isPresent();
     }
 
+    @Test
+    void 모든_기기에서_로그아웃해도_다른_회원은_그대로다() {
+        // given
+        RefreshTokenSecret phone = login();
+        RefreshTokenSecret laptop = login();
+        RefreshTokenSecret otherMember = loginSessionService.start(UUID.randomUUID()).getRefreshToken();
+
+        // when
+        loginSessionService.logoutAllDevices(userId);
+
+        // then
+        assertThat(loginSessionService.refresh(phone)).isEmpty();
+        assertThat(loginSessionService.refresh(laptop)).isEmpty();
+        assertThat(loginSessionService.refresh(otherMember)).isPresent();
+    }
+
+    @Test
+    void 정리해도_이미_쓴_토큰이_늦게_다시_오면_세션을_끊는다() {
+        // given: 훔친 쪽이 먼저 갱신하고, 원래 기기는 며칠 뒤에 갱신한다
+        RefreshTokenSecret firstToken = login();
+        LoginTokensResult stolen = loginSessionService.refresh(firstToken).orElseThrow();
+        clock.advance(Duration.ofDays(5));
+        loginSessionService.deleteEndedSessions();
+
+        // when
+        loginSessionService.refresh(firstToken);
+
+        // then
+        assertThat(loginSessionService.refresh(stolen.getRefreshToken())).isEmpty();
+    }
+
     private RefreshTokenSecret login() {
         LoginTokensResult loginTokens = loginSessionService.start(userId);
         return loginTokens.getRefreshToken();

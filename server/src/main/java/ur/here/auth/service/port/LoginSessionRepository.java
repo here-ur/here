@@ -22,4 +22,13 @@ public interface LoginSessionRepository {
 
     /** issuedAfter 뒤에 이 세션이 발급받은 토큰 수 */
     int countTokensIssuedAfter(UUID sessionId, Instant issuedAfter);
+
+    /** 이 회원의 아직 끊기지 않은 세션을 모두 끊는다 */
+    void revokeSessionsByUserId(UUID userId, Instant revokedAt);
+
+    /** now에 이미 만료됐거나 끊긴 세션을 토큰과 함께 지운다. 지운 세션 수를 돌려준다 */
+    int deleteSessionsEndedAt(Instant now);
+
+    /** usedBefore 전에 쓴 토큰을 지운다 */
+    void deleteTokensUsedBefore(Instant usedBefore);
 }

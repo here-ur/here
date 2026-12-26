@@ -18,6 +18,7 @@
 - 회원이 아니거나 탈퇴한 사람도 부르는 API(가입 확인·가입·탈퇴·탈퇴 취소)만 `AuthenticatedAccount`를 받는다. 토큰만 확인된 상태라 회원 여부는 서비스가 본다. 경로는 `MemberGateFilter.ACCOUNT_PATHS`에 있다.
 - 토큰 발급자는 설정값(`HERE_AUTH_ISSUER`). 서명 키(`here.auth.signing-key`)가 있으면 우리가 발급한 토큰만, 없으면 Supabase 토큰만 받는다.
 - access token은 1시간, 앱 메모리에만 둔다. refresh token은 60일(갱신할 때마다 새로 시작), HttpOnly 쿠키로만 주고 DB에는 해시만 둔다. 한 번 쓰면 바뀌고, 쓴 지 10초가 지나 다시 오면 그 세션을 끊는다(`auth/service/LoginSessionServiceImpl.java`).
+- 탈퇴하면 모든 기기의 세션을 끊는다. 끝난 세션은 매일 03:30에 지운다(`auth/scheduler/`).
 - 화면과 API의 주소가 달라서 브라우저가 부를 수 있는 화면 주소를 `HERE_WEB_ORIGINS`에 적는다. 새 요청 헤더를 쓰면 `SecurityConfig`의 CORS 허용 목록에도 더한다.
 
 ## 요청 받기
