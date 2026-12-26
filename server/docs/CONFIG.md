@@ -5,7 +5,10 @@
 | 이름 | 내용 |
 |---|---|
 | `HERE_AUTH_ISSUER` | 로그인 토큰 발급자 주소(공개 키는 그 아래 `/.well-known/jwks.json`) |
-| `HERE_WEB_ORIGINS` | 이 서버를 직접 부를 수 있는 화면 주소(쉼표로 여러 개, `*` 금지, 기본 없음) |
+| `HERE_WEB_ORIGINS` | 이 서버를 직접 부를 수 있는 화면 주소(쉼표로 여러 개, `*` 금지, 기본 없음. 로그인을 마치면 첫 번째 주소로 돌아간다) |
+| `HERE_LOGIN_ENABLED` | 카카오·구글 로그인(기본 꺼짐). 켜려면 아래 세 값, 비밀값 파일 `here.login.kakao.client-secret`·`here.login.google.client-secret`, 서명 키, `HERE_WEB_ORIGINS`가 모두 있어야 한다 |
+| `HERE_API_ORIGIN` | 이 서버의 바깥 주소. 카카오·구글 콘솔에 `{주소}/api/auth/callback/kakao`, `/google`을 등록한다 |
+| `HERE_KAKAO_CLIENT_ID`, `HERE_GOOGLE_CLIENT_ID` | 카카오 REST API 키, 구글 클라이언트 ID. 카카오는 지금 앱을 그대로 써야 기존 회원이 이어진다 |
 | `HERE_DB_URL` | Postgres JDBC 주소 |
 | `HERE_DB_USER` | DB 계정(기본 `here_api`) |
 | `HERE_VOICE_WATCH_ENABLED` | 음성 감시 스케줄러(기본 꺼짐, 실제 OpenAI에 붙음). 꺼져 있으면 통화를 끊어 줄 수 없어 `/api/live`도 503이다 |

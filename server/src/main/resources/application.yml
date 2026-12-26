@@ -81,8 +81,29 @@ here:
     # access token 서명 키(P-256 JWK). 비밀값 파일(here.auth.signing-key)로만 받는다.
     # 넣는 순간 Supabase 토큰은 받지 않고 우리가 발급한 토큰만 받는다(로그인 전환 때 넣음)
     signing-key: ""
+  login:
+    # 카카오·구글 로그인. 켜려면 아래 값과 auth.signing-key, web.allowed-origins가 모두 있어야 한다(없으면 서버가 뜨지 않음)
+    enabled: ${HERE_LOGIN_ENABLED:false}
+    # 이 서버의 바깥 주소. 콜백 주소는 {여기}/api/auth/callback/kakao, /google
+    api-origin: ${HERE_API_ORIGIN:}
+    kakao:
+      # 카카오 회원번호는 앱마다 달라서 지금 쓰는 앱을 계속 써야 기존 회원이 이어진다
+      client-id: ${HERE_KAKAO_CLIENT_ID:}
+      client-secret: "" # 비밀값 파일(here.login.kakao.client-secret)
+      issuer: https://kauth.kakao.com
+      authorization-uri: https://kauth.kakao.com/oauth/authorize
+      token-uri: https://kauth.kakao.com/oauth/token
+      jwk-set-uri: https://kauth.kakao.com/.well-known/jwks.json
+    google:
+      client-id: ${HERE_GOOGLE_CLIENT_ID:}
+      client-secret: "" # 비밀값 파일(here.login.google.client-secret)
+      issuer: https://accounts.google.com
+      authorization-uri: https://accounts.google.com/o/oauth2/v2/auth
+      token-uri: https://oauth2.googleapis.com/token
+      jwk-set-uri: https://www.googleapis.com/oauth2/v3/certs
   web:
     # 이 서버를 직접 부를 수 있는 화면 주소. 쉼표로 여러 개(예: https://here-ur.com). 비면 막는다.
+    # 로그인을 마치면 첫 번째 주소로 돌아간다
     allowed-origins: ${HERE_WEB_ORIGINS:}
 
 logging:

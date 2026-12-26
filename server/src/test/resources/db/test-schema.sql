@@ -13,11 +13,17 @@ grant usage on schema auth to anon, authenticated;
 grant usage on schema public to anon, authenticated;
 
 -- 로그인 계정(Supabase Auth 복사본). 서버가 쓰는 열만
-create table auth.users (id uuid primary key, banned_until timestamptz, raw_user_meta_data jsonb);
+create table auth.users (
+  id uuid primary key, banned_until timestamptz, raw_user_meta_data jsonb, created_at timestamptz, updated_at timestamptz
+);
 create table auth.identities (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
-  provider text not null
+  provider text not null,
+  provider_id text not null default gen_random_uuid()::text, -- 기본값은 테스트 편의(실제 DB에는 없음)
+  created_at timestamptz,
+  updated_at timestamptz,
+  unique (provider, provider_id)
 );
 
 -- 실제 DB처럼 회원은 로그인 계정에 딸린다(계정을 지우면 회원과 회원 데이터가 함께 지워짐)
