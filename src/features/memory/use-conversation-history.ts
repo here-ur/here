@@ -1,7 +1,8 @@
 'use client';
+import { apiUrl } from '@/lib/api-url';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { browserLogin } from '@/lib/login-session';
 import { livePreferenceTurns } from '@/features/voice/live-preference-turns';
-import { browserSupabase } from '@/lib/supabase';
 import { isHistoryDisabled, legacyHistoryBatches, mergeHistory, HISTORY_DAYS, type HistoryMessage, type HistoryBatch, type HistoryCursor } from '@/features/memory/conversation-history';
 import { loadStoredSessions, type Msg } from '@/lib/log';
 
@@ -22,7 +23,7 @@ export function useConversationHistory(userId: string, current: Msg[]) {
   const draft=useRef<HistoryMessage[]>([]);
   const openBatch=useRef<HistoryBatch|null>(null);
   const token=useCallback(async()=>{
-    const {data}=await browserSupabase()!.auth.getSession();
+    const {data}=await browserLogin()!.auth.getSession();
     if(data.session?.user.id!==userId) throw new Error('wrong_account');
     return data.session.access_token;
   },[userId]);
@@ -43,7 +44,7 @@ export function useConversationHistory(userId: string, current: Msg[]) {
         const batch=queue.current[0];
         // Outbox text obeys the same 30-day retention as the server.
         if(batch.messages.some(m=>m.at<=Date.now()-HISTORY_DAYS*86400000)) {queue.current.shift();persist();continue;}
-        const response=await fetch('/api/conversations',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${await token()}`},body:JSON.stringify(batch),keepalive:true,signal:AbortSignal.timeout(12000)});
+        const response=await fetch(apiUrl('/api/conversations'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${await token()}`},body:JSON.stringify(batch),keepalive:true,signal:AbortSignal.timeout(12000)});
         if(!response.ok) {
           if(isHistoryDisabled(response.status,await response.json().catch(()=>null))) {disabled.current=true; if(mounted.current) setSaveError(''); return;}
           throw new Error('save_failed');
@@ -72,7 +73,7 @@ export function useConversationHistory(userId: string, current: Msg[]) {
     busy.current=true;setLoading(true);setError('');
     try {
       const query=before?`?${new URLSearchParams({before:before.at,id:before.id})}`:'';
-      const response=await fetch('/api/conversations'+query,{headers:{Authorization:`Bearer ${await token()}`},cache:'no-store',signal:AbortSignal.timeout(12000)});
+      const response=await fetch(apiUrl('/api/conversations')+query,{headers:{Authorization:`Bearer ${await token()}`},cache:'no-store',signal:AbortSignal.timeout(12000)});
       if(!response.ok) {
         if(isHistoryDisabled(response.status,await response.json().catch(()=>null))) {
           disabled.current=true;

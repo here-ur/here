@@ -1,3 +1,4 @@
+import { apiUrl } from "../../lib/api-url.ts";
 import { chatRequestContext } from "./chat-request-context.ts";
 import type { Msg } from "../../lib/log.ts";
 import type { StyleId } from "../../lib/onboarding.ts";
@@ -44,7 +45,7 @@ export async function requestChat(
 ): Promise<ChatReply> {
   let response: Response;
   try {
-    response = await fetch("/api/chat", {
+    response = await fetch(apiUrl("/api/chat"), {
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json", "X-Here-History": "v2", ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },

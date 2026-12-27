@@ -1,5 +1,6 @@
 "use client";
 
+import { apiUrl } from "@/lib/api-url";
 import { Button } from "../../app/ui/Button";
 import AuthScreen from "../auth/AuthScreen";
 import Sheet from "../home/Sheet";
@@ -10,7 +11,7 @@ import { loadPendingProfile, readAccountProfile, withProfileTimeout } from "@/fe
 import { needsMemberBasics } from "@/features/onboarding/member-basics";
 import { loadProfile } from "@/lib/onboarding";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { browserSupabase } from "@/lib/supabase";
+import { browserLogin } from "@/lib/login-session";
 import { MEMORY_CONSENT_VERSION } from "@/features/memory/memory-consent";
 import { consentDisplayKey, consentDisplayStorage, hasConsentDisplayHint, setConsentDisplayHint } from "@/features/memory/consent-display-cache";
 import "../onboarding/first-run.css";
@@ -25,11 +26,11 @@ async function consentRequest(method: "GET" | "POST") {
     timer = setTimeout(() => { controller.abort(); reject(new Error("consent_timeout")); }, 10000);
   });
   try { return await Promise.race([timeout, (async () => {
-    const client = browserSupabase();
+    const client = browserLogin();
     const session = await client?.auth.getSession();
     const token = session?.data.session?.access_token;
     if (!token) throw new Error("다시 로그인해 주세요.");
-    const response = await fetch("/api/memory-consent", {
+    const response = await fetch(apiUrl("/api/memory-consent"), {
       method, headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       ...(method === "POST" ? { body: JSON.stringify({ version: MEMORY_CONSENT_VERSION, privacy: true, sensitive: true }) } : {}),
       cache: "no-store", signal: controller.signal,
@@ -100,7 +101,7 @@ export default function MemoryConsentGate({ children, signOut, userId = "", prev
     if (preview) return;
     let active = true;
     const showConsent = async (request: number) => {
-      const client = browserSupabase();
+      const client = browserLogin();
       const isNew = client ? await withProfileTimeout(readAccountProfile(client, userId, loadProfile(), loadPendingProfile())).then(p => !p, () => false) : false;
       if (!active || request !== generation.current) return;
       setNewMember(isNew);
@@ -146,7 +147,7 @@ export default function MemoryConsentGate({ children, signOut, userId = "", prev
       if (body.ok !== true) throw new Error("동의를 저장하지 못했어요.");
       setConsentDisplayHint(consentDisplayStorage(), userId, true);
       // 다음 화면이 다시 기다리지 않도록 성별·생년월일을 물어야 하는지 미리 알아 둔다(실패하면 다음 단계가 다시 확인한다).
-      const client = browserSupabase();
+      const client = browserLogin();
       const basicsNeeded = client ? await withProfileTimeout(needsMemberBasics(client, userId)).then(r => r.needed, () => undefined) : undefined;
       nextInfo.current = { consented: true, newMember, basicsNeeded };
       return null;

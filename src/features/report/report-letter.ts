@@ -1,6 +1,7 @@
 // 리포트의 편지: 지난 7일 동안 내가 한 말을 AI로 한 번 더 보내 받은 짧은 편지를 이 기기에 주마다 한 통 둔다.
 // 표정 고르기에 동의한 사람만 보낸다(Report.tsx). 위기 표현이 있던 주는 보내지 않고 편지도 쓰지 않는다. 서버에는 저장하지 않는다.
 // 지금은 준비 중이라 아래 LETTER_READY로 꺼 두었다.
+import { apiUrl } from "../../lib/api-url.ts";
 import { hasCrisisSignal } from "../chat/crisis.ts";
 import { accountKey } from "../../lib/local-scope.ts";
 import type { Session } from "../../lib/log.ts";
@@ -129,7 +130,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export async function requestReportLetter(days: { date: string; text: string }[], nickname?: string, signal?: AbortSignal, accessToken?: string): Promise<{ letter: string | null; crisis: boolean }> {
   let response: Response;
   try {
-    response = await fetch("/api/report-letter", {
+    response = await fetch(apiUrl("/api/report-letter"), {
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json", ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },

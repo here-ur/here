@@ -1,3 +1,4 @@
+import { apiUrl } from "../../lib/api-url.ts";
 import type { PendingPreferenceTurn } from './live-preference-turns.ts';
 import type { Handlers, Realtime } from "./realtime.ts";
 import type { StyleId } from "../../lib/onboarding.ts";
@@ -99,7 +100,7 @@ export async function connectLive(
     contextFailed: () => fail('사용자 맥락을 불러오지 못했어요. 마이크를 눌러 다시 연결해 주세요.'),
     prepareContext: async (messages, workSignal) => {
       if (!memory || !accessToken) return {};
-      const response = await fetch('/api/live/context', {
+      const response = await fetch(apiUrl('/api/live/context'), {
         method: 'POST', credentials: 'same-origin', cache: 'no-store',
         headers: { 'Content-Type': 'application/json', ...(callId ? { 'x-here-voice-call': callId } : {}), Authorization: `Bearer ${accessToken}` },
         body: JSON.stringify({ messages, ...pendingPreferences(messages.at(-1)?.content) }), signal: AbortSignal.any([workSignal, controller.signal, AbortSignal.timeout(8000)]),
@@ -131,7 +132,7 @@ export async function connectLive(
       });
     },
     delegate: async (messages, workSignal) => {
-      const response = await fetch("/api/live/delegate", {
+      const response = await fetch(apiUrl("/api/live/delegate"), {
         method: "POST", credentials: "same-origin", cache: "no-store",
         headers: { "Content-Type": "application/json", ...(callId ? { "x-here-voice-call": callId } : {}), ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
         body: JSON.stringify({ messages, ...pendingPreferences(messages.at(-1)?.content), name: persona.name, nickname: persona.nickname, style: persona.style }),
@@ -208,7 +209,7 @@ export async function connectLive(
   }
   function close() {
     if (closed || closing) return;
-    if (sessionRequested && accessToken) void fetch('/api/live/close', {
+    if (sessionRequested && accessToken) void fetch(apiUrl('/api/live/close'), {
       method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
       body: JSON.stringify({ callId }),
     }).catch(() => {});
@@ -336,7 +337,7 @@ export async function connectLive(
     // the browser while the authenticated session request is in flight.
     controller.signal.throwIfAborted(); timing('session_request');
     sessionRequested = true;
-    const exchange = fetch("/api/live", {
+    const exchange = fetch(apiUrl("/api/live"), {
       method: "POST", credentials: "same-origin", cache: "no-store",
       headers: { "Content-Type": "application/json", ...(callId ? { "x-here-voice-call": callId } : {}), ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
       body: JSON.stringify({ sdp: peer.localDescription?.sdp, dcid: 4, callId, meteringVersion: 2 }),
@@ -364,7 +365,7 @@ export async function connectLive(
       while (true) {
         statusSignal.throwIfAborted();
         const observedAt = performance.now();
-        const statusResponse = await fetch(`/api/live/status?callId=${encodeURIComponent(callId)}`, {
+        const statusResponse = await fetch(apiUrl(`/api/live/status?callId=${encodeURIComponent(callId)}`), {
           headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store', signal: statusSignal,
         });
         if (!statusResponse.ok) throw new Error(CONNECTION_ERROR);

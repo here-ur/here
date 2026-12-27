@@ -1,5 +1,6 @@
 // 글 대화는 limit: null로 무제한을 표시한다. 조회는 차감하지 않는다.
 // 음성은 DB가 관측한 연결 시간(초)을 사용한다.
+import { apiUrl } from "./api-url.ts";
 
 export type QuotaCount = { limit: number; used: number; reserved?: number };
 export type VoiceUsage = { call_limit_seconds: number; active_call: boolean; day: { limit_seconds: number; used_seconds: number; reset_at: number }; month: { limit_seconds: number; used_seconds: number; reset_at: number } };
@@ -35,7 +36,7 @@ export function quotaSummary(status: QuotaStatus): QuotaSummary {
 }
 
 export async function requestQuotaStatus(token: string, signal?: AbortSignal): Promise<QuotaStatus | null> {
-  const response = await fetch("/api/quota", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store", signal });
+  const response = await fetch(apiUrl("/api/quota"), { headers: { Authorization: `Bearer ${token}` }, cache: "no-store", signal });
   if (!response.ok) return null;
   return parseQuotaStatus(await response.json());
 }

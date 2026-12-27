@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { loadPendingProfile, readAccountProfile, savePendingProfile, withProfileTimeout, writeAccountProfile } from "@/features/auth/account-profile";
 import { clearProfile, loadProfile, saveProfile, type Profile } from "@/lib/onboarding";
-import { browserSupabase } from "@/lib/supabase";
+import { browserLogin } from "@/lib/login-session";
 
 /** 계정의 캐릭터 설정. 이 기기에 남은 설정(저장 중이던 것 → 지난번 캐시)으로 먼저 그려서, 로그인 뒤 화면 전환이 빈 화면에 내려앉지 않게 한다.
  * 계정에서 읽은 값이 오면 그것으로 바꾼다(다른 기기에서 바꾸거나 초기화했으면 그쪽을 따른다). 읽기에 실패해도 먼저 그린 설정은 그대로 쓴다.
@@ -24,7 +24,7 @@ export function useAccountProfile(userId: string, { startEmpty = false, onRemote
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => {
     let active = true;
-    const client = browserSupabase();
+    const client = browserLogin();
     if (!client) return;
     const writesAtStart = writes.current;
     void withProfileTimeout(readAccountProfile(client, userId, loadProfile(), loadPendingProfile())).then(p => {
@@ -52,7 +52,7 @@ export function useAccountProfile(userId: string, { startEmpty = false, onRemote
     if (!p) savePendingProfile(null);
     else if (current.current === null) savePendingProfile(p);
     try {
-      const client = browserSupabase();
+      const client = browserLogin();
       if (!client) throw Error("not_configured");
       await withProfileTimeout(writeAccountProfile(client, userId, p));
       // 그사이 로그아웃·계정 전환으로 화면이 내려갔으면 다른 계정의 저장소를 건드리지 않는다(남은 것은 다음에 읽을 때 정리된다).

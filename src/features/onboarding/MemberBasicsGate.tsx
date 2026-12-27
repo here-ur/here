@@ -10,7 +10,7 @@ import { SheetHandoff, StageHandoff } from "../home/sheet-handoff";
 import { withProfileTimeout } from "@/features/auth/account-profile";
 import { consentDisplayStorage } from "@/features/memory/consent-display-cache";
 import { hasBasicsDisplayHint, needsMemberBasics, saveMemberBasics, setBasicsDisplayHint, type Gender } from "@/features/onboarding/member-basics";
-import { browserSupabase } from "@/lib/supabase";
+import { browserLogin } from "@/lib/login-session";
 import "./first-run.css";
 
 type Status = "checking" | "entering" | "ready" | "error";
@@ -36,22 +36,21 @@ export default function MemberBasicsGate({ children, signOut, userId = "" }: { c
 
   useEffect(() => {
     if (status !== "checking") return;
-    const client = browserSupabase();
+    const client = browserLogin();
     if (!client) return;
     let active = true;
     const controller = new AbortController();
-    void withProfileTimeout(needsMemberBasics(client, userId, controller.signal)).then(({ needed: ask, known }) => {
+    void withProfileTimeout(needsMemberBasics(client, userId, controller.signal)).then(({ needed: ask }) => {
       if (!active) return;
       setNeeded(ask);
-      // 마이그레이션 전 DB(known=false)면 표시를 남기지 않아, 적용된 뒤 다음 확인에서 다시 본다.
-      if (known && !ask) setBasicsDisplayHint(consentDisplayStorage(), userId);
+      if (!ask) setBasicsDisplayHint(consentDisplayStorage(), userId);
       setStatus(fromSheet ? "entering" : "ready");
     }).catch(() => { if (active) setStatus("error"); });
     return () => { active = false; controller.abort(); };
   }, [status, userId, fromSheet, attempt]);
 
   const save = useCallback(async (gender: Gender, birthDate: string) => {
-    const client = browserSupabase();
+    const client = browserLogin();
     if (!client) throw Error("basics_unavailable");
     const result = await withProfileTimeout(saveMemberBasics(client, gender, birthDate));
     if (result === "ok") { setBasicsDisplayHint(consentDisplayStorage(), userId); setNeeded(false); }

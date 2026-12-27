@@ -1,4 +1,5 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { apiFetch } from "../../lib/api-client.ts";
+import type { LoginClient } from "../../lib/login-session.ts";
 import { accountKey } from "../../lib/local-scope.ts";
 import { parseProfile, pickOnboardingAnswers, CONCERN_IDS, SUPPORT_IDS, type Answers, type Profile } from "../../lib/onboarding.ts";
 
@@ -32,22 +33,20 @@ export function accountOnboardingAnswers(metadata: unknown): Answers {
   return pickOnboardingAnswers(answers);
 }
 
-// Preferences only. Never use user-editable metadata for membership or consent.
-export async function writeAccountProfile(client: SupabaseClient, userId: string, profile: Profile | null) {
-  const { data: current, error: readError } = await client.auth.getUser();
-  if (readError || current.user?.id !== userId) throw Error("profile_identity_unavailable");
-  const { data, error } = await client.auth.updateUser({ data: { [FIELD]: { version: 1, profile } } });
-  if (error || data.user?.id !== userId) throw Error("profile_save_failed");
+/** 프로필을 계정에 저장한다. null이면 캐릭터 만나기를 처음부터 다시 하도록 지운다. 취향일 뿐이라 회원 여부나 동의를 정하는 데 쓰지 않는다. */
+export async function writeAccountProfile(client: LoginClient, userId: string, profile: Profile | null) {
+  const response = await apiFetch(client, "/api/profile", profile ? { method: "PUT", body: profile } : { method: "DELETE" }, userId);
+  if (!response.ok) throw Error("profile_save_failed");
 }
 
 /** pending은 이 기기에서 캐릭터 만나기를 마치고 저장하던 중 끊긴 설정이다(새로 고침·앱 종료).
  * 계정에 아직 캐릭터가 없을 때(처음 가입했거나 초기화한 뒤)만 그것으로 마저 저장하고, 계정에 캐릭터가 있으면 계정 쪽이 우선이다. */
-export async function readAccountProfile(client: SupabaseClient, userId: string, local: Profile | null, pending: Profile | null = null): Promise<Profile | null> {
-  const { data, error } = await client.auth.getUser();
-  if (error || data.user?.id !== userId) throw Error("profile_unavailable");
-  const stored = data.user.user_metadata?.[FIELD];
-  if (stored !== undefined && stored !== null) {
-    if (stored.version !== 1) throw Error("profile_version_unknown");
+export async function readAccountProfile(client: LoginClient, userId: string, local: Profile | null, pending: Profile | null = null): Promise<Profile | null> {
+  const response = await apiFetch(client, "/api/profile", {}, userId);
+  if (!response.ok) throw Error("profile_unavailable");
+  const stored = await response.json() as { saved?: unknown; profile?: unknown };
+  if (typeof stored.saved !== "boolean") throw Error("profile_unavailable");
+  if (stored.saved) {
     if (stored.profile === null) {
       // Explicit reset, never revive an old cache. Only an onboarding finished on this device after the reset may complete.
       if (pending) await writeAccountProfile(client, userId, pending);
