@@ -1,5 +1,6 @@
 // 리포트: 날짜별 숫자·하늘을 계정 DB에 최대 1년 보관하고 이 기기에 캐시한다.
 // 서버 통계는 계정의 최근 원문 전체에서 집계한다. AI에는 별도 선택한 하늘 고르기 요청만 보낸다.
+import { apiUrl } from "./api-url.ts";
 import { hasAssistantCrisis, hasCrisisSignal } from "./crisis.ts";
 import { queueActivityChoice, queueActivityDay } from "./activity-outbox.ts";
 import { accountKey } from "./local-scope.ts";
@@ -548,7 +549,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export async function requestReportSky(days: { date: string; text: string }[], signal?: AbortSignal, accessToken?: string): Promise<SkyResult[]> {
   let response: Response;
   try {
-    response = await fetch("/api/report-sky", {
+    response = await fetch(apiUrl("/api/report-sky"), {
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json", ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },

@@ -1,3 +1,4 @@
+import { apiUrl } from "./api-url.ts";
 import { ChatRequestError } from "./chat.ts";
 import { HISTORY_DAYS, isHistoryDisabled, isUuid, mergeHistory, type HistoryMessage } from "./conversation-history.ts";
 import type { Msg } from "./log.ts";
@@ -6,7 +7,7 @@ import type { Msg } from "./log.ts";
  * Do not cache it globally: each request uses the current account's access token. */
 export async function loadRecentChatHistory(accessToken: string, signal: AbortSignal): Promise<HistoryMessage[]> {
   try {
-    const response = await fetch("/api/conversations", {
+    const response = await fetch(apiUrl("/api/conversations"), {
       headers: { Authorization: `Bearer ${accessToken}` }, credentials: "same-origin", cache: "no-store",
       signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
     });

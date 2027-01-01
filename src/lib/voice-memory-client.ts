@@ -1,9 +1,10 @@
+import { apiUrl } from "./api-url.ts";
 import type { VoiceMemoryInput } from "./voice-memory-protocol.ts";
 
 export class VoiceMemoryAccessError extends Error {}
 
 export async function requestVoiceMemory(input: VoiceMemoryInput, token: string, signal?: AbortSignal): Promise<string> {
-  const response = await fetch("/api/voice-memory", {
+  const response = await fetch(apiUrl("/api/voice-memory"), {
     method: "POST", credentials: "same-origin", cache: "no-store",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify(input),

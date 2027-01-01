@@ -1,7 +1,8 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { apiFetch, errorCode } from "./api-client.ts";
+import type { LoginClient } from "./login-session.ts";
 
 /** 새로 가입한 회원이 기억 동의 다음, 캐릭터 만나기 전에 한 번 적는 성별·생년월일.
- * 값은 members 행에만 두고(0020_member_basics.sql) AI 대화·기억·리포트에는 보내지 않는다.
+ * 값은 서버의 회원 정보에만 두고 AI 대화·기억·리포트에는 보내지 않는다.
  * 이 마이그레이션 전에 가입한 회원은 묻지 않는다(basics_required = false). */
 export type Gender = "female" | "male" | "undisclosed";
 export const GENDERS: readonly { id: Gender; label: string }[] = [
@@ -54,26 +55,22 @@ export function formatBirthDate(iso: string): string {
   return `${year}년 ${month}월 ${day}일`;
 }
 
-/** 이 회원에게 성별·생년월일을 물어야 하는지. 마이그레이션이 아직 적용되지 않은 DB면(열이 없음) 묻지 않는다.
- * 그때는 저장할 곳도 없으므로 기능이 꺼진 것과 같고, 적용된 뒤 다음 확인부터 묻는다. */
-export async function needsMemberBasics(client: SupabaseClient, userId: string, signal?: AbortSignal): Promise<{ needed: boolean; known: boolean }> {
-  let query = client.from("members").select("gender, birth_date, basics_required").eq("user_id", userId);
-  if (signal) query = query.abortSignal(signal);
-  const { data, error } = await query.maybeSingle();
-  if (error) {
-    if ((error as { code?: string }).code === "42703") return { needed: false, known: false };
-    throw Error("basics_unavailable");
-  }
-  if (!data) throw Error("basics_member_missing");
-  const row = data as { gender: string | null; birth_date: string | null; basics_required: boolean };
-  return { needed: row.basics_required === true && (!row.gender || !row.birth_date), known: true };
+/** 이 회원에게 성별·생년월일을 물어야 하는지. */
+export async function needsMemberBasics(client: LoginClient, userId: string, signal?: AbortSignal): Promise<{ needed: boolean }> {
+  const response = await apiFetch(client, "/api/member", { signal }, userId);
+  if (!response.ok) throw Error("basics_unavailable");
+  const member = await response.json() as { status?: unknown; basicsNeeded?: unknown };
+  if (member.status !== "member" || typeof member.basicsNeeded !== "boolean") throw Error("basics_member_missing");
+  return { needed: member.basicsNeeded };
 }
 
-export async function saveMemberBasics(client: SupabaseClient, gender: Gender, birthDate: string): Promise<SaveResult> {
-  const { data, error } = await client.rpc("set_member_basics", { p_gender: gender, p_birth_date: birthDate });
-  if (error) throw Error("basics_save_failed");
-  if (data === "ok" || data === "invalid" || data === "under_14" || data === "not_member") return data;
-  throw Error("basics_save_unknown");
+export async function saveMemberBasics(client: LoginClient, gender: Gender, birthDate: string): Promise<SaveResult> {
+  const response = await apiFetch(client, "/api/member/basics", { method: "PUT", body: { gender, birthDate } });
+  if (response.ok) return "ok";
+  if (response.status === 403) return "not_member";
+  const code = await errorCode(response);
+  if (response.status === 400 && (code === "invalid" || code === "under_14")) return code;
+  throw Error("basics_save_failed");
 }
 
 /** 캐릭터 만나기 무대가 넘긴 답("여성", "1999년 1월 1일")을 저장할 값으로 바꾼다. 둘 중 하나라도 없거나 없는 날짜면 null. */

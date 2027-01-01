@@ -1,8 +1,9 @@
+import { apiUrl } from "./api-url.ts";
 import { SEARCH_UNAVAILABLE, safeSearchSource, type WebSearchResult, type SearchSource } from "./web-search-protocol.ts";
 import { VoiceMemoryAccessError } from "./voice-memory-client.ts";
 
 export async function requestWebSearch(query: string, token: string, signal: AbortSignal): Promise<WebSearchResult> {
-  const response = await fetch("/api/web-search", {
+  const response = await fetch(apiUrl("/api/web-search"), {
     method: "POST", credentials: "same-origin", cache: "no-store",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ query }), signal: AbortSignal.any([signal, AbortSignal.timeout(25000)]),

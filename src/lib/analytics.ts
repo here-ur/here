@@ -90,7 +90,7 @@ export type AnalyticsEnv = "local" | "preview" | "development" | "production";
 export function analyticsEnv(vercelEnv: string | undefined, host: string, nodeEnv: string | undefined): AnalyticsEnv {
   if (vercelEnv === "production" || host === "here-prod.vercel.app") return "production";
   if (nodeEnv === "development" || host === "localhost" || host === "127.0.0.1") return "local";
-  if (host === "here-dev.vercel.app") return "development";
+  if (host === "dev.here-ur.com") return "development";
   return "preview";
 }
 

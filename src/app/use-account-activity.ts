@@ -1,6 +1,7 @@
 'use client';
+import { apiUrl } from '@/lib/api-url';
 import { useEffect, useState } from 'react';
-import { browserSupabase } from '@/lib/supabase';
+import { browserLogin } from '@/lib/login-session';
 import { accountKey } from '@/lib/local-scope';
 import { legacyActivity, cacheActivity } from '@/lib/activity-cache';
 import { ACTIVITY_STORAGE_ERROR, ACTIVITY_PENDING, readActivityOutbox, writeActivityOutbox, acknowledgeActivity } from '@/lib/activity-outbox';
@@ -16,7 +17,7 @@ export function useAccountActivity(userId:string) {
    if(!owns()||busy) return;
    busy=true;
    try {
-    const client=browserSupabase();if(!client) throw Error('no_client');
+    const client=browserLogin();if(!client) throw Error('no_client');
     const {data:auth}=await client.auth.getSession();
     if(!owns()||auth.session?.user.id!==userId) return;
     const pending=readActivityOutbox(key);
@@ -29,7 +30,7 @@ export function useAccountActivity(userId:string) {
     data.choices=[...new Map(data.choices.sort((a,b)=>a.at-b.at).map(c=>[c.kind+':'+c.day,c])).values()];
     data.practices=[...new Map(data.practices.map(p=>[p.day+':'+p.id+':'+p.action,p])).values()];
     const hasWrites=!imported||pending.length>0;
-    const response=await fetch('/api/activity',{
+    const response=await fetch(apiUrl('/api/activity'),{
      method:hasWrites?'POST':'GET',headers:{Authorization:`Bearer ${auth.session.access_token}`,...(hasWrites?{'Content-Type':'application/json'}:{})},
      ...(hasWrites?{body:JSON.stringify(data)}:{}),cache:'no-store',signal:AbortSignal.timeout(55000),
     });

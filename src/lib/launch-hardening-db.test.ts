@@ -84,7 +84,7 @@ test("0024 컬럼 변경: 이름은 nickname에 저장되고 대화 메시지에
 
     // when
     assert.equal(await val("select public.set_display_name('테스트') v"), true);
-    const batch = [{ id: id(10), role: "user", content: "hi", at: "2026-11-24T00:00:00Z" }];
+    const batch = [{ id: id(10), role: "user", content: "hi", at: new Date().toISOString() }];
     assert.equal(await val("select public.save_conversation_batch($1,$2::jsonb) v", [id(9), JSON.stringify(batch)]), true);
 
     // then

@@ -1,5 +1,6 @@
 "use client";
 
+import { apiUrl } from "@/lib/api-url";
 import { useConversationHistory } from "./use-conversation-history";
 import { Button } from "./ui/Button";
 import { safeHomeOpener } from "@/lib/home-opener";
@@ -23,7 +24,8 @@ import { muteSfx } from "@/lib/sfx";
 import { displayNameForServer } from "@/lib/friends";
 import { requestQuotaStatus } from "@/lib/quota-status";
 import { syncReport } from "@/lib/report";
-import { browserSupabase } from "@/lib/supabase";
+import { apiFetch } from "@/lib/api-client";
+import { browserLogin } from "@/lib/login-session";
 import type { SearchSource } from "@/lib/web-search-protocol";
 import AuthGate, { type SignOut } from "./AuthGate";
 import { acceptMemoryConsent } from "./MemoryConsentGate";
@@ -156,11 +158,11 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
     // Home is keyed by the authenticated account. Do not persist personalised copy on the device.
     void (async () => {
       try {
-        const client = browserSupabase();
+        const client = browserLogin();
         if (!client) return;
         const { data } = await client.auth.getSession();
         if (!data.session) return;
-        const response = await fetch("/api/home-greeting", {
+        const response = await fetch(apiUrl("/api/home-greeting"), {
           headers: { Authorization: `Bearer ${data.session.access_token}` },
           signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]), cache: "no-store",
         });
@@ -177,7 +179,8 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
   useEffect(() => {
     const name = displayNameForServer(nickname);
     if (!name) return;
-    void browserSupabase()?.rpc("set_display_name", { p_name: name }).then(() => {}, () => {});
+    const client = browserLogin();
+    if (client) void apiFetch(client, "/api/member/display-name", { method: "PUT", body: { name } }).catch(() => {});
   }, [nickname]);
 
   // 원문이 30일이 지나 지워지기 전에 날짜별 숫자로 옮겨 두고, 그다음에 오래된 원문을 지운다.
@@ -237,7 +240,7 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
   }
 
   async function accessToken(): Promise<string> {
-    const { data } = await browserSupabase()!.auth.getSession();
+    const { data } = await browserLogin()!.auth.getSession();
     if (!data.session?.access_token) throw new Error("로그인이 만료됐어요. 다시 로그인해 주세요.");
     return data.session.access_token;
   }
@@ -647,7 +650,7 @@ function Home({ userId, signOut, startEmpty, afterConsent, replay = false, onRes
             onSaveNickname={(nickname) => account.save({ ...profile, nickname })}
             onSaveCompanion={(companion) => account.save({ ...profile, companion })}
             onWithdraw={async () => {
-              const client = browserSupabase();
+              const client = browserLogin();
               if (!client) return false;
               try {
                 if (await withdrawMember(client, AbortSignal.timeout(10000)) !== "ok") return false;

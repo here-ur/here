@@ -34,7 +34,7 @@ npm run dev
 | 팀 개발 | `dev` 및 작업 브랜치 / Preview | `here-dev` — `mwjwfumpxdlllikcdvkh` |
 | 로컬 개발 | `localhost:3000` / Development | `here-dev` — `mwjwfumpxdlllikcdvkh` |
 
-운영 주소는 https://here-prod.vercel.app/ 이고, 개발 고정 주소는 https://here-dev.vercel.app/ 이다. 개발 주소는 `dev`의 최신 Preview 배포를 가리킨다. QA 환경은 별도로 만들지 않는다.
+운영 주소는 https://here-prod.vercel.app/ 이고, 개발 고정 주소는 https://dev.here-ur.com/ 이다. 개발 웹의 API와 로그인은 Spring 서버(`api-dev.here-ur.com`)가 맡는다. `here-dev.vercel.app`은 모바일 앱이 부르는 API 때문에 남겨 두었고, 웹으로 열면 개발 고정 주소로 이동한다. 개발 주소는 `dev`의 최신 Preview 배포를 가리킨다. QA 환경은 별도로 만들지 않는다.
 
 2026-10-31에 기존 `here-mauve.vercel.app`과 `dev-here.vercel.app` 연결을 제거했다. 두 주소는 더 이상 앱을 제공하지 않는다. DB와 회원 데이터는 유지한다. 대화·프로필은 브라우저 저장소에 있으므로 새 주소로 자동 이전되지 않으며 재로그인이 필요하다.
 

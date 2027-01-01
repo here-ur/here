@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { signedIn, withFakeApi } from "./fake-api.ts";
 import {
   birthDigits, formatBirthDate, hasBasicsDisplayHint, isUnderAge, needsMemberBasics, parseBirthDate,
   saveMemberBasics, seoulToday, setBasicsDisplayHint,
@@ -33,42 +33,35 @@ test("만 14세는 생일 당일부터, 2월 29일생은 평년 2월 28일부터
   assert.equal(formatBirthDate("1999-01-01"), "1999년 1월 1일");
 });
 
-function client(result: { data: unknown; error: unknown }, rpc?: (name: string, args: unknown) => { data: unknown; error: unknown }) {
-  const query = {
-    select: (columns: string) => { assert.equal(columns, "gender, birth_date, basics_required"); return query; },
-    eq: (key: string, value: string) => { assert.equal(key, "user_id"); assert.equal(value, "member-a"); return query; },
-    abortSignal: () => query,
-    maybeSingle: async () => result,
+test("서버가 물어야 한다고 한 회원에게만 묻는다", async () => {
+  const ask = async (basicsNeeded: boolean) => {
+    let result: { needed: boolean } | undefined;
+    await withFakeApi(() => ({ body: { status: "member", withdrawalDeadline: null, basicsNeeded } }), async () => { result = await needsMemberBasics(signedIn("member-a"), "member-a"); });
+    return result;
   };
-  return {
-    from: (table: string) => { assert.equal(table, "members"); return query; },
-    rpc: async (name: string, args: unknown) => rpc!(name, args),
-  } as unknown as SupabaseClient;
-}
-
-test("새 회원이고 값이 비어 있을 때만 묻는다", async () => {
-  const ask = (row: unknown) => needsMemberBasics(client({ data: row, error: null }), "member-a");
-  assert.deepEqual(await ask({ gender: null, birth_date: null, basics_required: true }), { needed: true, known: true });
-  assert.deepEqual(await ask({ gender: "female", birth_date: null, basics_required: true }), { needed: true, known: true });
-  assert.deepEqual(await ask({ gender: "male", birth_date: "1990-01-01", basics_required: true }), { needed: false, known: true });
-  assert.deepEqual(await ask({ gender: "undisclosed", birth_date: "1990-01-01", basics_required: true }), { needed: false, known: true });
-  assert.deepEqual(await ask({ gender: null, birth_date: null, basics_required: false }), { needed: false, known: true }, "기존 회원");
+  assert.deepEqual(await ask(true), { needed: true });
+  assert.deepEqual(await ask(false), { needed: false });
 });
 
-test("마이그레이션 전 DB는 묻지 않고, 그 밖의 조회 실패는 오류로 알린다", async () => {
-  assert.deepEqual(await needsMemberBasics(client({ data: null, error: { code: "42703" } }), "member-a"), { needed: false, known: false });
-  await assert.rejects(needsMemberBasics(client({ data: null, error: { code: "PGRST301" } }), "member-a"), /basics_unavailable/);
-  await assert.rejects(needsMemberBasics(client({ data: null, error: null }), "member-a"), /basics_member_missing/);
+test("조회 실패나 회원이 아닌 답은 묻지 않아도 되는 것으로 넘기지 않고 오류로 알린다", async () => {
+  const ask = (reply: { status?: number; body: unknown }) => withFakeApi(() => reply, async () => { await needsMemberBasics(signedIn("member-a"), "member-a"); });
+  await assert.rejects(ask({ status: 503, body: {} }), /basics_unavailable/);
+  await assert.rejects(ask({ body: { status: "not_registered", basicsNeeded: false } }), /basics_member_missing/);
 });
 
-test("저장은 DB 함수 결과만 그대로 돌려준다", async () => {
-  const calls: unknown[] = [];
-  const c = (data: unknown, error: unknown = null) => client({ data: null, error: null }, (name, args) => { calls.push([name, args]); return { data, error }; });
-  assert.equal(await saveMemberBasics(c("ok"), "female", "1990-01-01"), "ok");
-  assert.deepEqual(calls[0], ["set_member_basics", { p_gender: "female", p_birth_date: "1990-01-01" }]);
-  assert.equal(await saveMemberBasics(c("under_14"), "male", "2020-01-01"), "under_14");
-  await assert.rejects(saveMemberBasics(c(null, { message: "boom" }), "male", "1990-01-01"), /basics_save_failed/);
-  await assert.rejects(saveMemberBasics(c("weird"), "male", "1990-01-01"), /basics_save_unknown/);
+test("저장은 서버가 받았거나 거절한 이유를 그대로 돌려준다", async () => {
+  const save = async (status: number, body?: unknown) => {
+    let result: string | undefined;
+    const calls = await withFakeApi(() => ({ status, body }), async () => { result = await saveMemberBasics(signedIn("member-a"), "female", "1990-01-01"); });
+    assert.deepEqual(calls, [{ method: "PUT", path: "/api/member/basics", body: { gender: "female", birthDate: "1990-01-01" } }]);
+    return result;
+  };
+  assert.equal(await save(204), "ok");
+  assert.equal(await save(400, { code: "under_14" }), "under_14");
+  assert.equal(await save(400, { code: "invalid" }), "invalid");
+  assert.equal(await save(403, {}), "not_member");
+  await assert.rejects(save(503, {}), /basics_save_failed/);
+  await assert.rejects(save(400, {}), /basics_save_failed/);
 });
 
 test("다시 묻지 않는 표시는 계정별로 이 기기에만 남는다", () => {

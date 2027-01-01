@@ -56,7 +56,7 @@ test("회원 ID는 해시로 바꾸고 같은 회원은 같은 값이 된다", a
 test("환경 이름: 운영은 Vercel 환경값이나 운영 주소로, 개발 서버·Preview·로컬을 나눈다", () => {
   assert.equal(analyticsEnv("production", "here-dev.vercel.app", "production"), "production");
   assert.equal(analyticsEnv(undefined, "here-prod.vercel.app", "production"), "production");
-  assert.equal(analyticsEnv("preview", "here-dev.vercel.app", "production"), "development");
+  assert.equal(analyticsEnv("preview", "dev.here-ur.com", "production"), "development");
   assert.equal(analyticsEnv("preview", "here-git-x.vercel.app", "production"), "preview");
   assert.equal(analyticsEnv(undefined, "localhost", "development"), "local");
 });
